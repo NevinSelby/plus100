@@ -35,7 +35,6 @@ import csv
 import datetime as dt
 import json
 import math
-import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -43,7 +42,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
-import requests
 
 from . import analysis, edge, espn, margin, stats
 from .data_store import norm_key
@@ -88,7 +86,6 @@ _lock = threading.Lock()
 _model: dict | None = None
 _built_at = 0.0
 _TEAM_INFO: dict | None = None
-_prop_lines: dict[str, tuple[float, dict]] = {}
 
 
 def season_of(day: dt.date) -> int:
@@ -888,37 +885,6 @@ def _over(stat: str, mean: float, line: float, fit: dict) -> float:
     return over / (over + below)
 
 
-def _book_lines(event_id: str) -> dict:
-    """(athlete id, stat) -> the sportsbook's line, from ESPN's free prop feed
-    for a game. The feed labels neither side, so only the line is used. {}
-    when ESPN lists nothing. Kept for half an hour (the raw pages are large)."""
-    hit = _prop_lines.get(event_id)
-    if hit and time.time() - hit[0] < 1800:
-        return hit[1]
-    out: dict = {}
-    try:
-        base = ESPN_ODDS.format(e=event_id)
-        items = requests.get(base, params={"limit": 100}, timeout=12).json().get("items") or []
-        if items:
-            page, pages = 1, 1
-            while page <= pages:
-                d = requests.get(f"{base}/{items[0]['provider']['id']}/propBets", params={"limit": 1000, "page": page}, timeout=20).json()
-                pages = int(d.get("pageCount") or 1)
-                for it in d.get("items") or []:
-                    stat = ESPN_PROP_TYPE.get(str((it.get("type") or {}).get("id")))
-                    who = re.search(r"/athletes/(\d+)", (it.get("athlete") or {}).get("$ref", ""))
-                    line = ((it.get("current") or {}).get("target") or {}).get("value")
-                    if stat and who and line is not None:
-                        out[(who.group(1), stat)] = float(line)
-                page += 1
-    except (requests.RequestException, ValueError, KeyError, TypeError):
-        return {}
-    _prop_lines[event_id] = (time.time(), out)
-    for old in [k for k, v in _prop_lines.items() if time.time() - v[0] > 6 * 3600]:
-        del _prop_lines[old]
-    return out
-
-
 def _rotation(team: str) -> tuple[list[dict], str | None]:
     """The ROTATION current-roster players with the most minutes per game (this
     season if it has stats, else last). (players, problem) where problem names
@@ -959,7 +925,7 @@ def player_props(home: str, away: str, date=None) -> dict:
     season = m["season_year"]
     report_ = espn.nba_injuries()
     listed = _listed(home, away, us_day(date))
-    book = _book_lines(listed["id"]) if listed else {}
+    book = espn.prop_lines("basketball/leagues/nba", listed["id"], ESPN_PROP_TYPE) if listed else {}
     clamp = lambda f: max(1 - FACTOR_CAP, min(1 + FACTOR_CAP, f))
     f_pace = clamp(p["projected"]["total"] / m["lg_total"])
 
@@ -1019,6 +985,7 @@ def player_props(home: str, away: str, date=None) -> dict:
     if report_ is None:
         caveats.append("ESPN's injury report could not be read: nobody has been left off for injury.")
     return {"home": sides["home"], "away": sides["away"], "date": p["date"], "book_lines": bool(book),
+            "columns": [["points", "PTS"], ["rebounds", "REB"], ["assists", "AST"], ["threes", "3PM"]],
             "note": ("Lines marked book are the sportsbook's own, read from ESPN; the rest are the half-point nearest our mean. "
                      "Over and under are our chances at that line." if book else
                      "No sportsbook prop lines are listed for this game yet, so each line is the half-point nearest our mean."),

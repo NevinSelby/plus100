@@ -1572,19 +1572,19 @@ function SbInjuries({ t }) {
   );
 }
 
-/* ================= basketball: player props ================= */
+/* ================= player props (NBA and NFL) ================= */
 
-const PROP_COLS = [["points", "PTS"], ["rebounds", "REB"], ["assists", "AST"], ["threes", "3PM"]];
+const PROPS_LEAGUES = ["nba", "nfl"];
 
 // one team's rotation: a header row, then per player the line and the over chance
-function PropsTeam({ team, color }) {
+function PropsTeam({ team, color, columns }) {
   const players = team?.players || [];
   if (players.length === 0) return null;
   return (
     <View style={{ marginTop: 6 }}>
       <View style={[s.propRow, { borderTopWidth: 0, paddingBottom: 2 }]}>
         <Text style={[s.sbTeamName, { flex: 1 }]} numberOfLines={1}>{String(team.name || "").toUpperCase()}</Text>
-        {PROP_COLS.map(([, lbl]) => <Text key={lbl} style={[s.lineHd, s.propCell, { textAlign: "center" }]}>{lbl}</Text>)}
+        {columns.map(([, lbl]) => <Text key={lbl} style={[s.lineHd, s.propCell, { textAlign: "center" }]}>{lbl}</Text>)}
       </View>
       {players.map((pl) => {
         const flag = /quest|doubt/i.test(pl.status || "");
@@ -1596,7 +1596,7 @@ function PropsTeam({ team, color }) {
               <Text style={[s.optSub, TNUM, { marginTop: 1 }]} numberOfLines={1}>
                 {pl.pos}{pl.minutes != null ? ` · ${Math.round(pl.minutes)} min` : ""}{pl.games_this_season != null ? ` · ${pl.games_this_season} gp` : ""}</Text>
             </View>
-            {PROP_COLS.map(([key, lbl]) => {
+            {columns.map(([key, lbl]) => {
               const st = pl.stats?.[key];
               const over = st?.over;
               return (
@@ -1614,13 +1614,13 @@ function PropsTeam({ team, color }) {
   );
 }
 
-function NbaPropsCard({ api, nba, patchNba, kitH, kitA, bankroll, kelly }) {
+function PropsCard({ api, league, nba, patchNba, kitH, kitA, bankroll, kelly }) {
   const [busy, setBusy] = useState(false);
   const d = nba.props, mk = nba.propsMarket;
   const compare = async () => {
     setBusy(true);
     try {
-      patchNba({ propsMarket: await api("/api/nba/props/market", { home: nba.home.id, away: nba.away.id }) });
+      patchNba({ propsMarket: await api(`/api/${league}/props/market`, { home: nba.home.id, away: nba.away.id }) });
     } catch (e) {
       patchNba({ propsMarket: { error: "network", errors: [String(e.message)], bets: [] } });
     }
@@ -1629,12 +1629,12 @@ function NbaPropsCard({ api, nba, patchNba, kitH, kitA, bankroll, kelly }) {
   return (
     <Card delay={210}>
       <SectionTitle icon="user" note="line · chance of over">Player props</SectionTitle>
-      {!d ? <BallLoader label="Pulling each rotation's season numbers…" />
+      {!d ? <BallLoader label="Pulling each player's game log…" />
         : d.error ? <Text style={s.dimTxt}>Player props didn't load: {d.error}.</Text>
         : (
           <>
-            <PropsTeam team={d.home} color={kitH} />
-            <PropsTeam team={d.away} color={kitA} />
+            <PropsTeam team={d.home} color={kitH} columns={d.columns || []} />
+            <PropsTeam team={d.away} color={kitA} columns={d.columns || []} />
             {!!d.note && <Text style={[s.axisNote, { marginTop: 12 }]}>{d.note}</Text>}
             {(d.caveats || []).map((c, i) => (
               <View key={i} style={s.caveatRow}>
@@ -1838,7 +1838,7 @@ function MarginResult({ p, league, api, game, patchGame, onExplain, bankroll, ke
         <SbInjuries t={p.home} /><SbInjuries t={p.away} />
         {!!wx && <Text style={[s.axisNote, { marginTop: 10 }]}>Forecast at kick-off: {wx}.</Text>}
       </Card>
-      {league === "nba" && <NbaPropsCard api={api} nba={game} patchNba={patchGame} kitH={kitH} kitA={kitA} bankroll={bankroll} kelly={kelly} />}
+      {PROPS_LEAGUES.includes(league) && <PropsCard api={api} league={league} nba={game} patchNba={patchGame} kitH={kitH} kitA={kitA} bankroll={bankroll} kelly={kelly} />}
       {(p.h2h || []).length > 0 && (
         <Card delay={220}>
           <SectionTitle icon="repeat" note="most recent first">Head to head</SectionTitle>
@@ -1887,8 +1887,8 @@ function LeagueScreen({ api, sport, league, setLeague, game, patchGame, cache, c
     setBusy(true); setErr(""); setActive(null);
     const dateQ = when ? { date: when } : {};
     patchGame({ props: null, propsMarket: null });
-    if (league === "nba")
-      api("/api/nba/props", { home: h.id, away: a.id, ...dateQ })
+    if (PROPS_LEAGUES.includes(league))
+      api(`/api/${league}/props`, { home: h.id, away: a.id, ...dateQ })
         .then((d) => { if (runId.current === id) patchGame({ props: d }); })
         .catch((e) => { if (runId.current === id) patchGame({ props: { error: String(e.message) } }); });
     try {

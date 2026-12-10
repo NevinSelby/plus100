@@ -393,7 +393,7 @@ h1, h2, h3 { text-wrap: balance; }
 .sb-team b { color: var(--ink); font-weight: 600; }
 .sb-team span { text-transform: none; letter-spacing: 0; font-family: "Inter", sans-serif; font-size: 12px; }
 
-/* ---------- player props (basketball) ---------- */
+/* ---------- player props ---------- */
 .props-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; }
 .prow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0;
   border-bottom: 1px solid var(--line); }

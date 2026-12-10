@@ -133,8 +133,8 @@ const SET = { bankroll: 1000, kelly: 0.25, oddsFormat: "decimal", ...store.get("
 /* the registry the server also serves at /api/sports; this copy paints the page before the server wakes */
 let SPORTS = [
   { id: "soccer", label: "Soccer", kind: "soccer", leagues: [{ id: "soccer", label: "Soccer" }] },
-  { id: "basketball", label: "Basketball", kind: "margin", leagues: [{ id: "nba", label: "NBA" }] },
-  { id: "football", label: "Football", kind: "margin", leagues: [{ id: "nfl", label: "NFL" }, { id: "cfb", label: "College" }] },
+  { id: "basketball", label: "Basketball", kind: "margin", leagues: [{ id: "nba", label: "NBA", tools: { props: true } }] },
+  { id: "football", label: "Football", kind: "margin", leagues: [{ id: "nfl", label: "NFL", tools: { props: true } }, { id: "cfb", label: "College" }] },
   { id: "tennis", label: "Tennis", kind: "tennis", leagues: [{ id: "tennis", label: "Tennis" }] },
 ];
 /* before four sports the stored value "football" meant soccer */
@@ -144,6 +144,7 @@ const S = { home: null, away: null, prediction: null, run: 0, kickoff: null, met
             tennis: { tour: "atp", surface: "hard", best_of: 3 } };
 const sportNow = () => SPORTS.find(s => s.id === S.sport) || SPORTS[0];
 const kindNow = () => sportNow().kind;
+const leagueTools = () => sportNow().leagues.find(l => l.id === S.league)?.tools || {};
 const leagueLabel = () => sportNow().leagues.find(l => l.id === S.league)?.label || sportNow().label;
 const seasons = (m) => m?.fit?.seasons?.length;
 const COPY = {
@@ -400,7 +401,7 @@ function predictNow() {
   if (S.kickoff) q.date = S.kickoff;    // the fixture's start, so rest days are counted to the right day
   const pq = { home: q.home, away: q.away, ...(q.date ? { date: q.date } : {}) };
   // player props load alongside the prediction and never hold up the scoreboard
-  const props = lg === "nba" ? api("/api/nba/props", pq).then(d => ({ ok: true, d }), e => ({ ok: false, e })) : null;
+  const props = leagueTools().props ? api(`/api/${lg}/props`, pq).then(d => ({ ok: true, d }), e => ({ ok: false, e })) : null;
   const n = S.meta[lg]?.games;
   return runPrediction(n ? `replaying ${n.toLocaleString()} games…` : "running the numbers…",
     () => api(`/api/${lg}/predict`, q),
@@ -1020,7 +1021,7 @@ function renderMargin(out, p) {
       <div class="card"><h3 class="sec">${ICONS.repeat} Head to head <span class="note">most recent first</span></h3>
         ${h2h.length ? h2h.map(g => `<div class="inj"><span>${esc(g.date)} · ${esc(g.away)} @ <b>${esc(g.home)}</b></span><span class="st score">${esc(g.score)}</span></div>`).join("") : `<div class="mini">No meetings in the stored seasons.</div>`}</div>
     </div>
-    ${S.league === "nba" ? `<div class="card" id="props"><h3 class="sec">${ICONS.users} Player props <span class="note">points, rebounds, assists, threes</span></h3>
+    ${leagueTools().props ? `<div class="card" id="props"><h3 class="sec">${ICONS.users} Player props <span class="note">the line, and our chance of the over</span></h3>
       <div id="propsbody">${LOADER("pulling player game logs…")}</div></div>` : ""}
     ${(p.caveats || []).map(x => `<div class="caveat">${ICONS.warn} ${esc(x)}</div>`).join("")}`;
   $("#mathbtn", out).onclick = () => openExplain(p, `${p.away.name} at ${p.home.name}`);
@@ -1031,7 +1032,7 @@ function renderMargin(out, p) {
 function renderProps(box, r, q) {
   if (!box) return;
   if (!r.ok) { box.innerHTML = `<div class="mini" style="margin:0">Couldn't load player averages right now${r.e?.message ? ` (${esc(r.e.message)})` : ""}.</div>`; return; }
-  const d = r.d, [kh, ka] = sideColors(S.home, S.away);
+  const d = r.d, [kh, ka] = sideColors(S.home, S.away), cols = d.columns || [];
   const cell = (lbl, s, color) => s && s.line != null
     ? `<div class="pcell"><span class="lb">${lbl}</span><b${s.line_source === "book" ? ' class="bk" title="the sportsbook line"' : ""}>${s.line}</b><span class="ov" style="color:${s.over >= .5 ? color : "var(--muted)"}">O ${pct(s.over, 0)}</span></div>`
     : `<div class="pcell"><span class="lb">${lbl}</span><b>–</b></div>`;
@@ -1042,7 +1043,7 @@ function renderProps(box, r, q) {
       pl.games_this_season != null ? `${pl.games_this_season} gp this season` : (pl.games ? `${pl.games} gp` : "")].filter(Boolean).join(" · ");
     return `<div class="prow">
       <div class="pname">${pl.headshot ? `<img src="${esc(pl.headshot)}" alt="" loading="lazy" data-hide>` : ""}<div><div class="nm"><b>${esc(pl.name)}</b>${tag}</div><span>${esc(sub)}</span></div></div>
-      <div class="pcells">${cell("PTS", pl.stats?.points, color)}${cell("REB", pl.stats?.rebounds, color)}${cell("AST", pl.stats?.assists, color)}${cell("3PM", pl.stats?.threes, color)}</div></div>`;
+      <div class="pcells" style="grid-template-columns:repeat(${cols.length},52px)">${cols.map(([k, l]) => cell(l, pl.stats?.[k], color)).join("")}</div></div>`;
   };
   const side = (t, color) => { const players = t?.players || [];
     return `<div class="props-team"><div class="sb-team"><b>${esc(t?.name || "")}</b><span>${players.length} players</span></div>
@@ -1058,7 +1059,7 @@ function renderProps(box, r, q) {
     btn.disabled = true;   // real odds credits are spent on every click
     out.innerHTML = LOADER("shopping the sportsbooks for player prices…");
     try {
-      renderEdge(out, await api("/api/nba/props/market", { home: q.home, away: q.away }), true);
+      renderEdge(out, await api(`/api/${S.league}/props/market`, { home: q.home, away: q.away }), true);
     } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
     finally { btn.disabled = false; }
   };

@@ -161,11 +161,12 @@ def check_margin(sport: str) -> None:
     st, bad = get(f"/api/{sport}/predict", home="No Such Team FC", away=away)
     chk(st == 404, f"{sport}: unknown team is a 404 ({st})")
     check_report(sport)
-    if sport == "nba" and rows:
-        st, pp = get("/api/nba/props", home=home, away=away, date=date)
+    if sport in ("nba", "nfl") and rows:
+        st, pp = get(f"/api/{sport}/props", home=home, away=away, date=date)
         pl = ((pp or {}).get("home", {}).get("players") or []) + ((pp or {}).get("away", {}).get("players") or [])
-        chk(st == 200 and len(pl) >= 8, f"nba: props for {len(pl)} players")
-        chk(all(near(v["over"] + v["under"], 1, 1e-6) for x in pl for v in x["stats"].values()), "nba: props over + under = 1")
+        chk(st == 200 and len(pl) >= (8 if sport == "nba" else 4) and bool((pp or {}).get("columns")), f"{sport}: props for {len(pl)} players")
+        chk(all(near(x["over"] + x["under"], 1, 1e-6) and 0 <= x["over"] <= 1 for q in pl for x in q["stats"].values()), f"{sport}: props over + under = 1")
+        clean_copy(f"{sport} props", pp)
 
 
 def check_tennis() -> None:

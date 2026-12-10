@@ -1259,19 +1259,26 @@ def tennis_predict(request: Request, p1: str, p2: str, surface: str = "hard", be
     return out
 
 
-@app.get("/api/nba/props")
-def nba_props(home: str, away: str, date: str | None = None):
-    if home == away:
-        raise HTTPException(400, "pick two different teams")
-    return _run(_league("nba").player_props, home, away, date=date)
+def _props_league(league: str):
+    mod = _league(league)
+    if not hasattr(mod, "player_props"):
+        raise HTTPException(404, "no player props for this league")
+    return mod
 
 
-@app.get("/api/nba/props/market")
-def nba_props_market(home: str, away: str, key: str = ""):
-    """The model's props against the sportsbooks' prop prices: 4 credits, shared by every visitor."""
+@app.get("/api/{league}/props")
+def league_props(league: str, home: str, away: str, date: str | None = None):
     if home == away:
         raise HTTPException(400, "pick two different teams")
-    return _run(_league("nba").grade_props, home, away, key or None)
+    return _run(_props_league(league).player_props, home, away, date=date)
+
+
+@app.get("/api/{league}/props/market")
+def league_props_market(league: str, home: str, away: str, key: str = ""):
+    """The model's props against the sportsbooks' prop prices: one scan a game, shared by every visitor."""
+    if home == away:
+        raise HTTPException(400, "pick two different teams")
+    return _run(_props_league(league).grade_props, home, away, key or None)
 
 
 @app.get("/api/{league}/meta")

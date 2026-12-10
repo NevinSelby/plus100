@@ -27,6 +27,7 @@ import datetime as dt
 import json
 import math
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -40,6 +41,7 @@ DATA = Path(__file__).resolve().parent.parent / "data" / "nfl"
 GAMES = DATA / "games.csv"
 TEAMS_FILE = DATA / "teams.json"            # last good ESPN team list (names, logos, colours)
 ETAG_FILE = DATA / "etag.txt"
+PROPS_FIT = DATA / "props_fit.json"         # measured prop distributions: written by docs/research/nfl_props_study.py
 FIT_FILE = DATA / "fit.json"                # fitted constants and the report card: written offline by `python -m backend.fit`
 SOURCE = "https://github.com/nflverse/nfldata/raw/master/data/games.csv"
 ESPN_NFL = f"{espn.SITE}/football/nfl"
@@ -303,7 +305,7 @@ def _cards() -> dict[str, dict]:
     try:
         teams = [t["team"] for t in data["sports"][0]["leagues"][0]["teams"]]
         cards = {ESPN_ABBR.get(t["abbreviation"], t["abbreviation"]): {
-            "id": t["displayName"], "name": t["displayName"], "abbr": t["abbreviation"],
+            "id": t["displayName"], "name": t["displayName"], "abbr": t["abbreviation"], "espn_id": str(t["id"]),
             "logo": (t.get("logos") or [{}])[0].get("href"),
             "color": f"#{t['color']}" if t.get("color") else None,
             "alt": f"#{t['alternateColor']}" if t.get("alternateColor") else None} for t in teams}
@@ -384,6 +386,10 @@ def build() -> dict:
         "primary": {tm: max(s, key=s.get) for tm, s in starts.items()}, "last_start": last_start,
         "last_played": last_played, "roof": roof, "context": _measured_context(d),
         "model_weight": model_weight, "total_weight": total_weight, "season": season,
+        "props_fit": json.loads(PROPS_FIT.read_text()),
+        # last season's points a game per team: the scale a team's implied points are read against (as in the props study)
+        "rate_prev": pd.concat([played[played.season == season - 1][["home", "home_score"]].set_axis(["t", "p"], axis=1),
+                                played[played.season == season - 1][["away", "away_score"]].set_axis(["t", "p"], axis=1)]).groupby("t").p.mean().to_dict(),
         "data_from": str(played.gameday.min()), "data_to": str(played.gameday.max()), "n_games": int(len(played)),
     }
 
@@ -437,7 +443,7 @@ def _rating_text(x: float) -> str:
 
 def _card(abbr: str, m: dict) -> dict:
     rating = m["r"].get(abbr, 0.0)
-    return {**m["cards"][abbr], "elo": round(rating, 1), "rating_text": _rating_text(rating),
+    return {**{k: v for k, v in m["cards"][abbr].items() if k != "espn_id"}, "elo": round(rating, 1), "rating_text": _rating_text(rating),
             "record": m["record"].get(abbr)}
 
 
@@ -727,6 +733,185 @@ def grade_odds(key: str | None = None) -> dict:
                                 allow_zero=True, extra={"home_id": m["cards"][h]["id"], "away_id": m["cards"][a]["id"]})
 
     return edge.edges("nfl", ["americanfootball_nfl"], "h2h,spreads,totals", key, per_event=per_event, window_h=7 * 24)
+
+
+# ------------------------------------------------------------------ player props
+# stat -> (column label, usage field that makes a game count, least usage, ESPN prop type id, sportsbook market key)
+PROPS = {"passing_yards": ("PASS", "passingAttempts", 10, "8", "player_pass_yds"),
+         "rushing_yards": ("RUSH", "rushingAttempts", 1, "12", "player_rush_yds"),
+         "receiving_yards": ("REC YDS", "receivingTargets", 1, "13", "player_reception_yds"),
+         "receptions": ("REC", "receivingTargets", 1, "14", "player_receptions")}
+WIND_GUST = 25       # forecast gust (mph) treated as a 15+ mph wind game: the one assumption here, ESPN's forecast gives gusts only
+ESPN_FIELD = {"passing_yards": "passingYards", "rushing_yards": "rushingYards", "receiving_yards": "receivingYards", "receptions": "receptions"}
+_QS = [i / 100 for i in range(1, 100)]
+
+
+def _ew(values: list[float], half_life: float) -> float:
+    n = len(values)
+    w = 0.5 ** ((n - 1 - np.arange(n)) / half_life)
+    return float((w * np.array(values)).sum() / w.sum())
+
+
+def _project(cur: list[float], prev: list[float], f: dict, min_games: int) -> float | None:
+    """This season's weighted mean shrunk toward last season's: the projection
+    the props study measured, with its fitted half-life and prior."""
+    if len(cur) + len(prev) < min_games:
+        return None
+    if cur and prev:
+        w = len(cur) / (len(cur) + f["prior_games"])
+        return w * _ew(cur, f["half_life"]) + (1 - w) * _ew(prev, f["half_life"])
+    return _ew(cur or prev, f["half_life"])
+
+
+def _prop_grid(mean: float, f: dict) -> list[float]:
+    """The measured spread of actual / projection for a projection of this size."""
+    return f["ratio_quantiles"][0 if mean < f["bucket_cuts"][0] else 1 if mean < f["bucket_cuts"][1] else 2]
+
+
+def _prop_over(mean: float, line: float, f: dict) -> float:
+    """P(over the line), read from the measured ratio distribution."""
+    return 1 - float(np.interp(line / mean, _prop_grid(mean, f), _QS, left=0.0, right=1.0))
+
+
+def player_props(home: str, away: str, date=None) -> dict:
+    """Passing, rushing and receiving yards and receptions for each side's
+    quarterback and leading runners and receivers, from their game logs, each
+    priced at the sportsbook's line when ESPN lists one."""
+    m = model()
+    h, a = _resolve(home, m), _resolve(away, m)
+    p = predict(home, away)
+    fit = m["props_fit"]
+    nums = _numbers(h, a, False, m)
+    row = nums["row"]
+    gust = (p.get("weather") or {}).get("gust")
+    windy = bool(gust and gust >= WIND_GUST and not nums["indoor"])
+    book = espn.prop_lines("football/leagues/nfl", str(int(row.espn)), {v[3]: k for k, v in PROPS.items()}) if row is not None and not pd.isna(row.espn) else {}
+    mk = p["market"]
+    implied = {}
+    if mk and mk["line"] is not None and mk["total"] is not None:
+        implied = {h: mk["total"] / 2 + mk["line"] / 2, a: mk["total"] / 2 - mk["line"] / 2}
+
+    def side(team: str, block: dict) -> dict:
+        tid = m["cards"][team].get("espn_id")
+        roster = espn.nfl_roster(tid) if tid else None
+        lead = espn.nfl_leaders(tid, m["season"]) if tid else None
+        if not roster or not lead:
+            return {"name": block["name"], "players": [], "problem": "the roster or the season leaders could not be read from ESPN"}
+        status = {i["player"]: i.get("status") or "" for i in block.get("injuries") or []}
+        starter = (block.get("starter") or {}).get("name")
+        qb = next((i for i, x in roster.items() if x["name"] == starter and x["pos"] == "QB"), None) or next(iter(lead.get("passingYards") or []), None)
+        ids = list(dict.fromkeys([qb] + (lead.get("rushingYards") or [])[:2] + (lead.get("receivingYards") or [])[:5]))
+        ids = [i for i in ids if i in roster and status.get(roster[i]["name"], "").lower() != "out"
+               and (roster[i]["pos"] != "QB" or i == qb)]          # a quarterback who is not starting is not expected to play
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            logs = list(ex.map(lambda i: (espn.nfl_gamelog(i, m["season"]), espn.nfl_gamelog(i, m["season"] - 1)), ids))
+        scale = implied.get(team, 0) / m["rate_prev"].get(team, 0) if implied and m["rate_prev"].get(team) else 1.0
+        scale = min(max(scale, 0.8), 1.25)
+        players = []
+        for i, (cur, prev) in zip(ids, logs):
+            if cur is None:
+                continue                                  # ESPN could not be reached for this player
+            stats_ = {}
+            for stat, (_label, usage, least, _tid, _mkt) in PROPS.items():
+                if stat == "passing_yards" and i != qb:
+                    continue
+                f = fit["stats"][stat]
+                played = lambda logs_: [g.get(ESPN_FIELD[stat], 0.0) for g in logs_ or [] if g.get(usage, 0.0) >= least]
+                mean = _project(played(cur), played(prev), f, fit["min_games"])
+                if mean is None:
+                    continue
+                mean *= scale ** f["matchup_exponent"] * (f["wind_15"]["factor"] if windy else 1.0)
+                if mean < f["floor"]:
+                    continue                              # too small a role for a line to mean anything
+                line = book.get((i, stat))
+                grid = _prop_grid(mean, f)
+                use = line if line is not None else math.floor(mean) + 0.5
+                over = _prop_over(mean, use, f)
+                stats_[stat] = {"mean": round(mean, 1), "line": use, "line_source": "book" if line is not None else "model",
+                                "over": round(over, 4), "under": round(1 - over, 4),
+                                "low": round(mean * grid[24], 1), "high": round(mean * grid[74], 1)}
+            if stats_:
+                players.append({"name": roster[i]["name"], "pos": roster[i]["pos"], "headshot": roster[i]["img"], "games": len(cur) + len(prev or []),
+                                "games_this_season": len(cur), "status": status.get(roster[i]["name"]) or None, "stats": stats_})
+        return {"name": block["name"], "players": players, "problem": None, "factors": {"team_points": round(scale, 3)}}
+
+    sides = {"home": side(h, p["home"]), "away": side(a, p["away"])}
+    tested = {k: v["test"] for k, v in fit["stats"].items()}
+    caveats = [
+        f"A projection is this season's weighted mean of the player's games shrunk toward last season's. On {sum(t['player_games'] for t in tested.values()):,} "
+        f"player-games from {fit['tested_from']} on that it never saw, it beat a plain season average only narrowly (passing yards missed by "
+        f"{tested['passing_yards']['mae']:.0f} against {tested['passing_yards']['mae_season_mean']:.0f}).",
+        "The over and under chances are read from how far players have really finished from such a projection, by size of role. On the same "
+        "unseen games a chance it called near 47% happened 50% of the time for passing yards; the other stats were within a point or two.",
+        "No history of sportsbook prop prices is stored, so these have not been measured against the market. In the NBA the book's line beat "
+        "our projection; expect the same here and treat a chance as a second opinion.",
+        "Players listed Out are left off. A Questionable tag is shown and changes nothing. Weather, a new play-caller or a change of quarterback "
+        "for the receivers is not in the number.",
+    ]
+    w_pass, w_rec = fit["stats"]["passing_yards"]["wind_15"], fit["stats"]["receiving_yards"]["wind_15"]
+    if windy:
+        caveats.insert(0, f"Gusts of {gust:.0f} mph are forecast. In past outdoor games with 15+ mph wind, passing yards came in at {w_pass['factor']:.0%} of "
+                          f"projection and receiving yards at {w_rec['factor']:.0%} ({w_pass['player_games'] + w_rec['player_games']:,} player-games, steady across "
+                          f"two periods), and that is applied here. Treating a forecast gust of {WIND_GUST}+ mph as such a game is an assumption.")
+    elif gust and gust >= 15 and not nums["indoor"]:
+        caveats.insert(0, f"Gusts of {gust:.0f} mph are forecast. Strong wind has cut passing and receiving yards in the past; it is not applied below {WIND_GUST} mph.")
+    qb = fit["stats"]["receiving_yards"]["backup_qb"]
+    for block in (p["home"], p["away"]):
+        if (block.get("starter") or {}).get("is_backup"):
+            caveats.insert(0, f"{block['starter']['name']} starts at quarterback for {block['name']} in place of the regular starter. In past games like that, "
+                              f"receivers finished at {min(qb['ratio_before_split'], qb['ratio_after_split']):.0%} to {max(qb['ratio_before_split'], qb['ratio_after_split']):.0%} "
+                              f"of projection ({qb['player_games']:,} player-games): small and not steady, so nothing is changed. A sportsbook's line already reflects it.")
+    return {"home": sides["home"], "away": sides["away"], "date": p["date"], "book_lines": bool(book),
+            "columns": [[k, v[0]] for k, v in PROPS.items()],
+            "note": ("Lines marked book are the sportsbook's own, read from ESPN; the rest are the half-point nearest our mean. Over and under "
+                     "are our chances at that line." if book else
+                     "No sportsbook prop lines are listed for this game yet, so each line is the half-point nearest our mean."),
+            "caveats": caveats,
+            "sources": ["ESPN game logs (per player, this season and last)", "ESPN team leaders and rosters", "ESPN injury report",
+                        "ESPN's sportsbook prop lines", "data/nfl/props_fit.json for the measured spreads"]}
+
+
+def grade_props(home: str, away: str, key: str | None = None) -> dict:
+    """Player props for one game against the sportsbooks: a free schedule call
+    to find the game, then one shared per-game scan of the four markets."""
+    m = model()
+    h, a = _resolve(home, m), _resolve(away, m)
+    empty = {"sport": "nfl", "bets": [], "watch": [], "fixtures": 0, "all_evaluated": 0}
+    key = edge.api_key(key)
+    if not key:
+        return {**empty, "error": "no_key", "detail": edge.ERROR_TEXT["no_key"]}
+    events, err, left = edge.odds_get("/sports/americanfootball_nfl/events", {}, key)
+    if err:
+        return {**empty, "error": err, "detail": edge.ERROR_TEXT[err], "remaining_credits": left}
+
+    def side_of(name):
+        try:
+            return _resolve(name, m)
+        except KeyError:
+            return None
+
+    hit = next((e for e in sorted(events, key=lambda e: e.get("commence_time") or "")
+                if {side_of(e.get("home_team")), side_of(e.get("away_team"))} == {h, a}), None)
+    if not hit:
+        return {**empty, "remaining_credits": left, "note": "No sportsbook lists this game yet, so no credits were spent."}
+    props = player_props(hit["home_team"], hit["away_team"])
+    fit = m["props_fit"]["stats"]
+    by_market = {v[4]: k for k, v in PROPS.items()}
+    idx = {pl["name"].lower(): pl for s_ in (props["home"], props["away"]) for pl in s_["players"]}
+
+    def model_prob(market, _line, subject, name, point):
+        stat, pl = by_market.get(market), idx.get((subject or "").lower())
+        if not stat or not pl or point is None or stat not in pl["stats"] or name not in ("Over", "Under"):
+            return None
+        over = _prop_over(pl["stats"][stat]["mean"], float(point), fit[stat])
+        return over if name == "Over" else 1 - over
+
+    # not measured against prop prices, so the market stands alone (weight 1) and the bar is the wider prop bar
+    spec = {"model_prob": model_prob, "market_weight": {"*": 1.0}, "policy": {**edge.POLICY, "min_edge_pct": 5.0},
+            "extra": {"home_id": m["cards"][h]["id"], "away_id": m["cards"][a]["id"]}}
+    out = edge.edges("nfl", ["americanfootball_nfl"], ",".join(by_market), key, per_event=lambda _ev: dict(spec),
+                     window_h=10 * 24, event_id=hit["id"], top=40)
+    return {**out, "match": f"{hit['home_team']} vs {hit['away_team']}", "commence": hit.get("commence_time"), "caveats": props["caveats"]}
 
 
 def meta() -> dict:

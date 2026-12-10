@@ -6,6 +6,8 @@ website; the phone app in `mobile/` talks to the same API.
 
 ## What it does
 
+- **Player props**: NBA (points, rebounds, assists, threes) and NFL (passing, rushing and receiving yards, receptions), priced at the
+  sportsbook's own line when one is listed. Soccer shows scorer and assist chances; tennis its set and game markets.
 - **Predict**: any match or game priced from real results. When a sportsbook
   line exists the page prices from it and shows our model as a second opinion;
   when none exists the model is the price. Every page carries the read (what

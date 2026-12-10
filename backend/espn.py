@@ -6,6 +6,7 @@ Everything here is a thin cached fetch; the callers decide what to do with it.
 from __future__ import annotations
 
 import datetime as dt
+import re
 import threading
 import time
 
@@ -314,3 +315,87 @@ def nba_gamelog(athlete_id: str, season: int) -> list[dict] | None:
     out.sort(key=lambda g: g["date"])
     return out
 
+
+# ---------------------------------------------------------------- sportsbook prop lines (any league)
+_prop_lines: dict = {}
+
+
+def prop_lines(league_path: str, event_id: str, types: dict[str, str]) -> dict:
+    """(athlete id, stat) -> the sportsbook's line, from ESPN's free prop feed
+    for one game. `league_path` is e.g. "basketball/leagues/nba"; `types` maps
+    the feed's prop type ids to our stat names. The feed labels neither side,
+    so only the line is used. {} when ESPN lists nothing. Kept for half an
+    hour, and only the lines are kept: the raw pages are megabytes."""
+    hit = _prop_lines.get(event_id)
+    if hit and time.time() - hit[0] < 1800:
+        return hit[1]
+    out: dict = {}
+    base = f"{CORE}/{league_path}/events/{event_id}/competitions/{event_id}/odds"
+    try:
+        items = requests.get(base, params={"limit": 100}, headers=UA, timeout=12).json().get("items") or []
+        page, pages = 1, 1 if items else 0
+        while page <= pages:
+            d = requests.get(f"{base}/{items[0]['provider']['id']}/propBets", params={"limit": 1000, "page": page}, headers=UA, timeout=20).json()
+            pages = int(d.get("pageCount") or 1)
+            for it in d.get("items") or []:
+                stat = types.get(str((it.get("type") or {}).get("id")))
+                who = re.search(r"/athletes/(\d+)", (it.get("athlete") or {}).get("$ref", ""))
+                line = ((it.get("current") or {}).get("target") or {}).get("value")
+                if stat and who and line is not None:
+                    out[(who.group(1), stat)] = float(line)
+            page += 1
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        return {}
+    _prop_lines[event_id] = (time.time(), out)
+    for old in [k for k, v in _prop_lines.items() if time.time() - v[0] > 6 * 3600]:
+        del _prop_lines[old]
+    return out
+
+
+# ---------------------------------------------------------------- NFL players
+NFL = f"{SITE}/football/nfl"
+WEB_NFL = "https://site.web.api.espn.com/apis/common/v3/sports/football/nfl"
+
+
+def nfl_roster(team_id: str) -> dict | None:
+    """athlete id -> {name, pos, img} for a team's current roster. None when ESPN could not be reached."""
+    def slim(d: dict) -> dict:
+        return {str(a["id"]): {"name": a.get("displayName"), "pos": (a.get("position") or {}).get("abbreviation"),
+                               "img": (a.get("headshot") or {}).get("href")}
+                for grp in d.get("athletes") or [] for a in grp.get("items") or []}
+    return get(f"{NFL}/teams/{team_id}/roster", ttl=24 * 3600, pick=slim)
+
+
+def nfl_leaders(team_id: str, season: int) -> dict | None:
+    """category -> [athlete ids, best first] for a team's season leaders
+    (passingYards, rushingYards, receivingYards). None when ESPN could not be reached."""
+    def slim(d: dict) -> dict:
+        return {c["name"]: [re.search(r"/athletes/(\d+)", x["athlete"]["$ref"]).group(1) for x in c.get("leaders") or []]
+                for c in d.get("categories") or []}
+    return get(f"{CORE}/football/leagues/nfl/seasons/{season}/types/2/teams/{team_id}/leaders", ttl=6 * 3600, pick=slim)
+
+
+def nfl_gamelog(athlete_id: str, season: int) -> list[dict] | None:
+    """One player's per-game lines for a season, oldest first, keyed by ESPN's
+    stat names (passingAttempts, passingYards, rushingAttempts, rushingYards,
+    receivingTargets, receptions, receivingYards). [] when the season holds
+    nothing, None when the fetch failed."""
+    def slim(d: dict) -> list[dict]:
+        names = d.get("names") or []
+        dates = {k: (v or {}).get("gameDate") or "" for k, v in (d.get("events") or {}).items()}
+        out = []
+        for st in d.get("seasonTypes") or []:
+            if "preseason" in (st.get("displayName") or "").lower():
+                continue
+            for cat in st.get("categories") or []:
+                for e in cat.get("events") or []:
+                    row = {"date": dates.get(e.get("eventId"), "")[:10]}
+                    for n, v in zip(names, e.get("stats") or []):
+                        try:
+                            row[n] = float(str(v).replace(",", ""))
+                        except ValueError:
+                            row[n] = 0.0
+                    out.append(row)
+        return sorted(out, key=lambda g: g["date"])
+    d = get(f"{WEB_NFL}/athletes/{athlete_id}/gamelog", ttl=6 * 3600, params={"season": season}, pick=slim)
+    return [] if d == {} else d

@@ -24,7 +24,7 @@ SPORTS: dict[str, dict] = {
     "basketball": {"label": "Basketball", "kind": "margin", "entity": "team",
                    "leagues": [{"id": "nba", "label": "NBA", "module": "nba", "tools": {**_NO_TOOLS, "props": True}}]},
     "football": {"label": "Football", "kind": "margin", "entity": "team",
-                 "leagues": [{"id": "nfl", "label": "NFL", "module": "nfl", "tools": {**_NO_TOOLS, "teasers": True}},
+                 "leagues": [{"id": "nfl", "label": "NFL", "module": "nfl", "tools": {**_NO_TOOLS, "props": True, "teasers": True}},
                              {"id": "cfb", "label": "College", "module": "cfb", "tools": dict(_NO_TOOLS)}]},
     "tennis": {"label": "Tennis", "kind": "tennis", "entity": "player",
                "leagues": [{"id": "tennis", "label": "Tennis", "module": "tennis", "tools": dict(_NO_TOOLS)}]},
