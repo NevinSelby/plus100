@@ -41,6 +41,7 @@ from . import analysis, edge, espn, stats
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "tennis"
 POINTS_FILE = DATA / "points_fit.json"      # serve-point level and day-form spread per tour, format and surface
+FIT_FILE = DATA / "fit.json"                # ratings as of the last offline fit, the calibration slope and the report card
 ESPN_TENNIS = f"{espn.SITE}/tennis"
 TOURS = ("atp", "wta")
 SLUG = {"atp": "mens-singles", "wta": "womens-singles"}
@@ -250,21 +251,23 @@ def _group(fit: dict, tour: str, bo: int, surf: int) -> tuple[float, float]:
     return g["mu"], g["sigma"]
 
 
-def _walk(tour: str, on_match=None) -> dict:
+def _walk(tour: str, on_match=None, resume: dict | None = None) -> dict:
     """Stream one tour's matches in play order through the rating update.
     on_match(row dict, pre-match raw probability of the winner, context) is
-    called for every match before it is used."""
+    called for every match before it is used. `resume` is a stored state (see
+    fit_all): the walk then skips the rows it already covers, so a start-up
+    costs only the matches played since."""
     people = {r["pid"]: r for r in _read("players.csv") if r["tour"] == tour}
     events = {(r["eid"], r["yr"]): r for r in _read("events.csv") if r["tour"] == tour}
-    P: dict = {}        # player key -> [rating, [surface ratings], matches, [surface matches], last day, last date]
-    info: dict = {}     # player key -> {name, country, pids}
-    hist: dict = {}
-    form: dict = {}
-    n = 0
-    first = last = None
+    st = resume or {"P": {}, "info": {}, "hist": {}, "form": {}, "n": 0, "rows": 0, "first": None, "last": None}
+    P = st["P"]         # player key -> [rating, [surface ratings], matches, [surface matches], last day, last date]
+    info = st["info"]   # player key -> {name, country, pids}
+    hist, form = st["hist"], st["form"]
+    n, rows, first, last = st["n"], 0, st["first"], st["last"]
     with open(DATA / f"{tour}.csv", newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            if r["wid"] not in people or r["lid"] not in people:
+            rows += 1
+            if rows <= st["rows"] or r["wid"] not in people or r["lid"] not in people:
                 continue
             e = events.get((r["eid"], r["yr"]), {})
             s = SURF.get(e.get("surface"), -1)
@@ -276,7 +279,6 @@ def _walk(tour: str, on_match=None) -> dict:
                 if k not in P:
                     P[k] = [START_RATING, [START_RATING] * 3, 0, [0, 0, 0], 0, None]
                     info[k] = {"name": people[pid]["name"], "country": people[pid]["country"], "pids": set()}
-                    hist[k], form[k] = deque(maxlen=40), deque(maxlen=6)
                 elif P[k][4] and day - P[k][4] > LAYOFF_DAYS:
                     P[k][2] = min(P[k][2], LAYOFF_CAP)
                     P[k][3] = [min(v, LAYOFF_CAP) for v in P[k][3]]
@@ -310,10 +312,10 @@ def _walk(tour: str, on_match=None) -> dict:
                 p = P[me]
                 p[2] += 1
                 p[4], p[5] = day, r["date"]
-                hist[me].append((r["date"], round(p[0])))
-                form[me].append({"date": r["date"], "opp": info[other]["name"], "won": won, "score": r["score"],
+                hist.setdefault(me, deque(maxlen=40)).append((r["date"], round(p[0])))
+                form.setdefault(me, deque(maxlen=6)).append({"date": r["date"], "opp": info[other]["name"], "won": won, "score": r["score"],
                                  "surface": SURF_NAME[s] if s >= 0 else None})
-    return {"P": P, "info": info, "hist": hist, "form": form, "n": n, "first": first, "last": last, "events": events}
+    return {"P": P, "info": info, "hist": hist, "form": form, "n": n, "rows": rows, "first": first, "last": last, "events": events}
 
 
 def _conversion(fit: dict, tour: str) -> dict[int, list[float]]:
@@ -378,12 +380,46 @@ def _build_tour(tour: str, fit: dict) -> dict:
                      "log_loss_uncalibrated": raw_ll / n, "calibration": stats.calibration(fav, won)}}
 
 
+def fit_all() -> dict:
+    """Everything slow: the rating walk over every stored match, the
+    calibration slopes, the best-of-five table and the record behind the
+    report card. Runs offline; its result ships as FIT_FILE. Per tour it holds
+    the walk's state, so the server resumes from it."""
+    points = _points_fit()
+    out = {"fitted": dt.date.today().isoformat()}
+    for tour in TOURS:
+        t = _build_tour(tour, points)
+        out[tour] = {"P": t["P"], "info": {k: {**v, "pids": sorted(v["pids"])} for k, v in t["info"].items()},
+                     "hist": {k: list(v) for k, v in t["hist"].items()}, "form": {k: list(v) for k, v in t["form"].items()},
+                     "n": t["n"], "rows": t["rows"], "first": t["first"], "last": t["last"], "slope": t["slope"], "season": t["season"],
+                     "table": {str(k): v for k, v in t["table"].items()}, "layoff": t["layoff"], "eval": t["eval"]}
+    return out
+
+
+def _resume(tour: str, stored: dict) -> dict:
+    """A tour's live model from its stored state plus the matches played since."""
+    snap = stored[tour]
+    w = _walk(tour, resume={"P": snap["P"], "info": {k: {**v, "pids": set(v["pids"])} for k, v in snap["info"].items()},
+                            "hist": {k: deque((tuple(x) for x in v), maxlen=40) for k, v in snap["hist"].items()},
+                            "form": {k: deque(v, maxlen=6) for k, v in snap["form"].items()},
+                            "n": snap["n"], "rows": snap["rows"], "first": snap["first"], "last": snap["last"]})
+    today = dt.date.today().toordinal()
+    return {**w, "slope": snap["slope"], "season": snap["season"], "table": {int(k): v for k, v in snap["table"].items()},
+            "layoff": snap["layoff"], "eval": snap["eval"],
+            "pid_key": {pid: k for k, i in w["info"].items() for pid in i["pids"]},
+            "active": {k for k, p in w["P"].items() if p[4] and today - p[4] <= ACTIVE_DAYS}}
+
+
 def model(force: bool = False) -> dict:
     global _model
     with _lock:
         if _model is None or force:
             fit = _points_fit()
-            _model = {"fit": fit, **{t: _build_tour(t, fit) for t in TOURS}}
+            try:
+                stored = json.loads(FIT_FILE.read_text())
+                _model = {"fit": fit, "fitted": stored["fitted"], **{t: _resume(t, stored) for t in TOURS}}
+            except (OSError, ValueError, KeyError):          # a fresh checkout without the shipped file
+                _model = {"fit": fit, "fitted": dt.date.today().isoformat(), **{t: _build_tour(t, fit) for t in TOURS}}
             _outcomes.cache_clear()
         return _model
 
@@ -776,7 +812,8 @@ def report() -> dict:
                   "calibration slope fitted on the three seasons before it.",
         "notes": [f"Log loss {a['log_loss']:.4f} (ATP) and {w['log_loss']:.4f} (WTA) after calibration; {a['log_loss_uncalibrated']:.4f} and "
                   f"{w['log_loss_uncalibrated']:.4f} before.",
-                  "Serve-point levels and the day-form spread are fitted per tour, format and surface by `python -m backend.tennis fit`."],
+                  "Serve-point levels and the day-form spread are fitted per tour, format and surface by `python -m backend.tennis fit`.",
+                  f"The calibration slope was fitted and this card graded on {m['fitted']}; ratings move with every result."],
     }
 
 

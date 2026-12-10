@@ -53,6 +53,7 @@ GAMES, LINES = DATA / "games.csv", DATA / "lines.csv"
 TEAMS_FILE = DATA / "teams.json"          # last good ESPN franchise list (fallback if ESPN is down)
 SCAN_FILE = DATA / "scanned_to.txt"       # last US calendar day the scoreboard scan has finished
 PROPS_FIT = DATA / "props_fit.json"       # measured prop distributions (docs/research/nba_props_constants.py)
+FIT_FILE = DATA / "fit.json"              # the walk-forward record and the win spread: written offline by `python -m backend.fit`
 COLS = ["date", "season", "stype", "espn_id", "home", "home_abbr", "away", "away_abbr",
         "hs", "as_", "neutral", "h_q1", "h_q2", "h_q3", "h_q4", "a_q1", "a_q2", "a_q3", "a_q4", "ot"]
 EASTERN = ZoneInfo("America/New_York")
@@ -386,23 +387,43 @@ def _evaluate(games: list[dict], lines: dict) -> dict:
     return out
 
 
-def build() -> dict:
-    """Fit everything on the stored games and assemble the live model."""
-    games = load_games()
-    cur_season = season_of(dt.date.today())
+def _rated(games: list[dict]) -> tuple[dict, dict, dict]:
+    """(state of the rating walk, margin fit, total fit) on all stored games: two fast walks and two regressions."""
     first = _fit_margin(_passes(games, 0.0)["recs"])
     if first is None:
         raise RuntimeError(f"fewer than {MIN_FIT_GAMES} stored NBA games: nothing can be fitted yet")
-    home_elo = first["hca"] / first["slope"]       # the Elo home bonus that agrees with the fitted home court
-    state = _passes(games, home_elo)
+    state = _passes(games, first["hca"] / first["slope"])      # the Elo home bonus that agrees with the fitted home court
+    return state, _fit_margin(state["recs"]), _fit_total(state["recs"])
+
+
+def fit_all() -> dict:
+    """Everything slow: the walk-forward record against closing lines and the
+    win-probability spread. Runs offline; its result ships as FIT_FILE."""
+    games = load_games()
+    state, fm, _ft = _rated(games)
     recs = state["recs"]
-    fm, ft = _fit_margin(recs), _fit_total(recs)
-    ev = _evaluate(games, _read_lines())
+    return {"ev": _evaluate(games, _read_lines()), "fitted": dt.date.today().isoformat(),
+            "sd_win": _fit_sd_win([_mu(r, fm) for r in recs], [int(r["margin"] > 0) for r in recs])}
+
+
+def build() -> dict:
+    """The live model: slope, home court, back-to-back and totals refitted on
+    the stored games (cheap), ratings replayed through every game, and the
+    stored walk-forward record."""
+    games = load_games()
+    cur_season = season_of(dt.date.today())
+    state, fm, ft = _rated(games)
+    recs = state["recs"]
+    try:
+        stored = json.loads(FIT_FILE.read_text())
+    except (OSError, ValueError):
+        stored = fit_all()                           # a fresh checkout without the shipped file
+    ev = stored["ev"]
     elo = state["elo"]
     for t, s in state["last_season"].items():       # a side yet to play this season gets its summer regression now
         if s < cur_season:
             elo[t] += SEASON_REGRESS * (1505.0 - elo[t])
-    sd_win = _fit_sd_win([_mu(r, fm) for r in recs], [int(r["margin"] > 0) for r in recs])
+    sd_win = stored["sd_win"]
     with_half = [r for r in recs if r["h1"] is not None and r["a1"] is not None]
     hm = np.array([r["h1"] - r["a1"] for r in with_half])
     full = np.array([r["margin"] for r in with_half], dtype=float)
@@ -416,7 +437,7 @@ def build() -> dict:
     seasons = sorted({g["season"] for g in games})
     return {"elo": elo, "hist": state["hist"], "last_played": state["last_played"], "games_this_season": games_this_season,
             "off": {t: r[0] / r[2] for t, r in state["rate"].items()}, "def": {t: r[1] / r[2] for t, r in state["rate"].items()},
-            "fm": fm, "ft": ft, "sd_win": sd_win, "ev": ev, "lg_total": lg,
+            "fm": fm, "ft": ft, "sd_win": sd_win, "ev": ev, "lg_total": lg, "fitted": stored["fitted"],
             "model_weight": max(0.0, min(1.0, ev.get("model_weight", 1.0))), "total_weight": max(0.0, min(1.0, ev.get("total_weight", 1.0))),
             "half_share": float(sum(r["h1"] + r["a1"] for r in with_half) / sum(r["total"] for r in with_half)),
             "half_ratio": half_ratio, "sd_half": float(np.std(hm - half_ratio * full)),
@@ -804,7 +825,8 @@ def report() -> dict:
         "method": "Every season after the first is predicted with parameters fitted only on earlier seasons, and compared with ESPN's closing lines.",
         "notes": [f"An absent player's cost ({INJURY_MARGIN:.1%} of his scoring average) was measured on 2,417 games of 2024-25 and 2025-26 and cannot be "
                   "refitted here because no injury history is stored.",
-                  "Player props were measured on 31,535 player-games; against 54,392 sportsbook prop lines the book's number was the better one."],
+                  "Player props were measured on 31,535 player-games; against 54,392 sportsbook prop lines the book's number was the better one.",
+                  f"This card was graded on {m['fitted']}; ratings and the fitted slope, home court and rest term move with every result."],
     }
 
 

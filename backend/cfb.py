@@ -23,6 +23,7 @@ favoured by (the negative of the sportsbook's home handicap).
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import threading
 from pathlib import Path
@@ -34,6 +35,7 @@ from . import analysis, edge, espn, margin, stats
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "cfb"
 GAMES, LINES, TEAMS_FILE = DATA / "games.csv", DATA / "lines.csv", DATA / "teams.json"
+FIT_FILE = DATA / "fit.json"       # fitted scalars, key-number weights and the report card: written offline by `python -m backend.fit`
 ESPN_CFB = f"{espn.SITE}/football/college-football"
 FBS_GROUP = 80
 GAME_COLS = ["date", "season", "week", "stype", "espn_id", "status", "home_id", "home", "away_id", "away", "hs", "as_",
@@ -100,11 +102,12 @@ def _points(H, A, hs, as_, home, n, mu, half_hfa, prior):
     return np.linalg.solve(M, b + TOT_LAM * prior)
 
 
-def _fit(g: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
+def _fit(g: pd.DataFrame, walk: bool = True) -> tuple[dict, pd.DataFrame]:
     """(the model as of now, walk-forward predictions for every final from
     EVAL_FROM). Past seasons are fitted whole and hand on each team's final
     rating (next year's prior), the fitted home field and the FCS level; inside
-    a season every week is predicted from the finals before it."""
+    a season every week is predicted from the finals before it. walk=False
+    skips those weekly replays (the slow part): the live model does not need them."""
     teams = sorted(set(g.home_id) | set(g.away_id))
     ix = {t: i for i, t in enumerate(teams)}
     n = len(teams)
@@ -184,7 +187,7 @@ def _fit(g: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
             return (k * now + TOT_MU_PRIOR_GAMES * prev_mu) / (k + TOT_MU_PRIOR_GAMES)
 
         # ---- walk-forward: each week from the finals that kicked off before it
-        if s >= EVAL_FROM and have:
+        if walk and s >= EVAL_FROM and have:
             keys = sorted({(stype[i], week[i]) for i in rows_s}, key=lambda k: min(tsec[i] for i in rows_s if (stype[i], week[i]) == k))
             for st, wk in keys:
                 rows_w = rows_s[(stype[rows_s] == st) & (week[rows_s] == wk)]
@@ -317,10 +320,25 @@ def _measure(g: pd.DataFrame, wf: pd.DataFrame) -> dict:
     return out
 
 
-def build() -> dict:
+def fit_all() -> dict:
+    """Everything slow: the weekly walk-forward replay and what is fitted from
+    it. Runs offline; its result ships as FIT_FILE."""
     g = load_games()
-    mdl, wf = _fit(g)
+    _mdl, wf = _fit(g)
     ev = _measure(g, wf)
+    return {**ev, "weights": {str(k): v for k, v in ev["weights"].items()}, "fitted": dt.date.today().isoformat()}
+
+
+def build() -> dict:
+    """The live model: this season's ratings refitted from every final (one
+    chain of ridge solves), priced with the stored scalars and weights."""
+    g = load_games()
+    mdl, _wf = _fit(g, walk=False)
+    try:
+        ev = json.loads(FIT_FILE.read_text())
+    except (OSError, ValueError):
+        ev = fit_all()                               # a fresh checkout without the shipped file
+    ev["weights"] = {int(k): v for k, v in ev["weights"].items()}
     meta_teams = json.loads(TEAMS_FILE.read_text())
     info, confs = meta_teams["teams"], meta_teams["conferences"]
     cur = g[(g.season == mdl["season"]) & (g.status == "F")]
@@ -704,5 +722,6 @@ def report() -> dict:
         "notes": [f"The four ridge strengths were chosen on 2020-22, so the card grades {REPORT_FROM} onward only; every other fitted number "
                   "used on a season comes from the seasons before it.",
                   "The stored line is the last value ESPN kept before kick-off, from one sportsbook in recent seasons.",
-                  "There is no injury, depth-chart or weather input for college football."],
+                  "There is no injury, depth-chart or weather input for college football.",
+                  f"Constants were fitted and this card was graded on {ev['fitted']}; ratings are refitted from every result."],
     }

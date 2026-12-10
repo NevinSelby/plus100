@@ -40,6 +40,7 @@ DATA = Path(__file__).resolve().parent.parent / "data" / "nfl"
 GAMES = DATA / "games.csv"
 TEAMS_FILE = DATA / "teams.json"            # last good ESPN team list (names, logos, colours)
 ETAG_FILE = DATA / "etag.txt"
+FIT_FILE = DATA / "fit.json"                # fitted constants and the report card: written offline by `python -m backend.fit`
 SOURCE = "https://github.com/nflverse/nfldata/raw/master/data/games.csv"
 ESPN_NFL = f"{espn.SITE}/football/nfl"
 COLUMNS = ["game_id", "season", "game_type", "week", "gameday", "weekday", "gametime", "away_team", "away_score",
@@ -315,12 +316,37 @@ def _cards() -> dict[str, dict]:
             return {}
 
 
-def build() -> dict:
+def fit_all() -> dict:
+    """Everything slow: the parameter search on all seasons and the
+    walk-forward replay behind the report card. Seconds on a laptop, minutes
+    on a small host, so it runs offline and its result ships as FIT_FILE."""
     d = load_games()
     a = _Arrays(d)
     caches: tuple[dict, dict] = ({}, {})
     ev = _evaluate(d, a, caches)
     f = _fit(d, a, None, caches)
+    return {**{k: f[k] for k in ("mp", "tp", "rest_coef", "total_coef", "sigma_market", "sigma_model", "sigma_total_market",
+                                 "sigma_total_model", "n_train", "n_recent")},
+            "window": list(f["window"]), "weights": {str(k): v for k, v in f["weights"].items()}, "eval": ev,
+            "fitted": dt.date.today().isoformat()}
+
+
+def _stored_fit() -> dict:
+    """The shipped fit; fitted here only when the file is missing (a fresh checkout)."""
+    try:
+        f = json.loads(FIT_FILE.read_text())
+    except (OSError, ValueError):
+        f = fit_all()
+    return {**f, "weights": {int(k): v for k, v in f["weights"].items()}}
+
+
+def build() -> dict:
+    """The live model: the stored constants, and ratings replayed through
+    every game in the file (two fast passes), so each new result moves them."""
+    d = load_games()
+    a = _Arrays(d)
+    f = _stored_fit()
+    ev = f["eval"]
     _out, r, qv, hfa, hist = _margin_pass(a, state=True, **f["mp"])
     _tout, t, mu_t = _total_pass(a, state=True, **f["tp"])
     played = d[d.played]
@@ -713,7 +739,7 @@ def meta() -> dict:
         "fit": {"home_field_pts": round(m["hfa"], 2), "rest_pts_per_day": round(f["rest_coef"], 3), "sd_margin": round(f["sigma_market"], 2),
                 "sd_total": round(f["sigma_total_market"], 2), "model_weight": round(m["model_weight"], 3),
                 "key_weights": {str(k): round(f["weights"][k], 2) for k in KEY_MARGINS}, "seasons": list(range(FIT_FROM, m["season"] + 1)),
-                "games": f["n_train"], "window": list(f["window"])},
+                "games": f["n_train"], "window": list(f["window"]), "fitted": f["fitted"]},
     }
 
 
@@ -738,5 +764,6 @@ def report() -> dict:
         "method": "Every season is predicted with ratings, parameters, spreads and key-number weights fitted only on earlier seasons.",
         "notes": [f"Assumptions that cannot be fitted from the file: ratings start in {FIT_FROM}, the spread of results and the key-number weights use the "
                   f"last {WINDOW} seasons, rest differences are capped at {REST_CAP} days.",
-                  "The closing line in the file is the last value its source stored, not a timestamped close."],
+                  "The closing line in the file is the last value its source stored, not a timestamped close.",
+                  f"Constants were fitted and this card was graded on {m['fit']['fitted']}; ratings move with every result."],
     }
