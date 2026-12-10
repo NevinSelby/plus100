@@ -388,8 +388,24 @@ def model(force: bool = False) -> dict:
 # ------------------------------------------------------------------ live schedule and refresh
 def _scoreboard(tour: str, start: dt.date, end: dt.date, ttl: int = 900) -> list[dict]:
     d = espn.get(f"{ESPN_TENNIS}/{tour}/scoreboard", ttl=ttl, timeout=30,
-                 params={"dates": f"{start:%Y%m%d}-{end:%Y%m%d}", "limit": 500})
+                 params={"dates": f"{start:%Y%m%d}-{end:%Y%m%d}", "limit": 500}, pick=lambda page: _slim(page, tour))
     return (d or {}).get("events") or []
+
+
+def _slim(page: dict, tour: str) -> dict:
+    """The fields of a scoreboard page this module reads: singles only (a week of a major is megabytes)."""
+    def comp(c: dict) -> dict:
+        return {"date": c.get("date"), "status": {"type": {"name": (c.get("status") or {}).get("type", {}).get("name")}},
+                "round": {"displayName": (c.get("round") or {}).get("displayName")},
+                "competitors": [{"id": x.get("id"), "winner": x.get("winner"), "linescores": x.get("linescores"),
+                                 "athlete": {"displayName": (x.get("athlete") or {}).get("displayName"),
+                                             "flag": {"alt": ((x.get("athlete") or {}).get("flag") or {}).get("alt")}}}
+                                for x in c.get("competitors") or []]}
+    return {"events": [{"id": e.get("id"), "name": e.get("name"), "date": e.get("date"), "major": e.get("major"),
+                        "venue": {"displayName": (e.get("venue") or {}).get("displayName")},
+                        "groupings": [{"grouping": {"slug": SLUG[tour]}, "competitions": [comp(c) for c in g.get("competitions") or []]}
+                                      for g in e.get("groupings") or [] if (g.get("grouping") or {}).get("slug") == SLUG[tour]]}
+                       for e in page.get("events") or []]}
 
 
 def _competitions(event: dict, tour: str):
@@ -423,8 +439,9 @@ def _final_row(c: dict, major: bool, tour: str) -> tuple[dict, list] | None:
 
 
 def refresh() -> bool:
-    """Fold results since the last stored match into the tour files (new
-    players and tournament editions included). True when a match was added."""
+    """Append results since the last stored match to the tour files (new
+    players and tournament editions included). The files are streamed, never
+    loaded whole. True when a match was added."""
     added = 0
     today = dt.date.today()
     people = _read("players.csv")
@@ -432,9 +449,14 @@ def refresh() -> bool:
     known_p = {(r["tour"], r["pid"]) for r in people}
     known_e = {(r["tour"], r["eid"], r["yr"]) for r in events}
     for tour in TOURS:
-        rows = _read(f"{tour}.csv")
-        seen = {(r["eid"], r["yr"], r["rnd"], r["wid"], r["lid"]) for r in rows}
-        since = max(dt.date.fromisoformat(rows[-1]["date"]) - dt.timedelta(days=3), today - dt.timedelta(days=60))
+        cutoff = (today - dt.timedelta(days=75)).isoformat()
+        seen, last = set(), None
+        with open(DATA / f"{tour}.csv", newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                last = r["date"]
+                if r["date"] >= cutoff:
+                    seen.add((r["eid"], r["yr"], r["rnd"], r["wid"], r["lid"]))
+        since = max(dt.date.fromisoformat(last) - dt.timedelta(days=3), today - dt.timedelta(days=60))
         new = []
         for ev in _scoreboard(tour, since, today, ttl=3600):
             eid, _, yr = str(ev["id"]).partition("-")
@@ -461,13 +483,16 @@ def refresh() -> bool:
                                    "indoor": prev.get("indoor", ""), "level": prev.get("level", ""), "n": 0})
                     known_e.add((tour, eid, yr))
         if new:
-            rows = sorted(rows + new, key=lambda r: r["date"])       # stable: the stored order within a day is kept
-            _write(f"{tour}.csv", MATCH_COLS, rows)
+            new.sort(key=lambda r: r["date"])
+            with open(DATA / f"{tour}.csv", "a", newline="", encoding="utf-8") as f:
+                csv.DictWriter(f, fieldnames=MATCH_COLS, extrasaction="ignore").writerows(new)
             added += len(new)
     if added:
         _write("players.csv", list(people[0].keys()), people)
         _write("events.csv", list(events[0].keys()), events)
-        model(force=True)
+        global _model
+        with _lock:
+            _model = None                      # rebuilt on the next request
     return bool(added)
 
 

@@ -117,13 +117,12 @@ def _start_prewarm() -> None:
 
 
 def refresh_leagues() -> None:
-    """Results, schedules and lines of every league that has its own module,
-    then a warm model for each so the first visitor does not wait for a build."""
+    """Results, schedules and lines of every league that has its own module.
+    Models are not built here: each builds on its first request and is dropped
+    when its data changes, so a small host never builds several at once."""
     for league in sports.module_leagues():
         try:
-            mod = sports.module(league)
-            mod.refresh()
-            mod.model()
+            sports.module(league).refresh()
         except Exception as e:  # noqa: BLE001 (one league failing must not stop the rest)
             state["last_error"] = f"{league} refresh: {str(e)[:120]}"
 
@@ -134,12 +133,12 @@ def refresh_now() -> None:
     state["refreshing"] = True
     state["last_error"] = None
     try:
+        refresh_leagues()                 # a handful of light calls: they must not wait behind the soccer downloads
         changed = refresh_files()
         try:
             changed |= refresh_recent_results(app_module.store)
         except Exception as e:  # noqa: BLE001
             state["last_error"] = f"recent results: {e}"
-        refresh_leagues()
         try:
             from .xg import refresh as refresh_xg      # live xG strengths + scorers
             changed |= refresh_xg(app_module.store.registry)
@@ -190,11 +189,9 @@ def start_background() -> None:
         if _data_age_days() > 1:
             refresh_now()                 # its finally block starts the prewarm
         else:
+            refresh_leagues()
             state["last_refresh"] = dt.datetime.now().isoformat(timespec="seconds")
             state["last_ts"] = time.time()
             _start_prewarm()
 
-    # the league refreshes are a handful of calls each; they must not wait behind
-    # the soccer downloads, or a fresh instance serves stale ratings
-    threading.Thread(target=refresh_leagues, daemon=True, name="plus100-leagues-boot").start()
     threading.Thread(target=once, daemon=True, name="plus100-refresher").start()

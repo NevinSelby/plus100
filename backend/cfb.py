@@ -343,9 +343,25 @@ def _scoreboards() -> list[dict]:
     """The current week's events and, in bowl season, the postseason's."""
     out = []
     for params in ({}, {"seasontype": 3, "week": 1}):
-        d = espn.get(f"{ESPN_CFB}/scoreboard", ttl=1800, params={"groups": FBS_GROUP, "limit": 300, **params})
+        d = espn.get(f"{ESPN_CFB}/scoreboard", ttl=1800, params={"groups": FBS_GROUP, "limit": 300, **params}, pick=_slim)
         out += (d or {}).get("events") or []
     return out
+
+
+def _slim(d: dict) -> dict:
+    """The fields of a scoreboard page this module reads (a full page is megabytes)."""
+    def comp(c: dict) -> dict:
+        return {"date": c.get("date"), "neutralSite": c.get("neutralSite"), "conferenceCompetition": c.get("conferenceCompetition"),
+                "status": {"type": {k: (c.get("status") or {}).get("type", {}).get(k) for k in ("name", "completed")},
+                           "period": (c.get("status") or {}).get("period")},
+                "notes": [{"headline": n.get("headline")} for n in (c.get("notes") or [])[:1]],
+                "odds": [{"spread": o.get("spread"), "overUnder": o.get("overUnder"), "details": o.get("details"),
+                          "provider": {"name": (o.get("provider") or {}).get("name")}} for o in (c.get("odds") or [])[:1] if o],
+                "competitors": [{"homeAway": x.get("homeAway"), "score": x.get("score"), "curatedRank": x.get("curatedRank"),
+                                 "team": {k: (x.get("team") or {}).get(k) for k in ("id", "location", "displayName", "conferenceId")}}
+                                for x in c.get("competitors") or []]}
+    return {"events": [{"id": e.get("id"), "season": e.get("season"), "week": e.get("week") or {}, "competitions": [comp(e["competitions"][0])]}
+                       for e in d.get("events") or [] if e.get("competitions")]}
 
 
 def _live_lines() -> dict[str, dict]:
@@ -394,6 +410,13 @@ def _parse_event(ev: dict, fbs: dict) -> dict | None:
             "note": (notes[0].get("headline") or "").strip() if notes else ""}
 
 
+def _drop_model() -> None:
+    """Forget the built model: the next request rebuilds it from the files."""
+    global _model
+    with _lock:
+        _model = None
+
+
 def refresh() -> bool:
     """Fold the current scoreboards into games.csv (new finals, new fixtures)
     and keep the line each upcoming game carries. True when a result changed."""
@@ -417,7 +440,7 @@ def refresh() -> bool:
         pd.concat([ln[~ln.espn_id.isin(add.espn_id)], add]).to_csv(LINES, index=False)
     changed = any(before.get(r["espn_id"]) != r["status"] for r in rows)
     if changed:
-        model(force=True)
+        _drop_model()
     return changed
 
 

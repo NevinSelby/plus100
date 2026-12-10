@@ -19,10 +19,14 @@ _cache: dict = {}
 _lock = threading.Lock()
 _FAIL = object()            # cache marker for a failed call
 FAIL_TTL = 90.0             # seconds a failure is remembered before ESPN is tried again
+MAX_ENTRIES = 400           # beyond this the stalest quarter is dropped (the host has little memory)
 
 
-def get(url: str, ttl: float, params: dict | None = None, timeout: int = 12):
+def get(url: str, ttl: float, params: dict | None = None, timeout: int = 12, pick=None):
     """GET + JSON with a TTL cache.
+
+    `pick` reduces the payload to what the caller reads before it is cached:
+    some feeds are megabytes and only a few fields of them are used.
 
     A failed call (network error, non-200 other than 404) is remembered for
     FAIL_TTL seconds and answered with None, so an ESPN outage costs one timeout
@@ -48,12 +52,17 @@ def get(url: str, ttl: float, params: dict | None = None, timeout: int = 12):
             raise ValueError(f"HTTP {r.status_code}")
         else:
             data = r.json()
-    except (requests.RequestException, ValueError):
+            if pick:
+                data = pick(data)
+    except (requests.RequestException, ValueError, KeyError, TypeError, IndexError):
         with _lock:
             _cache[key] = (time.time(), _FAIL)
         return None
     with _lock:
         _cache[key] = (time.time(), data)
+        if len(_cache) > MAX_ENTRIES:
+            for old in sorted(_cache, key=lambda k: _cache[k][0])[:MAX_ENTRIES // 4]:
+                del _cache[old]
     return data
 
 
@@ -184,9 +193,11 @@ def nba_scoreboard(day: dt.date, ttl: float = 1800) -> list[dict] | None:
     """All games on one US calendar day (scheduled, live or final), with the
     per-period line scores once a game is complete. None when ESPN could not
     be reached (an empty day is [])."""
-    d = get(f"{NBA}/scoreboard", ttl=ttl, params={"dates": day.strftime("%Y%m%d")})
-    if d is None:
-        return None
+    d = get(f"{NBA}/scoreboard", ttl=ttl, params={"dates": day.strftime("%Y%m%d")}, pick=_nba_rows)
+    return None if d is None else (d or [])
+
+
+def _nba_rows(d: dict) -> list[dict]:
     out = []
     for e in d.get("events") or []:
         c = e["competitions"][0]

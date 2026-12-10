@@ -505,7 +505,9 @@ def refresh() -> bool:
             cols = next(csv.reader(fh))
         with LINES.open("a", newline="") as fh:
             csv.DictWriter(fh, fieldnames=cols, restval="").writerows(closes)
-    model(force=True)
+    global _model, _TEAM_INFO
+    with _lock:
+        _model, _TEAM_INFO = None, None       # rebuilt on the next request
     return True
 
 

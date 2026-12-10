@@ -370,9 +370,16 @@ def model(force: bool = False) -> dict:
         return _model
 
 
+def _drop_model() -> None:
+    """Forget the built model: the next request rebuilds it from the files."""
+    global _model
+    with _lock:
+        _model = None
+
+
 def refresh() -> bool:
-    """Re-download the games file when it has changed (conditional GET) and
-    rebuild when a result or a line moved. The stored file survives any failure."""
+    """Re-download the games file when it has changed (conditional GET). The
+    model is rebuilt on the next request. The stored file survives any failure."""
     try:
         etag = ETAG_FILE.read_text().strip() if ETAG_FILE.exists() else ""
         r = requests.get(SOURCE, headers={"If-None-Match": etag} if etag else {}, timeout=40)
@@ -385,7 +392,7 @@ def refresh() -> bool:
         ETAG_FILE.write_text(r.headers.get("ETag", ""))
     except (requests.RequestException, ValueError, OSError):
         return False
-    model(force=True)
+    _drop_model()
     return True
 
 
@@ -463,7 +470,8 @@ def _event_extras(espn_id) -> tuple[dict | None, dict]:
     when ESPN's game summary cannot be read."""
     if pd.isna(espn_id):
         return None, {}
-    data = espn.get(f"{ESPN_NFL}/summary", ttl=1800, params={"event": int(espn_id)})
+    data = espn.get(f"{ESPN_NFL}/summary", ttl=1800, params={"event": int(espn_id)},
+                    pick=lambda d: {"injuries": d.get("injuries"), "gameInfo": {"weather": (d.get("gameInfo") or {}).get("weather")}})
     if not data:
         return None, {}
     inj = {}

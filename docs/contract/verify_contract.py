@@ -9,6 +9,7 @@ never called here. Exit code 1 if anything fails.
 """
 import json
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,6 +23,8 @@ BANNED = ("—",)                      # em dash: never in product copy
 def get(path: str, timeout: int = 180, **params):
     q = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
     url = BASE + path + ("?" + q if q else "")
+    if "localhost" not in BASE:
+        time.sleep(0.4)                   # a public host rate-limits bursts
     try:
         with urllib.request.urlopen(url, timeout=timeout) as r:
             return r.status, json.load(r)
