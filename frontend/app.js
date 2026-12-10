@@ -417,7 +417,7 @@ function analysisCard(p, names) {
   const a = p.analysis; if (!a) return "";
   const v = a.verdict, views = (a.market_views || [a.market_view]).filter(x => x?.available);
   const side = (f) => names[f.favours] || f.favours;
-  return `<div class="card" data-open><h3 class="sec">${ICONS.target} The read</h3>
+  return `<div class="card"><h3 class="sec">${ICONS.target} The read</h3>
     <div class="verdict ${esc(v.action)}"><span class="tag">${v.action === "lean" ? "Lean" + (v.pick ? ": " + esc(v.pick) : "") : "No bet"}</span><b>${esc(v.headline)}</b></div>
     ${views.length ? `<div class="views">${views.map(x => `<div class="view"><div class="k">${esc(x.market)}</div>
       <div class="nums"><span>${esc(x.ours)}<small>ours</small></span><span>${esc(x.books)}<small>books</small></span></div></div>`).join("")}</div>` : ""}
@@ -430,19 +430,8 @@ function analysisCard(p, names) {
       ${a.risks.length ? `<div class="risks">What this cannot see<ul>${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}
     </details></div>`;
 }
-/* everything that is not the answer starts folded: a card whose first child is its heading becomes a disclosure */
-function foldCards(root) {
-  $$(".card", root).forEach(card => {
-    const head = card.firstElementChild;
-    if ("open" in card.dataset || !head?.matches("h3.sec") || card.closest("details")) return;
-    const d = h("details", card.className + " fold"), sum = h("summary");
-    if (card.id) d.id = card.id;
-    sum.append(head); d.append(sum, ...card.childNodes);
-    card.replaceWith(d);
-  });
-}
 const notesFold = (list, title = "Things to know") => (list || []).length
-  ? `<details class="card fold"><summary><h3 class="sec">${ICONS.warn} ${title} <span class="note">${list.length}</span></h3></summary>${list.map(x => `<p class="mini">${esc(x)}</p>`).join("")}</details>` : "";
+  ? `<details class="card fold"><summary class="sec">${ICONS.warn} ${title} <span class="note">${list.length}</span></summary>${list.map(x => `<p class="mini">${esc(x)}</p>`).join("")}</details>` : "";
 /* the worked explanation is written by the server with this game's numbers; the page only lays it out */
 function openExplain(p, title) {
   openModal("How these numbers were made", `${esc(title)}, step by step with the real values.`,
@@ -497,7 +486,7 @@ function heroHTML(p) {
       </div>
       <div class="stack">
         <div style="width:${m.home*100}%;background:${kh}"></div>
-        <div style="width:${m.draw*100}%;background:${lightKit ? "rgba(30,42,34,.55)" : "rgba(255,255,255,.35)"}"></div>
+        <div style="width:${m.draw*100}%;background:${lightKit ? "rgba(30,42,34,.55)" : "rgba(248,249,250,.35)"}"></div>
         <div style="width:${m.away*100}%;background:${ka}"></div>
       </div>
       ${S.home?.stadium && !neutral ? `<div class="venue">${ICONS.pin} ${esc(S.home.stadium)}${S.home.capacity ? ` · ${Number(S.home.capacity).toLocaleString()} seats` : ""}</div>` : ""}
@@ -538,7 +527,7 @@ function goalRiver(p, kh, ka) {
     <path d="${river(p.expected_goals.home, 1)}" fill="${kh}" opacity=".8"/>
     <path d="${river(p.expected_goals.away, -1)}" fill="${ka}" opacity=".8"/>
     <line x1="${W/2}" y1="10" x2="${W/2}" y2="${H-10}" stroke="#7C917E" stroke-dasharray="3 4" opacity=".7"/>
-    <line x1="${px}" y1="${mid}" x2="${W-px}" y2="${mid}" stroke="#fff" stroke-width="1.4"/>
+    <line x1="${px}" y1="${mid}" x2="${W-px}" y2="${mid}" stroke="#F8F9FA" stroke-width="1.4"/>
   </svg>
   <div style="display:flex;justify-content:space-between" class="mini"><span>kick-off</span><span>half-time</span><span>90'+</span></div>`;
 }
@@ -550,8 +539,8 @@ function pitchSVG(H) {
     <defs><linearGradient id="turf${H}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0F7A3C"/><stop offset=".5" stop-color="#0B5E2F"/><stop offset="1" stop-color="#0F7A3C"/></linearGradient></defs>
     <rect width="100" height="${H}" fill="url(#turf${H})"/>
-    ${[0,2,4,6].map(i => `<rect y="${i*band}" width="100" height="${band}" fill="#fff" opacity=".045"/>`).join("")}
-    <g stroke="#fff" stroke-opacity=".35" stroke-width=".7" fill="none">
+    ${[0,2,4,6].map(i => `<rect y="${i*band}" width="100" height="${band}" fill="#F8F9FA" opacity=".045"/>`).join("")}
+    <g stroke="#F8F9FA" stroke-opacity=".35" stroke-width=".7" fill="none">
       <rect x="2" y="2" width="96" height="${H-4}" rx="1"/><line x1="2" y1="${H/2}" x2="98" y2="${H/2}"/><circle cx="50" cy="${H/2}" r="${r}"/>
       <rect x="20" y="2" width="60" height="${box}"/><rect x="20" y="${H-2-box}" width="60" height="${box}"/>
       <rect x="36" y="2" width="28" height="${six}"/><rect x="36" y="${H-2-six}" width="28" height="${six}"/></g></svg>`;
@@ -616,7 +605,7 @@ function renderPrediction(out, p, hh, lu, quiet) {
   const heat = p.score_matrix.slice(0, N).map((row, i) =>
     `<tr><td class="mini">${i}</td>` + row.slice(0, N).map(v => {
       const t = Math.pow(v / maxP, 0.7);
-      return `<td><div class="cell" style="background:rgba(23,165,75,${(t*.82).toFixed(2)});color:${t > .55 ? "#fff" : "var(--dim)"}">${(v*100).toFixed(1)}</div></td>`;
+      return `<td><div class="cell" style="background:rgba(23,165,75,${(t*.82).toFixed(2)});color:${t > .55 ? "#F8F9FA" : "var(--dim)"}">${(v*100).toFixed(1)}</div></td>`;
     }).join("") + "</tr>").join("");
   const scorers = propList("Chance to score", groupsOf(p.likely_scorers), "prob_to_score", .25, .12);
   const assisters = propList("Likely to assist", groupsOf(p.likely_assisters), "prob_to_assist", .18, .09);
@@ -626,12 +615,12 @@ function renderPrediction(out, p, hh, lu, quiet) {
     if (!fg || !ht) return "";
     const share = md.first_half_share;
     return `<div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.target} First team to score</h3>
+      <details class="card fold"><summary class="sec">${ICONS.target} First team to score</summary>
         ${bar(p.home.name, fg.home, "var(--accent)")}${bar(p.away.name, fg.away, "#4D9FDB")}${bar("Neither (0-0)", fg.none, "#9AA69C")}
-        <div class="mini">Who breaks the deadlock, from each side's share of the expected goals.</div></div>
-      <div class="card"><h3 class="sec">${ICONS.clock} At half-time</h3>
+        <div class="mini">Who breaks the deadlock, from each side's share of the expected goals.</div></details>
+      <details class="card fold"><summary class="sec">${ICONS.clock} At half-time</summary>
         ${bar(`${p.home.name} ahead`, ht.home, "var(--accent)")}${bar("Level", ht.draw, "#9AA69C")}${bar(`${p.away.name} ahead`, ht.away, "#4D9FDB")}
-        <div class="mini">Likeliest half-time score ${esc(ht.score)} (${pct(ht.score_prob)}) · ${pct(ht.over_05, 0)} chance of a goal before the break. ${share ? `Only about ${Math.round(share * 100)}% of goals come before the break (measured on the stored matches)` : "Goals cluster late"}, so half-time leads are smaller than full-time ones.</div></div>
+        <div class="mini">Likeliest half-time score ${esc(ht.score)} (${pct(ht.score_prob)}) · ${pct(ht.over_05, 0)} chance of a goal before the break. ${share ? `Only about ${Math.round(share * 100)}% of goals come before the break (measured on the stored matches)` : "Goals cluster late"}, so half-time leads are smaller than full-time ones.</div></details>
     </div>`;
   })();
 
@@ -641,34 +630,33 @@ function renderPrediction(out, p, hh, lu, quiet) {
     ["Level", mg.draw, "#9AA69C"], [`${p.away.name} by 1`, mg.away_by_1, "#4D9FDB"], [`${p.away.name} by 2+`, mg.away_by_2_plus, "#4D9FDB"],
   ];
   const mmax = Math.max(...mrows.map(r => r[1]), 0.01);
-  const h2hHTML = hh?.error ? `<div class="card"><h3 class="sec">${ICONS.repeat} Head to head</h3><div class="mini" style="margin:0">Couldn't load the head-to-head history right now.</div></div>`
-    : hh?.summary?.played ? `<div class="card"><h3 class="sec">${ICONS.repeat} Head to head <span class="note">${hh.summary.played} meetings since ${esc(hh.summary.first_meeting || "")}</span></h3>
+  const h2hHTML = hh?.error ? `<details class="card fold"><summary class="sec">${ICONS.repeat} Head to head</summary><div class="mini" style="margin:0">Couldn't load the head-to-head history right now.</div></details>`
+    : hh?.summary?.played ? `<details class="card fold"><summary class="sec">${ICONS.repeat} Head to head <span class="note">${hh.summary.played} meetings since ${esc(hh.summary.first_meeting || "")}</span></summary>
       <div class="scores"><div class="sc"><b style="color:${khl}">${hh.summary.wins_home}</b><span>${esc(hh.teams.home.name)} wins</span></div>
         <div class="sc"><b>${hh.summary.draws}</b><span>draws</span></div>
         <div class="sc"><b style="color:${kal}">${hh.summary.wins_away}</b><span>${esc(hh.teams.away.name)} wins</span></div></div>
       <table><tr><th>Date</th><th>Match</th><th class="num">Score</th></tr>
-      ${hh.meetings.slice(0, 6).map(mt => `<tr><td class="mini">${esc(mt.date.slice(0, 7))}</td><td>${esc(mt.home)} v ${esc(mt.away)}</td><td class="num"><b>${esc(mt.score)}</b></td></tr>`).join("")}</table></div>` : "";
+      ${hh.meetings.slice(0, 6).map(mt => `<tr><td class="mini">${esc(mt.date.slice(0, 7))}</td><td>${esc(mt.home)} v ${esc(mt.away)}</td><td class="num"><b>${esc(mt.score)}</b></td></tr>`).join("")}</table></details>` : "";
 
   out.innerHTML = heroHTML(p) + analysisCard(p, { home: p.home.name, away: p.away.name, over: "over", under: "under" }) + openingHTML + `
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.clock} When the goals should come <span class="note">stoppage-time spikes are real</span></h3>${goalRiver(p, khl, kal)}
-        <div class="mini">Each side's scoring threat minute by minute${realColors ? ", in their real colors" : ""}. The wider the river, the likelier they strike.</div></div>
-      <div class="card"><h3 class="sec">${ICONS.grid} Winning margin <span class="note">how far apart they finish</span></h3>
+      <details class="card fold"><summary class="sec">${ICONS.clock} When the goals should come <span class="note">stoppage-time spikes are real</span></summary>${goalRiver(p, khl, kal)}
+        <div class="mini">Each side's scoring threat minute by minute${realColors ? ", in their real colors" : ""}. The wider the river, the likelier they strike.</div></details>
+      <details class="card fold"><summary class="sec">${ICONS.grid} Winning margin <span class="note">how far apart they finish</span></summary>
         ${mrows.map(([l, v, c]) => bar(l, v, c, mmax)).join("")}
         <div class="mini" style="margin-top:8px">${esc(p.margin_note || "")}</div>
         <table class="heat" style="margin-top:12px"><tr><td></td>${[...Array(N)].map((_, j) => `<td class="mini">${j}</td>`).join("")}</tr>${heat}</table>
-        <div class="mini">rows: ${esc(p.home.name)} goals · columns: ${esc(p.away.name)} goals · each cell is the % chance of that exact score · likeliest is ${esc(p.markets.correct_scores[0].score)} (${pct(p.markets.correct_scores[0].prob)})</div></div>
+        <div class="mini">rows: ${esc(p.home.name)} goals · columns: ${esc(p.away.name)} goals · each cell is the % chance of that exact score · likeliest is ${esc(p.markets.correct_scores[0].score)} (${pct(p.markets.correct_scores[0].prob)})</div></details>
     </div>
-    <div class="card" data-open><h3 class="sec">${ICONS.users} Probable line-ups</h3><div id="pitchbox">${pitchHTML(lu, kh, ka)}</div></div>
+    <div class="card"><h3 class="sec">${ICONS.users} Probable line-ups</h3><div id="pitchbox">${pitchHTML(lu, kh, ka)}</div></div>
     <div class="duo">
-      <div class="card" data-open><h3 class="sec">${ICONS.list} Every market, our fair price</h3>
+      <div class="card"><h3 class="sec">${ICONS.list} Every market, our fair price</h3>
         ${mkRows.map(([label, prob]) => bar(label, prob, "var(--market)", 1, `${pct(prob)} <span style="color:var(--market)">${odds(1/prob)}</span>`)).join("")}
         <div class="mini">bet any of these only when a sportsbook pays more than the fair price</div></div>
-      <div class="card" id="playerprops" data-open>${scorers || `<div class="mini">No player scoring data for these teams.</div>`}${assisters}</div>
+      <div class="card" id="playerprops">${scorers || `<div class="mini">No player scoring data for these teams.</div>`}${assisters}</div>
     </div>
     ${h2hHTML}
     ${notesFold(p.caveats)}`;
-  foldCards(out);
   if (!quiet) animateIn(out);
   $("#mathbtn", out).onclick = () => openExplain(p, `${p.home.name} v ${p.away.name}`);
 }
@@ -994,12 +982,12 @@ function renderMargin(out, p) {
   const wx = p.weather ? [p.weather.temperature != null ? `${p.weather.temperature}°F` : "", p.weather.gust != null ? `gusts ${p.weather.gust} mph` : "",
     p.weather.precipitation != null ? `${p.weather.precipitation}% chance of rain or snow` : ""].filter(Boolean).join(", ") : "";
   const h2h = p.h2h || [], ts = p.teaser;
-  const second = p.half_time ? `<div class="card"><h3 class="sec">${ICONS.clock} At half-time <span class="note">projected ${p.half_time.proj_home}–${p.half_time.proj_away}</span></h3>
+  const second = p.half_time ? `<details class="card fold"><summary class="sec">${ICONS.clock} At half-time <span class="note">projected ${p.half_time.proj_home}–${p.half_time.proj_away}</span></summary>
         ${bar(`${p.home.name} ahead`, p.half_time.home, kh)}${bar(`${p.away.name} ahead`, p.half_time.away, ka)}
-        <div class="mini" style="margin-top:10px">Half-time leads carry only part of the full-game margin, so the underdog is closer here than at the final buzzer.</div></div>`
-    : p.key_numbers ? `<div class="card"><h3 class="sec">${ICONS.star} Key numbers <span class="note">chance the game ends exactly this far apart</span></h3>
+        <div class="mini" style="margin-top:10px">Half-time leads carry only part of the full-game margin, so the underdog is closer here than at the final buzzer.</div></details>`
+    : p.key_numbers ? `<details class="card fold"><summary class="sec">${ICONS.star} Key numbers <span class="note">chance the game ends exactly this far apart</span></summary>
         ${p.key_numbers.map(k => bar(`by exactly ${k.margin}`, k.prob, "var(--accent)", Math.max(...p.key_numbers.map(x => x.prob)))).join("")}
-        <div class="mini" style="margin-top:10px">Scoring comes in threes and sevens, so half a point through 3 or 7 is worth far more than half a point anywhere else. Every spread on this page already counts that.</div></div>` : "";
+        <div class="mini" style="margin-top:10px">Scoring comes in threes and sevens, so half a point through 3 or 7 is worth far more than half a point anywhere else. Every spread on this page already counts that.</div></details>` : "";
   out.innerHTML = `<div class="hero">
     <div class="sb-top"><span><b>Projected final</b>${neutral ? " · " + esc(c.neutral) : ""}${p.league ? " · " + esc(p.league) : ""}</span>
       <span class="ln">${esc(spreadTxt)} · O/U ${pr.total.toFixed(1)}${mk ? ` <i class="mk">books ${esc(mk.text || "")}${mk.total != null ? ` · O/U ${mk.total}` : ""}</i>` : ""}</span></div>
@@ -1012,37 +1000,37 @@ function renderMargin(out, p) {
       <button class="mathbtn" id="mathbtn">${ICONS.divide} How these numbers were made</button></div>
   </div>
     ${analysisCard(p, { home: ab("home"), away: ab("away"), over: "over", under: "under" })}
-    ${leagueTools().props ? `<div class="card" id="props" data-open><h3 class="sec">${ICONS.users} Player props <span class="note">the line, and our chance of the over</span></h3>
+    ${leagueTools().props ? `<div class="card" id="props"><h3 class="sec">${ICONS.users} Player props <span class="note">the line, and our chance of the over</span></h3>
       <div id="propsbody">${LOADER("pulling player game logs…")}</div></div>` : ""}
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.grid} Winning margin <span class="note">how far apart they finish</span></h3>
+      <details class="card fold"><summary class="sec">${ICONS.grid} Winning margin <span class="note">how far apart they finish</span></summary>
         ${bands.map(b => bar(b.label, b.prob, b.side === "home" ? kh : b.side === "away" ? ka : "var(--line-strong)", bmax)).join("")}
-        <div class="mini" style="margin-top:10px">Each band is the chance the final margin lands there. Bars are scaled to the most likely band.</div></div>
+        <div class="mini" style="margin-top:10px">Each band is the chance the final margin lands there. Bars are scaled to the most likely band.</div></details>
       ${second}
     </div>
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.bar} Spread lines <span class="note">chance each side covers</span></h3>
+      <details class="card fold"><summary class="sec">${ICONS.bar} Spread lines <span class="note">chance each side covers</span></summary>
         <div class="linerow hd"><span>line</span><span><span class="full">${esc(p.home.name)}</span><span class="abbr">${esc(ab("home"))}</span></span><span></span><span><span class="full">${esc(p.away.name)}</span><span class="abbr">${esc(ab("away"))}</span></span><span></span></div>
         ${lineRows(p.spreads, "home_cover", "away_cover", kh, ka)}
-        <div class="mini" style="margin-top:10px">Lines are from ${esc(p.home.name)}'s side: a negative number means they are giving points. On a whole-number line the rest is a push.</div></div>
-      <div class="card"><h3 class="sec">${ICONS.list} Total points <span class="note">over / under</span></h3>
+        <div class="mini" style="margin-top:10px">Lines are from ${esc(p.home.name)}'s side: a negative number means they are giving points. On a whole-number line the rest is a push.</div></details>
+      <details class="card fold"><summary class="sec">${ICONS.list} Total points <span class="note">over / under</span></summary>
         <div class="linerow hd"><span>line</span><span>over</span><span></span><span>under</span><span></span></div>
         ${lineRows(p.totals, "over", "under", "var(--accent)", "var(--line-strong)")}
-        <div class="mini" style="margin-top:10px">Centred on ${pr.total.toFixed(1)}; totals scatter by about ${p.inputs.sd_total} points from game to game.</div></div>
+        <div class="mini" style="margin-top:10px">Centred on ${pr.total.toFixed(1)}; totals scatter by about ${p.inputs.sd_total} points from game to game.</div></details>
     </div>
-    ${ts ? `<div class="card"><h3 class="sec">${ICONS.divide} Six-point teaser legs <span class="note">each leg alone</span></h3>
+    ${ts ? `<details class="card fold"><summary class="sec">${ICONS.divide} Six-point teaser legs <span class="note">each leg alone</span></summary>
       ${ts.legs.map(l => `<div class="inj"><span><b>${esc(l.team)}</b> ${sgn(l.from)} moved to ${sgn(l.to)}${l.crosses_3_and_7 ? ` <span class="flag">crosses 3 and 7</span>` : ""}</span><span class="st score">${pct(l.win)} wins</span></div>`).join("")}
-      <div class="mini">A two-leg teaser needs each leg to win ${Object.entries(ts.break_even).map(([px, v]) => `${pct(v)} at ${px}`).join(", ")}. Since 2002, legs crossing both 3 and 7 won ${pct(ts.record.crossing_3_and_7.wins / ts.record.crossing_3_and_7.n)} of ${ts.record.crossing_3_and_7.n.toLocaleString()}; all other legs ${pct(ts.record.other_legs.wins / ts.record.other_legs.n)}. ${esc(ts.note)}</div></div>` : ""}
+      <div class="mini">A two-leg teaser needs each leg to win ${Object.entries(ts.break_even).map(([px, v]) => `${pct(v)} at ${px}`).join(", ")}. Since 2002, legs crossing both 3 and 7 won ${pct(ts.record.crossing_3_and_7.wins / ts.record.crossing_3_and_7.n)} of ${ts.record.crossing_3_and_7.n.toLocaleString()}; all other legs ${pct(ts.record.other_legs.wins / ts.record.other_legs.n)}. ${esc(ts.note)}</div></details>` : ""}
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.users} ${S.league === "cfb" ? "Availability" : "Injuries and rest"}</h3>
+      <details class="card fold"><summary class="sec">${ICONS.users} ${S.league === "cfb" ? "Availability" : "Injuries and rest"}</summary>
         ${["home", "away"].map(k => `<div class="sb-team"><b>${esc(p[k].name)}</b><span>${esc(restTxt(p[k]))}</span></div>${starter(p[k])}${injList(p[k])}`).join("")}
-        ${wx ? `<div class="mini" style="margin-top:10px">Forecast at kick-off: ${esc(wx)}.</div>` : ""}</div>
-      <div class="card"><h3 class="sec">${ICONS.repeat} Head to head <span class="note">most recent first</span></h3>
-        ${h2h.length ? h2h.map(g => `<div class="inj"><span>${esc(g.date)} · ${esc(g.away)} @ <b>${esc(g.home)}</b></span><span class="st score">${esc(g.score)}</span></div>`).join("") : `<div class="mini">No meetings in the stored seasons.</div>`}</div>
+        ${wx ? `<div class="mini" style="margin-top:10px">Forecast at kick-off: ${esc(wx)}.</div>` : ""}</details>
+      <details class="card fold"><summary class="sec">${ICONS.repeat} Head to head <span class="note">most recent first</span></summary>
+        ${h2h.length ? h2h.map(g => `<div class="inj"><span>${esc(g.date)} · ${esc(g.away)} @ <b>${esc(g.home)}</b></span><span class="st score">${esc(g.score)}</span></div>`).join("") : `<div class="mini">No meetings in the stored seasons.</div>`}</details>
     </div>
     ${notesFold(p.caveats)}`;
   $("#mathbtn", out).onclick = () => openExplain(p, `${p.away.name} at ${p.home.name}`);
-  foldCards(out); animateIn(out);
+  animateIn(out);
 }
 
 /* ---- player props: projected lines per player, then an explicit (paid) check against the books ---- */
@@ -1113,30 +1101,30 @@ function renderTennis(out, p) {
   </div>
     ${analysisCard(p, { p1: short(p.p1), p2: short(p.p2) })}
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.grid} Set score <span class="note">${esc(short(p.p1))} first</span></h3>
+      <details class="card fold"><summary class="sec">${ICONS.grid} Set score <span class="note">${esc(short(p.p1))} first</span></summary>
         ${p.sets.map(s => bar(s.score, s.prob, s.winner === "p1" ? k1 : k2, smax)).join("")}
-        <div class="mini" style="margin-top:10px">Sets are not independent in real results: a player on form tends to stay on form, so straight-set scores are likelier than a coin-flip model says. That is built in.</div></div>
-      <div class="card"><h3 class="sec">${ICONS.list} Total games <span class="note">over / under</span></h3>
+        <div class="mini" style="margin-top:10px">Sets are not independent in real results: a player on form tends to stay on form, so straight-set scores are likelier than a coin-flip model says. That is built in.</div></details>
+      <details class="card fold"><summary class="sec">${ICONS.list} Total games <span class="note">over / under</span></summary>
         <div class="linerow hd"><span>line</span><span>over</span><span></span><span>under</span><span></span></div>
         ${lineRows(g.totals, "over", "under", "var(--accent)", "var(--line-strong)")}
-        <div class="mini" style="margin-top:10px">Expected ${g.expected_total} games. Retirements are not priced.</div></div>
+        <div class="mini" style="margin-top:10px">Expected ${g.expected_total} games. Retirements are not priced.</div></details>
     </div>
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.bar} Games handicap <span class="note">${esc(short(p.p1))}'s line</span></h3>
+      <details class="card fold"><summary class="sec">${ICONS.bar} Games handicap <span class="note">${esc(short(p.p1))}'s line</span></summary>
         <div class="linerow hd"><span>line</span><span>${esc(short(p.p1))}</span><span></span><span>${esc(short(p.p2))}</span><span></span></div>
         ${lineRows(g.handicaps.map(x => ({ ...x, home_cover: x.p1_cover })), "home_cover", "p2_cover", k1, k2)}
-        <div class="mini" style="margin-top:10px">${esc(short(p.p1))} is expected to win ${g.expected_margin > 0 ? "+" : ""}${g.expected_margin} games more than ${esc(short(p.p2))} over the match.</div></div>
-      <div class="card"><h3 class="sec">${ICONS.repeat} Past meetings <span class="note">most recent first</span></h3>
+        <div class="mini" style="margin-top:10px">${esc(short(p.p1))} is expected to win ${g.expected_margin > 0 ? "+" : ""}${g.expected_margin} games more than ${esc(short(p.p2))} over the match.</div></details>
+      <details class="card fold"><summary class="sec">${ICONS.repeat} Past meetings <span class="note">most recent first</span></summary>
         ${(p.h2h || []).length ? p.h2h.map(m => `<div class="inj"><span>${esc(m.date)} · <b>${esc(short(p[m.winner]))}</b> · ${esc([m.tournament, m.round, m.surface].filter(Boolean).join(", "))}</span><span class="st score">${esc(m.score)}</span></div>`).join("")
-          : `<div class="mini">These two have not met in the stored matches.</div>`}</div>
+          : `<div class="mini">These two have not met in the stored matches.</div>`}</details>
     </div>
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.clock} ${esc(p.p1.name)}, last matches</h3>${formList(p.p1)}</div>
-      <div class="card"><h3 class="sec">${ICONS.clock} ${esc(p.p2.name)}, last matches</h3>${formList(p.p2)}</div>
+      <details class="card fold"><summary class="sec">${ICONS.clock} ${esc(p.p1.name)}, last matches</summary>${formList(p.p1)}</details>
+      <details class="card fold"><summary class="sec">${ICONS.clock} ${esc(p.p2.name)}, last matches</summary>${formList(p.p2)}</details>
     </div>
     ${notesFold(p.caveats)}`;
   $("#mathbtn", out).onclick = () => openExplain(p, `${p.p1.name} against ${p.p2.name}`);
-  foldCards(out); animateIn(out);
+  animateIn(out);
 }
 
 /* ---- start: theme and copy for the chosen sport first, then wait for the server ---- */

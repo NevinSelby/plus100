@@ -23,18 +23,18 @@ const DEFAULT_SERVER = "https://plus100.onrender.com";
 const THEMES = {
   soccer: {
     light: {  // Matchday
-      bg: "#F2F7F0", panel: "#FFFFFF", panel2: "#EAF2E6", sideBg: "#FFFFFF", heroBg: "#0E713A", heroInk: "#FFFFFF",
-      heroDim: "rgba(255,255,255,0.85)", heroLine: "#D9E5D4", track: "#EAF2E6", line: "#D9E5D4",
+      bg: "#F2F7F0", panel: "#F8F9FA", panel2: "#EAF2E6", sideBg: "#F8F9FA", heroBg: "#0E713A", heroInk: "#F8F9FA",
+      heroDim: "rgba(248,249,250,0.85)", heroLine: "#D9E5D4", track: "#EAF2E6", line: "#D9E5D4",
       lineStrong: "#7D8D7D", ink: "#16251A", dim: "#49604C", muted: "#5B715E", accent: "#0C9D45",
-      accentInk: "#007632", accentFill: "#007632", onAccent: "#FFFFFF", accentSoft: "rgba(12,157,69,0.12)",
+      accentInk: "#007632", accentFill: "#007632", onAccent: "#F8F9FA", accentSoft: "rgba(12,157,69,0.12)",
       fav: "#007632", market: "#49604C", pos: "#007632", neg: "#C8204F", warn: "#85630A",
-      overlay: "rgba(22,37,26,0.5)", thumb: "#FFFFFF", r: 16, rCtl: 12, rScale: 1.0, statusBar: "dark-content",
+      overlay: "rgba(22,37,26,0.5)", thumb: "#F8F9FA", r: 16, rCtl: 12, rScale: 1.0, statusBar: "dark-content",
       onDark: false, glow: false,
     },
     dark: {  // Floodlights
-      bg: "#090F0A", panel: "#121913", panel2: "#18221A", sideBg: "#0C120D", heroBg: "#0F3B22", heroInk: "#FFFFFF",
-      heroDim: "rgba(255,255,255,0.78)", heroLine: "rgba(255,255,255,0.1)", track: "#1F2A21",
-      line: "rgba(255,255,255,0.08)", lineStrong: "#6B736C", ink: "#EDF2ED", dim: "#AAB2AB", muted: "#818B83",
+      bg: "#090F0A", panel: "#121913", panel2: "#18221A", sideBg: "#0C120D", heroBg: "#0F3B22", heroInk: "#F8F9FA",
+      heroDim: "rgba(248,249,250,0.78)", heroLine: "rgba(248,249,250,0.1)", track: "#1F2A21",
+      line: "rgba(248,249,250,0.08)", lineStrong: "#6B736C", ink: "#EDF2ED", dim: "#AAB2AB", muted: "#818B83",
       accent: "#40D872", accentInk: "#88E79E", accentFill: "#40D872", onAccent: "#04160A",
       accentSoft: "rgba(64,216,114,0.14)", fav: "#40D872", market: "#AAB2AB", pos: "#40D872", neg: "#FF637E",
       warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)", thumb: "#EDF2ED", r: 16, rCtl: 12, rScale: 1.0,
@@ -43,16 +43,16 @@ const THEMES = {
   },
   basketball: {
     light: {  // Hardwood
-      bg: "#FBF4EC", panel: "#FFFFFF", panel2: "#F6E8DA", sideBg: "#FFFFFF", heroBg: "#FFFFFF", heroInk: "#2A1A10",
+      bg: "#F5ECE1", panel: "#F8F9FA", panel2: "#F6E8DA", sideBg: "#F8F9FA", heroBg: "#F8F9FA", heroInk: "#2A1A10",
       heroDim: "#7E6350", heroLine: "#EAD5BF", track: "#F1E6DA", line: "#EAD5BF", lineStrong: "#93816E",
       ink: "#2A1A10", dim: "#5A4636", muted: "#7E6350", accent: "#DE5A00", accentInk: "#AE420C",
       accentFill: "#DE5A00", onAccent: "#140A04", accentSoft: "rgba(222,90,0,0.13)", fav: "#AE420C",
       market: "#5A4636", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(42,26,16,0.5)",
-      thumb: "#FFFFFF", r: 12, rCtl: 8, rScale: 0.62, statusBar: "dark-content", onDark: false, glow: false,
+      thumb: "#F8F9FA", r: 12, rCtl: 8, rScale: 0.62, statusBar: "dark-content", onDark: false, glow: false,
     },
     dark: {  // Arena
       bg: "#0C0D11", panel: "#15171D", panel2: "#1C1F26", sideBg: "#0F1014", heroBg: "#111318", heroInk: "#F4F1EC",
-      heroDim: "#8C877F", heroLine: "rgba(255,255,255,0.1)", track: "#22262E", line: "rgba(255,255,255,0.08)",
+      heroDim: "#8C877F", heroLine: "rgba(248,249,250,0.1)", track: "#22262E", line: "rgba(248,249,250,0.08)",
       lineStrong: "#6C7077", ink: "#F4F1EC", dim: "#B5AFA6", muted: "#8C877F", accent: "#FF7A1A",
       accentInk: "#FF9A4D", accentFill: "#FF7A1A", onAccent: "#140A04", accentSoft: "rgba(255,122,26,0.14)",
       fav: "#FF7A1A", market: "#B5AFA6", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
@@ -61,16 +61,16 @@ const THEMES = {
   },
   football: {
     light: {  // Gridiron
-      bg: "#F2F5FB", panel: "#FFFFFF", panel2: "#E8EDF6", sideBg: "#FFFFFF", heroBg: "#FFFFFF", heroInk: "#142036",
+      bg: "#F2F5FB", panel: "#F8F9FA", panel2: "#E8EDF6", sideBg: "#F8F9FA", heroBg: "#F8F9FA", heroInk: "#142036",
       heroDim: "#626A79", heroLine: "#D6DDE8", track: "#E1E6F0", line: "#D6DDE8", lineStrong: "#7C838F",
       ink: "#142036", dim: "#4E5664", muted: "#626A79", accent: "#245FD4", accentInk: "#245FD4",
-      accentFill: "#245FD4", onAccent: "#FFFFFF", accentSoft: "rgba(36,95,212,0.1)", fav: "#245FD4",
+      accentFill: "#245FD4", onAccent: "#F8F9FA", accentSoft: "rgba(36,95,212,0.1)", fav: "#245FD4",
       market: "#4E5664", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(20,32,54,0.5)",
-      thumb: "#FFFFFF", r: 6, rCtl: 4, rScale: 0.38, statusBar: "dark-content", onDark: false, glow: false,
+      thumb: "#F8F9FA", r: 6, rCtl: 4, rScale: 0.38, statusBar: "dark-content", onDark: false, glow: false,
     },
     dark: {  // Primetime
       bg: "#070D17", panel: "#0F1724", panel2: "#16202E", sideBg: "#0A111A", heroBg: "#0C141F", heroInk: "#EDF0F6",
-      heroDim: "#838992", heroLine: "rgba(255,255,255,0.1)", track: "#1C2738", line: "rgba(255,255,255,0.08)",
+      heroDim: "#838992", heroLine: "rgba(248,249,250,0.1)", track: "#1C2738", line: "rgba(248,249,250,0.08)",
       lineStrong: "#6C7179", ink: "#EDF0F6", dim: "#AAB0B9", muted: "#838992", accent: "#5E9EFD",
       accentInk: "#87B6FB", accentFill: "#5E9EFD", onAccent: "#06101F", accentSoft: "rgba(94,158,253,0.16)",
       fav: "#5E9EFD", market: "#AAB0B9", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
@@ -79,16 +79,16 @@ const THEMES = {
   },
   tennis: {
     light: {  // Centre court
-      bg: "#F6F4FA", panel: "#FFFFFF", panel2: "#EFEBF4", sideBg: "#FFFFFF", heroBg: "#FFFFFF", heroInk: "#251B32",
+      bg: "#F0ECF5", panel: "#F8F9FA", panel2: "#EFEBF4", sideBg: "#F8F9FA", heroBg: "#F8F9FA", heroInk: "#251B32",
       heroDim: "#6E6777", heroLine: "#DFDAE6", track: "#E8E4EE", line: "#DFDAE6", lineStrong: "#85808C",
       ink: "#251B32", dim: "#5A5362", muted: "#6E6777", accent: "#8A44C1", accentInk: "#8A44C1",
-      accentFill: "#8A44C1", onAccent: "#FFFFFF", accentSoft: "rgba(138,68,193,0.1)", fav: "#8A44C1",
+      accentFill: "#8A44C1", onAccent: "#F8F9FA", accentSoft: "rgba(138,68,193,0.1)", fav: "#8A44C1",
       market: "#5A5362", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(37,27,50,0.5)",
-      thumb: "#FFFFFF", r: 16, rCtl: 12, rScale: 1.0, statusBar: "dark-content", onDark: false, glow: false,
+      thumb: "#F8F9FA", r: 16, rCtl: 12, rScale: 1.0, statusBar: "dark-content", onDark: false, glow: false,
     },
     dark: {  // Night session
       bg: "#0F0C13", panel: "#19151F", panel2: "#221D28", sideBg: "#120F16", heroBg: "#15111A", heroInk: "#F1EFF5",
-      heroDim: "#8A8690", heroLine: "rgba(255,255,255,0.1)", track: "#292331", line: "rgba(255,255,255,0.08)",
+      heroDim: "#8A8690", heroLine: "rgba(248,249,250,0.1)", track: "#292331", line: "rgba(248,249,250,0.08)",
       lineStrong: "#716E76", ink: "#F1EFF5", dim: "#B1ADB7", muted: "#8A8690", accent: "#BF8FF4",
       accentInk: "#CFAEF8", accentFill: "#BF8FF4", onAccent: "#170B2B", accentSoft: "rgba(191,143,244,0.16)",
       fav: "#BF8FF4", market: "#B1ADB7", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
@@ -107,7 +107,7 @@ function LogoMark({ size = 34 }) {
     <Svg width={size} height={size} viewBox="0 0 48 48" accessibilityLabel="Plus100">
       <Circle cx="24" cy="24" r="24" fill="#14161A" />
       {MARK.map(([d, c]) => <Path key={c} d={d} stroke={c} strokeWidth="6" fill="none" />)}
-      <Path d="M24 17v14M17 24h14" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
+      <Path d="M24 17v14M17 24h14" stroke="#F8F9FA" strokeWidth="6" strokeLinecap="round" />
     </Svg>
   );
 }
@@ -115,7 +115,7 @@ function LogoMark({ size = 34 }) {
 const NUM = { fontFamily: Platform.select({ ios: "Avenir Next Condensed", android: "sans-serif-condensed", default: undefined }), fontWeight: "700" };
 // bright variants for text sitting on stadium photos and green gradients
 const HERO = { home: "#5CE690", away: "#8FC1FF", draw: "#D8E4DA",
-               txt: "#FFFFFF", dim: "rgba(255,255,255,0.78)", amber: "#FFD27A" };
+               txt: "#F8F9FA", dim: "rgba(248,249,250,0.78)", amber: "#FFD27A" };
 
 const TNUM = { fontVariant: ["tabular-nums"] };
 
@@ -546,7 +546,7 @@ function Card({ children, style, delay = 0 }) {
   );
 }
 
-function FootballerArt({ size = 100, color = "#FFFFFF" }) {
+function FootballerArt({ size = 100, color = "#F8F9FA" }) {
   // sport-pictogram striker: mid-volley, ball leaving the boot
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
@@ -832,9 +832,9 @@ function PitchSvg({ id, w, h }) {
       <Rect width={w} height={h} fill={`url(#${id})`} />
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => i % 2 === 0 && (
         <Rect key={i} y={(h / 8) * i} width={w} height={h / 8}
-          fill="#FFFFFF" opacity={0.045} />
+          fill="#F8F9FA" opacity={0.045} />
       ))}
-      <G stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={1.4} fill="none">
+      <G stroke="#F8F9FA" strokeOpacity={0.35} strokeWidth={1.4} fill="none">
         <Rect x={8} y={8} width={w - 16} height={h - 16} rx={2} />
         <Line x1={8} y1={h / 2} x2={w - 8} y2={h / 2} />
         <Circle cx={w / 2} cy={h / 2} r={w * 0.13} />
@@ -843,7 +843,7 @@ function PitchSvg({ id, w, h }) {
         <Rect x={w * 0.36} y={8} width={w * 0.28} height={h * 0.042} />
         <Rect x={w * 0.36} y={h - 8 - h * 0.042} width={w * 0.28} height={h * 0.042} />
       </G>
-      <Circle cx={w / 2} cy={h / 2} r={2.2} fill="#FFFFFF" opacity={0.5} />
+      <Circle cx={w / 2} cy={h / 2} r={2.2} fill="#F8F9FA" opacity={0.5} />
     </Svg>
   );
 }
@@ -923,7 +923,7 @@ function PitchXI({ data, colors }) {
     );
   }
   const h = Math.round(w * 1.62);
-  const ring = colors || { home: "#FFFFFF", away: "#7CC4FF" };
+  const ring = colors || { home: "#F8F9FA", away: "#7CC4FF" };
   const place = (team, side) =>
     team.players.map((p, i) => {
       const fx = (p.slot + 1) / (p.n + 1);
@@ -1164,7 +1164,7 @@ function PredictScreen(props) {
             {!!meta?.season && <Text style={s.bannerKicker}>SEASON {meta.season}</Text>}
             <Text style={s.bannerTitle}>Call any match on the planet</Text>
             <Text style={s.bannerSub}>
-              <Text style={[TNUM, { fontWeight: "800", color: "#FFFFFF" }]}>
+              <Text style={[TNUM, { fontWeight: "800", color: "#F8F9FA" }]}>
                 {meta ? meta.matches.toLocaleString() : "…"}
               </Text> matches · {meta ? meta.teams : "…"} teams · {meta ? meta.leagues : "…"} leagues
             </Text>
@@ -1201,7 +1201,7 @@ function PredictScreen(props) {
 
       <View style={[s.row, { marginTop: 14, justifyContent: "center" }]}>
         <Switch value={neutral} onValueChange={setNeutral}
-          trackColor={{ true: C.accent, false: C.line }} thumbColor="#FFFFFF" />
+          trackColor={{ true: C.accent, false: C.line }} thumbColor="#F8F9FA" />
         <Text style={s.dimTxt}>  neutral venue</Text>
       </View>
 
@@ -1261,7 +1261,7 @@ function PredictScreen(props) {
               <StackBar segs={[{ frac: m.home, color: kitH },
                 { frac: m.draw, color: (lumOf(hexRgb(kitH) || [0,0,0]) > 0.75 ||
                     lumOf(hexRgb(kitA) || [0,0,0]) > 0.75)
-                    ? "rgba(30,42,34,0.55)" : "rgba(255,255,255,0.35)" },
+                    ? "rgba(30,42,34,0.55)" : "rgba(248,249,250,0.35)" },
                 { frac: m.away, color: kitA }]} />
             </View>
             {!!home?.stadium && !neutral && (
@@ -1297,8 +1297,7 @@ function PredictScreen(props) {
 
           {/* -------- how the game opens: first goal + half-time -------- */}
           {p.markets.first_goal && p.markets.half_time && (
-            <Card delay={20}>
-              <SectionTitle icon="play-circle">How the game opens</SectionTitle>
+            <Fold delay={20} icon="play-circle" title="How the game opens">
               {[
                 [`${p.home.name} scores first`, p.markets.first_goal.home, C.accent],
                 [`${p.away.name} scores first`, p.markets.first_goal.away, C.market],
@@ -1317,7 +1316,7 @@ function PredictScreen(props) {
                   ? ` First halves carry about ${Math.round(p.model_detail.first_half_share * 100)}% of the goals, so half-time leads run smaller than full-time ones.`
                   : ""}
               </Text>
-            </Card>
+            </Fold>
           )}
 
           {/* -------- probable line-ups on the pitch -------- */}
@@ -1329,8 +1328,7 @@ function PredictScreen(props) {
           </Card>
 
           {/* -------- winning margin + scoreline heatmap -------- */}
-          <Card delay={70}>
-            <SectionTitle icon="grid" note="how far apart they finish">Winning margin</SectionTitle>
+          <Fold delay={70} icon="grid" title="Winning margin" note="how far apart they finish">
             {p.markets.margins ? (() => {
               const mg = p.markets.margins;
               const rows = [
@@ -1354,7 +1352,7 @@ function PredictScreen(props) {
             <Text style={s.axisNote}>
               likeliest single score {p.markets.correct_scores[0].score} ({(p.markets.correct_scores[0].prob * 100).toFixed(1)}%)
             </Text>
-          </Card>
+          </Fold>
 
           {/* -------- markets -------- */}
           <Card delay={140}>
@@ -2733,26 +2731,26 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   heroRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   heroCol: { flex: 1, alignItems: "center" },
   heroBadge: { width: 52, height: 52, borderRadius: 26, marginBottom: 8 },
-  heroBadgePh: { backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center",
+  heroBadgePh: { backgroundColor: "rgba(248,249,250,0.16)", alignItems: "center",
     justifyContent: "center" },
   heroName: { color: HERO.txt, fontSize: 13.5, fontWeight: "700", textAlign: "center" },
   heroPct: { fontSize: 27, fontWeight: "900", marginTop: 3 },
   heroDrawLbl: { color: HERO.dim, fontSize: 10.5, letterSpacing: 2, marginTop: 20 },
   heroDraw: { color: HERO.draw, fontSize: 21, fontWeight: "800", marginTop: 6 },
   heroFair: { color: HERO.dim, fontSize: 12, marginTop: 3 },
-  heroTile: { flex: 1, backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 14,
+  heroTile: { flex: 1, backgroundColor: "rgba(248,249,250,0.13)", borderRadius: 14,
     paddingVertical: 12, paddingHorizontal: 6, alignItems: "center" },
   heroTileVal: { fontSize: 17, fontWeight: "800" },
   heroTileLbl: { color: HERO.dim, fontSize: 10.5, marginTop: 4, textAlign: "center" },
   heroDetailsBtn: { flexDirection: "row", alignItems: "center", marginTop: 14,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.35)", borderRadius: 12,
+    borderWidth: 1, borderColor: "rgba(248,249,250,0.35)", borderRadius: 12,
     paddingHorizontal: 16, paddingVertical: 12, alignSelf: "flex-start", minHeight: 46 },
   heroDetailsTxt: { color: HERO.txt, fontSize: 13.5, fontWeight: "700" },
 
   banner: { flexDirection: "row", alignItems: "center", borderRadius: 20, padding: 18,
     marginBottom: 18, overflow: "hidden", minHeight: 116 },
   bannerKicker: { color: C.heroDim, fontSize: 12, fontWeight: "800", letterSpacing: 2.2 },
-  bannerTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "900", letterSpacing: -0.4,
+  bannerTitle: { color: "#F8F9FA", fontSize: 20, fontWeight: "900", letterSpacing: -0.4,
     marginTop: 5, lineHeight: 25 },
   bannerSub: { color: C.heroDim, fontSize: 12.5, marginTop: 7 },
 
@@ -2767,12 +2765,12 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
     overflow: "hidden" },
   dotImg: { width: 40, height: 40, borderRadius: 20 },
   dotInitials: { color: C.ink, fontSize: 14, fontWeight: "800" },
-  dotName: { color: "#FFFFFF", fontSize: 9.5, fontWeight: "700", marginTop: 3,
+  dotName: { color: "#F8F9FA", fontSize: 9.5, fontWeight: "700", marginTop: 3,
     textShadowColor: "rgba(0,0,0,0.85)", textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   dotBadge: { position: "absolute", top: -6, right: -14, minWidth: 30, height: 18,
     borderRadius: 9, paddingHorizontal: 5, alignItems: "center", justifyContent: "center",
-    zIndex: 3, borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" },
-  dotBadgeTxt: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+    zIndex: 3, borderWidth: 1, borderColor: "rgba(248,249,250,0.7)" },
+  dotBadgeTxt: { color: "#F8F9FA", fontSize: 12, fontWeight: "800" },
   xiTeam: { color: C.ink, fontSize: 13.5, fontWeight: "700", maxWidth: 130 },
   xiSelRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.panel2,
     borderRadius: 14, padding: 12, marginTop: 12 },
@@ -2798,9 +2796,9 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
     paddingHorizontal: 10, paddingVertical: 2, marginBottom: 8 },
   slotSideTxt: { color: C.accentInk, fontSize: 10, fontWeight: "800", letterSpacing: 1.6 },
   slotSideTagNba: { backgroundColor: "transparent", borderWidth: 0, paddingHorizontal: 0, marginBottom: 6 },
-  heroSideTag: { alignSelf: "center", backgroundColor: "rgba(255,255,255,0.16)",
+  heroSideTag: { alignSelf: "center", backgroundColor: "rgba(248,249,250,0.16)",
     borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, marginTop: 3 },
-  heroSideTxt: { color: "rgba(255,255,255,0.85)", fontSize: 9, fontWeight: "800",
+  heroSideTxt: { color: "rgba(248,249,250,0.85)", fontSize: 9, fontWeight: "800",
     letterSpacing: 1.8 },
 
   probLabel: { color: C.ink, fontSize: 15 },
