@@ -1636,11 +1636,9 @@ function PropsCard({ api, league, nba, patchNba, kitH, kitA, bankroll, kelly }) 
             <PropsTeam team={d.home} color={kitH} columns={d.columns || []} />
             <PropsTeam team={d.away} color={kitA} columns={d.columns || []} />
             {!!d.note && <Text style={[s.axisNote, { marginTop: 12 }]}>{d.note}</Text>}
-            {(d.caveats || []).map((c, i) => (
-              <View key={i} style={s.caveatRow}>
-                <Feather name="alert-triangle" size={13} color={C.warn} /><Text style={s.caveat}> {c}</Text>
-              </View>
-            ))}
+            <More label="About these numbers">
+              {(d.caveats || []).map((c, i) => <Text key={i} style={[s.axisNote, { marginTop: 8 }]}>{c}</Text>)}
+            </More>
             {!mk && !busy && (
               <Pressable style={({ pressed }) => [s.detailsBtn, pressed && { opacity: 0.8 }]} onPress={compare}>
                 <Feather name="bar-chart-2" size={14} color={C.accent} />
@@ -1672,10 +1670,43 @@ const ratingOf = (t) => t.rating_text || `Elo ${t.elo}`;
 const pctTxt = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
 const signed = (v) => `${v > 0 ? "+" : ""}${v}`;
 
+/* everything that is not the answer starts folded: the heading is the button */
+function Fold({ icon, title, note, children, delay = 0 }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card delay={delay}>
+      <Pressable onPress={() => { springy(); setOpen(!open); }} style={[s.row, { minHeight: 32 }]} hitSlop={8}
+        accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={title}>
+        <View style={{ flex: 1, marginBottom: open ? 0 : -10 }}><SectionTitle icon={icon} note={note}>{title}</SectionTitle></View>
+        <Feather name={open ? "chevron-up" : "chevron-down"} size={18} color={C.muted} />
+      </Pressable>
+      {open && children}
+    </Card>
+  );
+}
+
+/* a line of smaller print that opens in place */
+function More({ label, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ marginTop: 10 }}>
+      <Pressable onPress={() => { springy(); setOpen(!open); }} style={[s.row, { minHeight: 32 }]} hitSlop={8}
+        accessibilityRole="button" accessibilityState={{ expanded: open }}>
+        <Text style={{ color: C.accentInk, fontWeight: "700", fontSize: 13.5 }}>{label}  </Text>
+        <Feather name={open ? "chevron-up" : "chevron-down"} size={15} color={C.accentInk} />
+      </Pressable>
+      {open && children}
+    </View>
+  );
+}
+
 function Caveats({ list }) {
-  return (list || []).map((c, i) => (
-    <View key={i} style={s.caveatRow}><Feather name="alert-triangle" size={13} color={C.warn} /><Text style={s.caveat}> {c}</Text></View>
-  ));
+  if (!(list || []).length) return null;
+  return (
+    <Fold icon="alert-triangle" title="Things to know" note={`${list.length}`}>
+      {list.map((c, i) => <Text key={i} style={[s.axisNote, { marginTop: 8 }]}>{c}</Text>)}
+    </Fold>
+  );
 }
 
 /* the read: verdict, our number beside the books', what moves it, how far to trust it */
@@ -1684,38 +1715,46 @@ function AnalysisCard({ p, names, delay = 40 }) {
   if (!a) return null;
   const v = a.verdict, views = (a.market_views || [a.market_view]).filter((x) => x && x.available);
   const lean = v.action === "lean";
+  const side = (f) => names[f.favours] || f.favours;
   return (
     <Card delay={delay}>
-      <SectionTitle icon="crosshair" note={p.basis ? (p.basis === "market" ? "priced from the market" : "priced from our model") : null}>The read</SectionTitle>
+      <SectionTitle icon="crosshair">The read</SectionTitle>
       <View style={[s.verdict, lean && { borderLeftColor: C.accent }]}>
-        <Text style={[s.lineHd, lean && { color: C.accentInk }]}>{lean ? "LEAN" : "PASS"}{v.pick ? ` · ${v.pick.toUpperCase()}` : ""}</Text>
+        <Text style={[s.lineHd, lean && { color: C.accentInk }]}>{lean ? `LEAN${v.pick ? `: ${v.pick.toUpperCase()}` : ""}` : "NO BET"}</Text>
         <Text style={s.verdictHead}>{v.headline}</Text>
-        <Text style={s.dimTxt}>{v.why}</Text>
-        {!!v.call && <Text style={[s.axisNote, { marginTop: 6 }]}>Our model's own call: {v.call}</Text>}
       </View>
       {views.map((x) => (
         <View key={x.market} style={s.viewBox}>
-          <Text style={s.lineHd}>{x.market.toUpperCase()} · OURS AND THE BOOKS'</Text>
+          <Text style={s.lineHd}>{x.market.toUpperCase()}</Text>
           <View style={s.rowBetween}>
-            <Text style={[s.viewNum, NUM, TNUM]}>{x.ours}</Text><Text style={[s.viewNum, NUM, TNUM, { color: C.market }]}>{x.books}</Text>
+            <Text style={[s.viewNum, NUM, TNUM]}>{x.ours}<Text style={s.viewTag}>  ours</Text></Text>
+            <Text style={[s.viewNum, NUM, TNUM, { color: C.market }]}>{x.books}<Text style={s.viewTag}>  books</Text></Text>
           </View>
-          <Text style={s.axisNote}>{x.stance === "agree" ? "inside the usual noise" : x.stance === "lean" ? "a modest gap" : "a wide gap"}</Text>
         </View>
       ))}
-      {a.factors.map((f, i) => (
-        <View key={i} style={s.factor}>
-          <View style={s.rowBetween}>
-            <Text style={s.propName}>{f.label}</Text>
-            <Text style={[s.lineHd, f.favours !== "neutral" && { color: C.accentInk }]}>
-              {f.favours === "neutral" ? "CONTEXT" : `${String(names[f.favours] || f.favours).toUpperCase()} · ${f.size.toUpperCase()}`}</Text>
-          </View>
-          <Text style={[s.dimTxt, { fontSize: 13, lineHeight: 18 }]}>{f.detail} <Text style={{ color: C.muted }}>({f.basis})</Text></Text>
-        </View>
+      {a.factors.slice(0, 3).map((f, i) => (
+        <Text key={i} style={[s.dimTxt, { fontSize: 13.5, marginTop: 4 }]}>
+          <Text style={{ color: C.ink, fontWeight: "700" }}>{f.label}</Text>{f.favours === "neutral" ? "" : `  favours ${side(f)}`}</Text>
       ))}
-      <Text style={[s.dimTxt, { marginTop: 12 }]}>Confidence in the inputs: <Text style={{ color: C.ink, fontWeight: "700" }}>{a.confidence.level}</Text></Text>
-      {a.confidence.reasons.map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}
-      {a.risks.length > 0 && <Text style={[s.dimTxt, { marginTop: 10, color: C.muted }]}>What this cannot see</Text>}
-      {a.risks.map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}
+      <More label="The reasoning in full">
+        <Text style={[s.dimTxt, { marginTop: 6 }]}>{v.why}</Text>
+        {!!v.call && <Text style={[s.axisNote, { marginTop: 6 }]}>Our model's own call: {v.call}.</Text>}
+        {!!p.basis && <Text style={s.axisNote}>{p.basis === "market" ? "The numbers on this page start from the sportsbooks' line." : "No sportsbook line is posted, so the numbers on this page are our model's."}</Text>}
+        {a.factors.map((f, i) => (
+          <View key={i} style={s.factor}>
+            <View style={s.rowBetween}>
+              <Text style={s.propName}>{f.label}</Text>
+              <Text style={[s.lineHd, f.favours !== "neutral" && { color: C.accentInk }]}>
+                {f.favours === "neutral" ? "CONTEXT" : `${String(side(f)).toUpperCase()} · ${f.size.toUpperCase()}`}</Text>
+            </View>
+            <Text style={[s.dimTxt, { fontSize: 13, lineHeight: 18 }]}>{f.detail}</Text>
+          </View>
+        ))}
+        <Text style={[s.dimTxt, { marginTop: 12 }]}>How far to trust the inputs: <Text style={{ color: C.ink, fontWeight: "700" }}>{a.confidence.level}</Text></Text>
+        {a.confidence.reasons.map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}
+        {a.risks.length > 0 && <Text style={[s.dimTxt, { marginTop: 10, color: C.muted }]}>What this cannot see</Text>}
+        {a.risks.map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}
+      </More>
     </Card>
   );
 }
@@ -1790,58 +1829,50 @@ function MarginResult({ p, league, api, game, patchGame, onExplain, bankroll, ke
         </Pressable>
       </Card>
       <AnalysisCard p={p} names={{ home: ab("home"), away: ab("away") }} />
-      <Card delay={70}>
-        <SectionTitle icon="grid" note="how far apart they finish">Winning margin</SectionTitle>
+      {PROPS_LEAGUES.includes(league) && <PropsCard api={api} league={league} nba={game} patchNba={patchGame} kitH={kitH} kitA={kitA} bankroll={bankroll} kelly={kelly} />}
+      <Fold icon="grid" title="Winning margin" note="how far apart they finish">
         {p.margin_bands.map((b) => <MarketRow key={b.key} label={b.label} prob={b.prob} color={b.side === "home" ? kitH : b.side === "away" ? kitA : C.lineStrong} max={bmax} />)}
         <Text style={s.axisNote}>each band is the chance the final margin lands there; bars scale to the likeliest band</Text>
-      </Card>
+      </Fold>
       {!!p.key_numbers && (
-        <Card delay={85}>
-          <SectionTitle icon="star" note="ends exactly this far apart">Key numbers</SectionTitle>
+        <Fold icon="star" title="Key numbers" note="ends exactly this far apart">
           {p.key_numbers.map((k) => <MarketRow key={k.margin} label={`by exactly ${k.margin}`} prob={k.prob} color={C.accent} max={kmax} />)}
           <Text style={s.axisNote}>scoring comes in threes and sevens, so half a point through 3 or 7 is worth far more than half a point anywhere else; every spread here already counts that</Text>
-        </Card>
+        </Fold>
       )}
-      <Card delay={100}>
-        <SectionTitle icon="bar-chart-2" note="chance each side covers">Spread lines</SectionTitle>
+      <Fold icon="bar-chart-2" title="Spread lines" note="chance each side covers">
         <SbLineHd l={ab("home")} r={ab("away")} />
         {p.spreads.map((x) => <SbLineRow key={x.line} line={`${x.line > 0 ? "+" : ""}${x.line}`} left={x.home_cover} right={x.away_cover} lc={kitH} rc={kitA} />)}
         <Text style={s.axisNote}>lines are from {p.home.name}'s side: a negative number means they are giving points; on a whole number the rest is a push</Text>
-      </Card>
-      <Card delay={130}>
-        <SectionTitle icon="list" note="over / under">Total points</SectionTitle>
+      </Fold>
+      <Fold icon="list" title="Total points" note="over / under">
         <SbLineHd l="OVER" r="UNDER" />
         {p.totals.map((x) => <SbLineRow key={x.line} line={`${x.line}`} left={x.over} right={x.under} lc={C.accent} rc={C.lineStrong} />)}
         <Text style={s.axisNote}>centred on {pr.total.toFixed(1)}; totals scatter by about {p.inputs.sd_total} points from game to game</Text>
-      </Card>
+      </Fold>
       {!!p.half_time && (
-        <Card delay={160}>
-          <SectionTitle icon="clock" note={`projected ${p.half_time.proj_home}–${p.half_time.proj_away}`}>At half-time</SectionTitle>
+        <Fold icon="clock" title="At half-time" note={`projected ${p.half_time.proj_home}–${p.half_time.proj_away}`}>
           <MarketRow label={`${p.home.name} ahead`} prob={p.half_time.home} color={kitH} />
           <MarketRow label={`${p.away.name} ahead`} prob={p.half_time.away} color={kitA} />
           <Text style={s.axisNote}>half-time leads carry only part of the full-game margin, so the underdog is closer here than at the final buzzer</Text>
-        </Card>
+        </Fold>
       )}
       {!!ts && (
-        <Card delay={170}>
-          <SectionTitle icon="divide" note="each leg alone">Six-point teaser legs</SectionTitle>
+        <Fold icon="divide" title="Six-point teaser legs" note="each leg alone">
           {ts.legs.map((l) => (
             <View key={l.side} style={s.meetRow}>
               <Text style={[s.meetMatch, { flex: 1 }]} numberOfLines={2}>{l.team} {signed(l.from)} to {signed(l.to)}{l.crosses_3_and_7 ? "  · crosses 3 and 7" : ""}</Text>
               <Text style={[s.meetScore, NUM, TNUM, { width: 82, fontSize: 15 }]}>{pctTxt(l.win, 1)}</Text>
             </View>))}
           <Text style={s.axisNote}>a two-leg teaser needs each leg to win {Object.entries(ts.break_even).map(([px, v]) => `${pctTxt(v, 1)} at ${px}`).join(", ")}. Since 2002, legs crossing both 3 and 7 won {pctTxt(ts.record.crossing_3_and_7.wins / ts.record.crossing_3_and_7.n, 1)} of {ts.record.crossing_3_and_7.n.toLocaleString()}; all other legs {pctTxt(ts.record.other_legs.wins / ts.record.other_legs.n, 1)}.</Text>
-        </Card>
+        </Fold>
       )}
-      <Card delay={190}>
-        <SectionTitle icon="users">{league === "cfb" ? "Availability" : "Injuries and rest"}</SectionTitle>
+      <Fold icon="users" title={league === "cfb" ? "Availability" : "Injuries and rest"}>
         <SbInjuries t={p.home} /><SbInjuries t={p.away} />
         {!!wx && <Text style={[s.axisNote, { marginTop: 10 }]}>Forecast at kick-off: {wx}.</Text>}
-      </Card>
-      {PROPS_LEAGUES.includes(league) && <PropsCard api={api} league={league} nba={game} patchNba={patchGame} kitH={kitH} kitA={kitA} bankroll={bankroll} kelly={kelly} />}
+      </Fold>
       {(p.h2h || []).length > 0 && (
-        <Card delay={220}>
-          <SectionTitle icon="repeat" note="most recent first">Head to head</SectionTitle>
+        <Fold icon="repeat" title="Head to head" note="most recent first">
           {p.h2h.map((g, i) => (
             <View key={i} style={s.meetRow}>
               <Text style={[s.meetDate, TNUM]}>{g.date.slice(0, 7)}</Text>
@@ -1854,7 +1885,7 @@ function MarginResult({ p, league, api, game, patchGame, onExplain, bankroll, ke
               <EloLineChart histHome={p.elo_history.home} histAway={p.elo_history.away} nameHome={p.home.name} nameAway={p.away.name} />
             </>
           )}
-        </Card>
+        </Fold>
       )}
       <Caveats list={p.caveats} />
     </>
@@ -2134,42 +2165,37 @@ function TennisScreen({ api, game, patchGame, cache, cacheSet }) {
               <ExplainModal visible={showMath} onClose={() => setShowMath(false)} p={p} title={`${p.p1.name} against ${p.p2.name}`} />
             </Card>
             <AnalysisCard p={p} names={{ p1: lastWord(p.p1.name), p2: lastWord(p.p2.name) }} />
-            <Card delay={70}>
-              <SectionTitle icon="grid" note={`${lastWord(p.p1.name)} first`}>Set score</SectionTitle>
+            <Fold icon="grid" title="Set score" note={`${lastWord(p.p1.name)} first`}>
               {p.sets.map((x) => <MarketRow key={x.score} label={x.score} prob={x.prob} color={x.winner === "p1" ? k1 : k2} max={smax} />)}
               <Text style={s.axisNote}>sets are not independent in real results: a player on form tends to stay on form, so straight sets are likelier than a coin-flip model says</Text>
-            </Card>
-            <Card delay={100}>
-              <SectionTitle icon="list" note="over / under">Total games</SectionTitle>
+            </Fold>
+            <Fold icon="list" title="Total games" note="over / under">
               <SbLineHd l="OVER" r="UNDER" />
               {g.totals.map((x) => <SbLineRow key={x.line} line={`${x.line}`} left={x.over} right={x.under} lc={C.accent} rc={C.lineStrong} />)}
-            </Card>
-            <Card delay={130}>
-              <SectionTitle icon="bar-chart-2" note={`${lastWord(p.p1.name)}'s line`}>Games handicap</SectionTitle>
+            </Fold>
+            <Fold icon="bar-chart-2" title="Games handicap" note={`${lastWord(p.p1.name)}'s line`}>
               <SbLineHd l={lastWord(p.p1.name).toUpperCase()} r={lastWord(p.p2.name).toUpperCase()} />
               {g.handicaps.map((x) => <SbLineRow key={x.line} line={`${x.line > 0 ? "+" : ""}${x.line}`} left={x.p1_cover} right={x.p2_cover} lc={k1} rc={k2} />)}
-            </Card>
+            </Fold>
             {(p.h2h || []).length > 0 && (
-              <Card delay={160}>
-                <SectionTitle icon="repeat" note="most recent first">Past meetings</SectionTitle>
+              <Fold icon="repeat" title="Past meetings" note="most recent first">
                 {p.h2h.map((m, i) => (
                   <View key={i} style={s.meetRow}>
                     <Text style={[s.meetDate, TNUM]}>{m.date.slice(0, 7)}</Text>
                     <Text style={s.meetMatch} numberOfLines={1}>{lastWord(p[m.winner].name)} · {m.tournament}</Text>
                     <Text style={[s.meetScore, TNUM, { width: 110, fontSize: 12 }]} numberOfLines={1}>{m.score}</Text>
                   </View>))}
-              </Card>
+              </Fold>
             )}
             {["p1", "p2"].map((key) => (
-              <Card key={key} delay={190}>
-                <SectionTitle icon="clock">{p[key].name}, last matches</SectionTitle>
+              <Fold key={key} icon="clock" title={`${p[key].name}, last matches`}>
                 {(p[key].form || []).map((f, i) => (
                   <View key={i} style={s.meetRow}>
                     <Text style={[s.meetDate, TNUM]}>{f.date.slice(5)}</Text>
                     <Text style={s.meetMatch} numberOfLines={1}>{f.won ? "beat" : "lost to"} {f.opp}</Text>
                     <Text style={[s.meetScore, TNUM, { width: 110, fontSize: 12 }]} numberOfLines={1}>{f.score}</Text>
                   </View>))}
-              </Card>
+              </Fold>
             ))}
             <Caveats list={p.caveats} />
           </>
@@ -2209,7 +2235,7 @@ function EdgeRow({ b, bankroll, kelly, onLog }) {
       {vs != null && b.p_market > 0 && (
         <Text style={[s.betLine, TNUM, { color: vs >= 0 ? C.pos : C.neg }]}>{signed(vs)}% against the fair price {fmtOdds(1 / b.p_market)}</Text>
       )}
-      {(b.reasons || []).map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}
+      {(b.reasons || []).length > 0 && <More label="Why">{b.reasons.map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}</More>}
       {(b.flags || []).length > 0 && <Text style={[s.axisNote, { color: C.warn }]}>{b.flags.map((f) => String(f).replace(/_/g, " ")).join(" · ")}</Text>}
       {b.value && (
         <Text style={[s.betLine, TNUM]}>
@@ -2868,6 +2894,7 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   verdictHead: { color: C.ink, fontSize: 17, fontWeight: "700", marginTop: 2, marginBottom: 4 },
   viewBox: { borderWidth: 1, borderColor: C.line, borderRadius: rad(12), padding: 10, marginBottom: 8 },
   viewNum: { color: C.ink, fontSize: 19 },
+  viewTag: { color: C.muted, fontSize: 11, fontWeight: "500", letterSpacing: 0 },
   factor: { paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line },
   gradeBox: { width: 40, height: 40, borderRadius: rad(12), alignItems: "center", justifyContent: "center", backgroundColor: C.accentSoft },
   ctaNba: { backgroundColor: C.accent, shadowColor: C.accent, shadowOpacity: 0.35, shadowRadius: 14,

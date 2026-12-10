@@ -416,17 +416,33 @@ function predictNow() {
 function analysisCard(p, names) {
   const a = p.analysis; if (!a) return "";
   const v = a.verdict, views = (a.market_views || [a.market_view]).filter(x => x?.available);
-  const who = (f) => f.favours === "neutral" ? `<span class="who neutral">context</span>`
-    : `<span class="who">${esc(names[f.favours] || f.favours)}<i>${esc(f.size)}</i></span>`;
-  return `<div class="card"><h3 class="sec">${ICONS.target} The read${p.basis ? `<span class="basis${p.basis === "market" ? "" : " model"}">${p.basis === "market" ? "priced from the market" : "priced from our model"}</span>` : ""}</h3>
-    <div class="verdict ${esc(v.action)}"><span class="tag">${v.action === "lean" ? "Lean" : "Pass"}${v.pick ? " · " + esc(v.pick) : ""}</span>
-      <b>${esc(v.headline)}</b><p>${esc(v.why)}</p>${v.call ? `<div class="call">Our model's own call: ${esc(v.call)}</div>` : ""}</div>
-    ${views.length ? `<div class="views">${views.map(x => `<div class="view"><div class="k">${esc(x.market)} · ours and the books'</div>
-      <div class="nums"><span>${esc(x.ours)}</span><span>${esc(x.books)}</span></div><div class="st">${x.stance === "agree" ? "inside the usual noise" : x.stance === "lean" ? "a modest gap" : "a wide gap"}</div></div>`).join("")}</div>` : ""}
-    ${a.factors.map(f => `<div class="factor"><span class="l">${esc(f.label)}</span>${who(f)}<span class="d">${esc(f.detail)} <span class="mini">(${esc(f.basis)})</span></span></div>`).join("")}
-    <div class="conf">Confidence in the inputs: <b>${esc(a.confidence.level)}</b><ul>${a.confidence.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>
-    ${a.risks.length ? `<div class="risks">What this cannot see<ul>${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}</div>`;
+  const side = (f) => names[f.favours] || f.favours;
+  return `<div class="card" data-open><h3 class="sec">${ICONS.target} The read</h3>
+    <div class="verdict ${esc(v.action)}"><span class="tag">${v.action === "lean" ? "Lean" + (v.pick ? ": " + esc(v.pick) : "") : "No bet"}</span><b>${esc(v.headline)}</b></div>
+    ${views.length ? `<div class="views">${views.map(x => `<div class="view"><div class="k">${esc(x.market)}</div>
+      <div class="nums"><span>${esc(x.ours)}<small>ours</small></span><span>${esc(x.books)}<small>books</small></span></div></div>`).join("")}</div>` : ""}
+    <div class="chips">${a.factors.slice(0, 4).map(f => `<span class="chip"><b>${esc(f.label)}</b>${f.favours === "neutral" ? "" : " favours " + esc(side(f))}</span>`).join("")}</div>
+    <details class="more"><summary>The reasoning in full</summary>
+      <p>${esc(v.why)}</p>${v.call ? `<p>Our model's own call: ${esc(v.call)}.</p>` : ""}
+      ${p.basis ? `<p>${p.basis === "market" ? "The numbers on this page start from the sportsbooks' line." : "No sportsbook line is posted, so the numbers on this page are our model's."}</p>` : ""}
+      ${a.factors.map(f => `<div class="factor"><span class="l">${esc(f.label)}</span><span class="who${f.favours === "neutral" ? " neutral" : ""}">${f.favours === "neutral" ? "context" : esc(side(f)) + " · " + esc(f.size)}</span><span class="d">${esc(f.detail)}</span></div>`).join("")}
+      <div class="conf">How far to trust the inputs: <b>${esc(a.confidence.level)}</b><ul>${a.confidence.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>
+      ${a.risks.length ? `<div class="risks">What this cannot see<ul>${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}
+    </details></div>`;
 }
+/* everything that is not the answer starts folded: a card whose first child is its heading becomes a disclosure */
+function foldCards(root) {
+  $$(".card", root).forEach(card => {
+    const head = card.firstElementChild;
+    if ("open" in card.dataset || !head?.matches("h3.sec") || card.closest("details")) return;
+    const d = h("details", card.className + " fold"), sum = h("summary");
+    if (card.id) d.id = card.id;
+    sum.append(head); d.append(sum, ...card.childNodes);
+    card.replaceWith(d);
+  });
+}
+const notesFold = (list, title = "Things to know") => (list || []).length
+  ? `<details class="card fold"><summary><h3 class="sec">${ICONS.warn} ${title} <span class="note">${list.length}</span></h3></summary>${list.map(x => `<p class="mini">${esc(x)}</p>`).join("")}</details>` : "";
 /* the worked explanation is written by the server with this game's numbers; the page only lays it out */
 function openExplain(p, title) {
   openModal("How these numbers were made", `${esc(title)}, step by step with the real values.`,
@@ -643,15 +659,16 @@ function renderPrediction(out, p, hh, lu, quiet) {
         <table class="heat" style="margin-top:12px"><tr><td></td>${[...Array(N)].map((_, j) => `<td class="mini">${j}</td>`).join("")}</tr>${heat}</table>
         <div class="mini">rows: ${esc(p.home.name)} goals · columns: ${esc(p.away.name)} goals · each cell is the % chance of that exact score · likeliest is ${esc(p.markets.correct_scores[0].score)} (${pct(p.markets.correct_scores[0].prob)})</div></div>
     </div>
-    <div class="card"><h3 class="sec">${ICONS.users} Probable line-ups</h3><div id="pitchbox">${pitchHTML(lu, kh, ka)}</div></div>
+    <div class="card" data-open><h3 class="sec">${ICONS.users} Probable line-ups</h3><div id="pitchbox">${pitchHTML(lu, kh, ka)}</div></div>
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.list} Every market, our fair price</h3>
+      <div class="card" data-open><h3 class="sec">${ICONS.list} Every market, our fair price</h3>
         ${mkRows.map(([label, prob]) => bar(label, prob, "var(--market)", 1, `${pct(prob)} <span style="color:var(--market)">${odds(1/prob)}</span>`)).join("")}
         <div class="mini">bet any of these only when a sportsbook pays more than the fair price</div></div>
-      <div class="card" id="playerprops">${scorers || `<div class="mini">No player scoring data for these teams.</div>`}${assisters}</div>
+      <div class="card" id="playerprops" data-open>${scorers || `<div class="mini">No player scoring data for these teams.</div>`}${assisters}</div>
     </div>
     ${h2hHTML}
-    ${(p.caveats || []).map(c => `<div class="caveat">${ICONS.warn} ${esc(c)}</div>`).join("")}`;
+    ${notesFold(p.caveats)}`;
+  foldCards(out);
   if (!quiet) animateIn(out);
   $("#mathbtn", out).onclick = () => openExplain(p, `${p.home.name} v ${p.away.name}`);
 }
@@ -682,7 +699,7 @@ function edgeRow(b) {
     <div><div class="o">${esc(b.outcome)}</div><div class="m">${esc(b.match || "")}${b.commence ? " · " + esc(whenOf(b.commence)) : ""}</div></div>
     <div class="px"><b>${fmtOdds(b.odds)}</b><span>${esc(b.book || "")}</span>
       ${b.price_vs_fair_pct != null ? `<div class="e${b.price_vs_fair_pct < 0 ? " negv" : ""}">${b.price_vs_fair_pct >= 0 ? "+" : ""}${b.price_vs_fair_pct}% against fair ${fmtOdds(fair)}</div>` : ""}</div>
-    <ul class="why">${(b.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    ${(b.reasons || []).length ? `<details class="more why"><summary>Why</summary><ul>${b.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details>` : ""}
     <div class="act">${(b.flags || []).map(f => `<span class="flag">${esc(String(f).replace(/_/g, " "))}</span>`).join("")}
       ${b.value ? `<span>Stake ${st.pct.toFixed(2)}% of bankroll (${money(st.amount)})</span>` : ""}
       ${b.playable_to ? `<span>Still a bet down to ${fmtOdds(b.playable_to)}</span>` : ""}
@@ -995,6 +1012,8 @@ function renderMargin(out, p) {
       <button class="mathbtn" id="mathbtn">${ICONS.divide} How these numbers were made</button></div>
   </div>
     ${analysisCard(p, { home: ab("home"), away: ab("away"), over: "over", under: "under" })}
+    ${leagueTools().props ? `<div class="card" id="props" data-open><h3 class="sec">${ICONS.users} Player props <span class="note">the line, and our chance of the over</span></h3>
+      <div id="propsbody">${LOADER("pulling player game logs…")}</div></div>` : ""}
     <div class="duo">
       <div class="card"><h3 class="sec">${ICONS.grid} Winning margin <span class="note">how far apart they finish</span></h3>
         ${bands.map(b => bar(b.label, b.prob, b.side === "home" ? kh : b.side === "away" ? ka : "var(--line-strong)", bmax)).join("")}
@@ -1021,11 +1040,9 @@ function renderMargin(out, p) {
       <div class="card"><h3 class="sec">${ICONS.repeat} Head to head <span class="note">most recent first</span></h3>
         ${h2h.length ? h2h.map(g => `<div class="inj"><span>${esc(g.date)} · ${esc(g.away)} @ <b>${esc(g.home)}</b></span><span class="st score">${esc(g.score)}</span></div>`).join("") : `<div class="mini">No meetings in the stored seasons.</div>`}</div>
     </div>
-    ${leagueTools().props ? `<div class="card" id="props"><h3 class="sec">${ICONS.users} Player props <span class="note">the line, and our chance of the over</span></h3>
-      <div id="propsbody">${LOADER("pulling player game logs…")}</div></div>` : ""}
-    ${(p.caveats || []).map(x => `<div class="caveat">${ICONS.warn} ${esc(x)}</div>`).join("")}`;
+    ${notesFold(p.caveats)}`;
   $("#mathbtn", out).onclick = () => openExplain(p, `${p.away.name} at ${p.home.name}`);
-  animateIn(out);
+  foldCards(out); animateIn(out);
 }
 
 /* ---- player props: projected lines per player, then an explicit (paid) check against the books ---- */
@@ -1051,8 +1068,8 @@ function renderProps(box, r, q) {
   const sources = Array.isArray(d.sources) ? d.sources : typeof d.sources === "string" ? [d.sources] : [];
   box.innerHTML = `<div class="props-cols">${side(d.home, kh)}${side(d.away, ka)}</div>
     <div class="mini">"O" is our chance he finishes over the line.${d.note ? " " + esc(d.note) : ""}</div>
-    ${(d.caveats || []).map(c => `<div class="caveat">${ICONS.warn} ${esc(c)}</div>`).join("")}
-    ${sources.length ? `<div class="mini">Sources: ${esc(sources.join(", "))}</div>` : ""}
+    <details class="more"><summary>About these numbers</summary>${(d.caveats || []).map(c => `<p>${esc(c)}</p>`).join("")}
+      ${sources.length ? `<p>Sources: ${esc(sources.join(", "))}.</p>` : ""}</details>
     <div class="props-mkt"><button class="btn" id="propsmkt">Compare with the sportsbooks</button><div id="propsmktout"></div></div>`;
   $("#propsmkt", box).onclick = async () => {
     const btn = $("#propsmkt", box), out = $("#propsmktout", box);
@@ -1117,9 +1134,9 @@ function renderTennis(out, p) {
       <div class="card"><h3 class="sec">${ICONS.clock} ${esc(p.p1.name)}, last matches</h3>${formList(p.p1)}</div>
       <div class="card"><h3 class="sec">${ICONS.clock} ${esc(p.p2.name)}, last matches</h3>${formList(p.p2)}</div>
     </div>
-    ${(p.caveats || []).map(x => `<div class="caveat">${ICONS.warn} ${esc(x)}</div>`).join("")}`;
+    ${notesFold(p.caveats)}`;
   $("#mathbtn", out).onclick = () => openExplain(p, `${p.p1.name} against ${p.p2.name}`);
-  animateIn(out);
+  foldCards(out); animateIn(out);
 }
 
 /* ---- start: theme and copy for the chosen sport first, then wait for the server ---- */
