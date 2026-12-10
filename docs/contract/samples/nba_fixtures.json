@@ -1,0 +1,99 @@
+{
+ "fixtures": [
+  {
+   "home_id": "Charlotte Hornets",
+   "away_id": "New York Knicks",
+   "home": "Charlotte Hornets",
+   "away": "New York Knicks",
+   "home_team": {
+    "id": "Charlotte Hornets",
+    "name": "Charlotte Hornets",
+    "abbr": "CHA",
+    "logo": "https://a.espncdn.com/i/teamlogos/nba/500/cha.png",
+    "color": "#008ca8",
+    "alt": "#1d1060",
+    "elo": 1371
+   },
+   "away_team": {
+    "id": "New York Knicks",
+    "name": "New York Knicks",
+    "abbr": "NY",
+    "logo": "https://a.espncdn.com/i/teamlogos/nba/500/ny.png",
+    "color": "#1d428a",
+    "alt": "#f58426",
+    "elo": 1549
+   },
+   "kickoff": "2026-12-11T00:00Z",
+   "date": "2026-12-11",
+   "live": false,
+   "neutral": false,
+   "book_line": "NY -4.5",
+   "book_total": 207.5,
+   "league": "NBA"
+  },
+  {
+   "home_id": "Orlando Magic",
+   "away_id": "Chicago Bulls",
+   "home": "Orlando Magic",
+   "away": "Chicago Bulls",
+   "home_team": {
+    "id": "Orlando Magic",
+    "name": "Orlando Magic",
+    "abbr": "ORL",
+    "logo": "https://a.espncdn.com/i/teamlogos/nba/500/orl.png",
+    "color": "#0150b5",
+    "alt": "#9ca0a3",
+    "elo": 1574
+   },
+   "away_team": {
+    "id": "Chicago Bulls",
+    "name": "Chicago Bulls",
+    "abbr": "CHI",
+    "logo": "https://a.espncdn.com/i/teamlogos/nba/500/chi.png",
+    "color": "#ce1141",
+    "alt": "#000000",
+    "elo": 1380
+   },
+   "kickoff": "2026-12-11T00:00Z",
+   "date": "2026-12-11",
+   "live": false,
+   "neutral": false,
+   "book_line": "ORL -7.5",
+   "book_total": 221.5,
+   "league": "NBA"
+  },
+  {
+   "home_id": "Washington Wizards",
+   "away_id": "Indiana Pacers",
+   "home": "Washington Wizards",
+   "away": "Indiana Pacers",
+   "home_team": {
+    "id": "Washington Wizards",
+    "name": "Washington Wizards",
+    "abbr": "WSH",
+    "logo": "https://a.espncdn.com/i/teamlogos/nba/500/wsh.png",
+    "color": "#e31837",
+    "alt": "#002b5c",
+    "elo": 1339
+   },
+   "away_team": {
+    "id": "Indiana Pacers",
+    "name": "Indiana Pacers",
+    "abbr": "IND",
+    "logo": "https://a.espncdn.com/i/teamlogos/nba/500/ind.png",
+    "color": "#0c2340",
+    "alt": "#ffd520",
+    "elo": 1483
+   },
+   "kickoff": "2026-12-11T00:00Z",
+   "date": "2026-12-11",
+   "live": false,
+   "neutral": false,
+   "book_line": "IND -5.5",
+   "book_total": 232.5,
+   "league": "NBA"
+  },
+  "... 25 more"
+ ],
+ "note": "Official schedule, refreshed every half hour. Lines shown are the books' current numbers."
+}

@@ -1,0 +1,855 @@
+# Player props study. Evaluation season 2025-26, tuning season 2024-25
+2024-25: 329 players from 30 franchises, 17365 projected player-games (16074 regular season, 1291 playoffs); median sampled players per game 14
+2025-26: 323 players from 30 franchises, 16762 projected player-games (15461 regular season, 1301 playoffs); median sampled players per game 13
+
+## P0. Who is evaluated matters: projection bias (projected minus actual), 2025-26 regular season
+| who_is_evaluated | players | player_games | minutes_bias (projected minus actual) | points_bias | points_mae | rebounds_bias | rebounds_mae | assists_bias | assists_mae | threes_bias | threes_mae |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| product rule: top eight by minutes a game before each game | 322 | 15461 | -0.27 | -0.322 (se 0.054) | 5.204 | -0.000 (se 0.021) | 2.022 | -0.102 (se 0.016) | 1.544 | -0.024 (se 0.011) | 1.027 |
+| hindsight: top eight by minutes a game over the whole season | 236 | 14791 | -0.34 | -0.344 (se 0.055) | 5.205 | -0.005 (se 0.022) | 2.014 | -0.112 (se 0.017) | 1.557 | -0.028 (se 0.011) | 1.028 |
+
+## S1. Shrinkage grid in the product's own form (no matchup scaling), chosen on 2024-25 (16074 player-games), checked on 2025-26 (15461)
+| stat | best_on_tuning_season (half-life, prior games, stop at 40) | tuning_mae_best | tuning_mae_product_15_12_cut | eval_mae_best | eval_mae_product_15_12_cut | eval_gain_pct |
+|---|---|---|---|---|---|---|
+| points | 10, 6, False | 5.2047 | 5.2245 | 5.1894 | 5.2205 | 0.6 |
+| rebounds | 15, 6, False | 2.0295 | 2.0329 | 2.0189 | 2.0229 | 0.2 |
+| assists | 10, 6, False | 1.537 | 1.541 | 1.5398 | 1.5473 | 0.49 |
+| threes | 30, 6, False | 1.0412 | 1.0433 | 1.0271 | 1.0278 | 0.06 |
+
+## S2. Best single settings (MAE relative to the product's 15 / 12 / stop-at-40, averaged over the four stats)
+| half_life | prior_games | stop_reading_last_season_at_40 | tuning_mae_vs_product | eval_mae_vs_product | eval_points | eval_rebounds | eval_assists | eval_threes | eval_points_bias | eval_assists_bias |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 15 | 6.0 | False | 0.9978 | 0.9969 | 5.196 | 2.019 | 1.541 | 1.026 | -0.285 | -0.098 |
+| 10 | 6.0 | False | 0.9981 | 0.9965 | 5.189 | 2.018 | 1.54 | 1.027 | -0.285 | -0.096 |
+| 15 | 6.0 | True | 0.9983 | 0.9972 | 5.195 | 2.019 | 1.542 | 1.027 | -0.253 | -0.087 |
+| 22 | 6.0 | False | 0.9983 | 0.998 | 5.205 | 2.021 | 1.543 | 1.027 | -0.29 | -0.101 |
+| 22 | 6.0 | True | 0.9987 | 0.9982 | 5.203 | 2.021 | 1.544 | 1.027 | -0.256 | -0.09 |
+| 10 | 6.0 | True | 0.9987 | 0.9971 | 5.19 | 2.02 | 1.541 | 1.027 | -0.254 | -0.085 |
+| 15 | 12.0 | True | 1.0 | 1.0 | 5.221 | 2.023 | 1.547 | 1.028 | -0.328 | -0.104 |
+
+## S3. Half-life profile (prior 12 games, last season kept all year)
+| half_life | tune_points | tune_rebounds | tune_assists | tune_threes | eval_points | eval_rebounds | eval_assists | eval_threes |
+|---|---|---|---|---|---|---|---|---|
+| 6 | 5.236 | 2.04 | 1.547 | 1.05 | 5.231 | 2.029 | 1.548 | 1.03 |
+| 10 | 5.224 | 2.034 | 1.542 | 1.045 | 5.221 | 2.023 | 1.545 | 1.027 |
+| 15 | 5.226 | 2.032 | 1.541 | 1.043 | 5.227 | 2.023 | 1.547 | 1.027 |
+| 22 | 5.23 | 2.032 | 1.542 | 1.042 | 5.236 | 2.025 | 1.549 | 1.027 |
+| 30 | 5.235 | 2.033 | 1.543 | 1.042 | 5.244 | 2.026 | 1.551 | 1.028 |
+| 45 | 5.242 | 2.034 | 1.544 | 1.042 | 5.253 | 2.029 | 1.553 | 1.029 |
+| none | 5.259 | 2.038 | 1.548 | 1.043 | 5.278 | 2.034 | 1.557 | 1.031 |
+
+## S4. Prior-games profile at half-life 15 (last season kept all year)
+| prior_games | tune_points | tune_rebounds | tune_assists | tune_threes | eval_points | eval_rebounds | eval_assists | eval_threes |
+|---|---|---|---|---|---|---|---|---|
+| 0.0 | 5.269 | 2.057 | 1.553 | 1.056 | 5.25 | 2.045 | 1.559 | 1.041 |
+| 6.0 | 5.209 | 2.03 | 1.537 | 1.042 | 5.196 | 2.019 | 1.541 | 1.026 |
+| 12.0 | 5.226 | 2.032 | 1.541 | 1.043 | 5.227 | 2.023 | 1.547 | 1.027 |
+| 20.0 | 5.254 | 2.038 | 1.548 | 1.046 | 5.269 | 2.031 | 1.556 | 1.03 |
+| 30.0 | 5.286 | 2.045 | 1.558 | 1.049 | 5.317 | 2.04 | 1.566 | 1.033 |
+| 45.0 | 5.326 | 2.055 | 1.569 | 1.054 | 5.375 | 2.053 | 1.579 | 1.037 |
+
+## S5. first 10 games of a player's season: 2477 player-games in 2025-26
+| setting (half-life, prior, stop at 40) | eval_points | eval_rebounds | eval_assists | eval_threes | eval_vs_product |
+|---|---|---|---|---|---|
+| 15, 12, True | 5.25 | 2.102 | 1.55 | 1.017 | 1.0 |
+| 15, 6, False | 5.185 | 2.092 | 1.533 | 1.011 | 0.9916 |
+| 15, 20, False | 5.305 | 2.112 | 1.565 | 1.022 | 1.0077 |
+| 15, 45, False | 5.383 | 2.128 | 1.587 | 1.029 | 1.0184 |
+
+## S5. games 11 to 40: 7187 player-games in 2025-26
+| setting (half-life, prior, stop at 40) | eval_points | eval_rebounds | eval_assists | eval_threes | eval_vs_product |
+|---|---|---|---|---|---|
+| 15, 12, True | 5.211 | 1.988 | 1.512 | 1.034 | 1.0 |
+| 15, 6, False | 5.177 | 1.984 | 1.506 | 1.033 | 0.9969 |
+| 15, 20, False | 5.263 | 1.998 | 1.524 | 1.036 | 1.0064 |
+| 15, 45, False | 5.392 | 2.023 | 1.554 | 1.045 | 1.0228 |
+
+## S5. after game 40: 5797 player-games in 2025-26
+| setting (half-life, prior, stop at 40) | eval_points | eval_rebounds | eval_assists | eval_threes | eval_vs_product |
+|---|---|---|---|---|---|
+| 15, 12, True | 5.22 | 2.032 | 1.59 | 1.025 | 1.0 |
+| 15, 6, False | 5.224 | 2.031 | 1.588 | 1.023 | 0.9992 |
+| 15, 20, False | 5.261 | 2.037 | 1.591 | 1.024 | 1.0025 |
+| 15, 45, False | 5.351 | 2.057 | 1.608 | 1.03 | 1.0132 |
+
+## S6. Minutes times per-minute rate (minutes prior 12 games), best on the tuning season
+| minutes_half_life | rate_half_life | prior_games_rate | tuning_mae_vs_product | eval_mae_vs_product | eval_points | eval_rebounds | eval_assists | eval_threes |
+|---|---|---|---|---|---|---|---|---|
+| 15.0 | 15 | 6.0 | 0.9995 | 0.9997 | 5.223 | 2.025 | 1.545 | 1.027 |
+| 10.0 | 15 | 6.0 | 0.9995 | 0.999 | 5.217 | 2.023 | 1.543 | 1.027 |
+| 15.0 | 30 | 6.0 | 0.9999 | 1.0001 | 5.224 | 2.025 | 1.546 | 1.028 |
+| 10.0 | 30 | 6.0 | 1.0 | 0.9994 | 5.217 | 2.023 | 1.544 | 1.028 |
+| 6.0 | 15 | 6.0 | 1.0 | 0.9986 | 5.213 | 2.024 | 1.541 | 1.027 |
+
+## S7. Minutes projection MAE by half-life (prior 12 games)
+| season | player_games | product_blend_15_12 | half_life_4 | half_life_6 | half_life_10 | half_life_15 |
+|---|---|---|---|---|---|---|
+| 2024-25 | 16074 | 4.8 | 4.774 | 4.771 | 4.794 | 4.823 |
+| 2025-26 | 15461 | 4.762 | 4.746 | 4.737 | 4.757 | 4.786 |
+
+## P1. MAE, 2025-26 regular season, players with 5+ games this season (tuned = half-life 15, prior 6, stop at 40 False)
+| stat | player_games | mean_actual | product | product_no_matchup_scaling | season_to_date_mean | last_10_mean | tuned_single_setting | minutes_x_rate | product_bias |
+|---|---|---|---|---|---|---|---|---|---|
+| points | 14264 | 14.25 | 5.192 | 5.209 | 5.254 | 5.279 | 5.188 | 5.213 | -0.311 |
+| rebounds | 14264 | 4.97 | 2.014 | 2.014 | 2.036 | 2.061 | 2.011 | 2.017 | -0.006 |
+| assists | 14264 | 3.27 | 1.541 | 1.545 | 1.559 | 1.574 | 1.54 | 1.543 | -0.107 |
+| threes | 14264 | 1.6 | 1.028 | 1.029 | 1.037 | 1.051 | 1.027 | 1.028 | -0.022 |
+
+## P1b. MAE, first five games of a player's season (2025-26; season-to-date falls back to last season's mean before the first game)
+| stat | player_games | mean_actual | product | product_no_matchup_scaling | season_to_date_mean | last_10_mean | tuned_single_setting | minutes_x_rate | product_bias |
+|---|---|---|---|---|---|---|---|---|---|
+| points | 1197 | 14.12 | 5.356 | 5.353 | 5.817 | 5.546 | 5.286 | 5.336 | -0.444 |
+| rebounds | 1197 | 4.95 | 2.125 | 2.124 | 2.298 | 2.201 | 2.108 | 2.124 | 0.065 |
+| assists | 1197 | 3.05 | 1.575 | 1.575 | 1.674 | 1.619 | 1.553 | 1.563 | -0.045 |
+| threes | 1197 | 1.55 | 1.017 | 1.018 | 1.132 | 1.041 | 1.013 | 1.017 | -0.041 |
+
+## P1c. MAE, 2025-26 playoffs
+| stat | player_games | mean_actual | product | product_no_matchup_scaling | season_to_date_mean | last_10_mean | tuned_single_setting | minutes_x_rate | product_bias |
+|---|---|---|---|---|---|---|---|---|---|
+| points | 1301 | 12.6 | 5.093 | 5.17 | 5.396 | 4.999 | 5.154 | 5.146 | 0.97 |
+| rebounds | 1301 | 4.75 | 2.05 | 2.051 | 2.128 | 2.034 | 2.052 | 2.055 | 0.285 |
+| assists | 1301 | 2.76 | 1.447 | 1.472 | 1.52 | 1.457 | 1.467 | 1.466 | 0.371 |
+| threes | 1301 | 1.36 | 0.967 | 0.973 | 0.997 | 0.966 | 0.971 | 0.97 | 0.093 |
+
+## P1d. Share of players on whom the product's MAE beats each baseline
+| stat | players | product_beats_season_mean_pct | product_beats_last10_pct |
+|---|---|---|---|
+| points | 246 | 66.3 | 69.1 |
+| rebounds | 246 | 63.4 | 74.4 |
+| assists | 246 | 65.0 | 74.0 |
+| threes | 246 | 59.3 | 68.3 |
+
+## P2. Dispersion fitted on 2024-25 (16074 player-games) by maximum likelihood
+| stat | nb_phi (var = phi * mean) | nb_r (var = mean + mean^2 / r) | normal curve (var = a + b * mean) | same_curve_on_eval_season | skew of the standardised miss | pearson variance / mean | same_fit_on_eval_season_phi | same_fit_on_eval_season_r |
+|---|---|---|---|---|---|---|---|---|
+| points | 3.58 | 4.79 | a 13.63, b 2.24 | a 16.44, b 2.06 | 0.53 (2025-26: 0.56) | 3.48 | 3.56 | 5.03 |
+| rebounds | 1.38 | 13.81 | a -0.08, b 1.43 | a 0.32, b 1.33 | 0.77 (2025-26: 0.81) | 1.43 | 1.38 | 13.81 |
+| assists | 1.26 | 14.49 | a 0.28, b 1.21 | a 0.20, b 1.27 | 0.83 (2025-26: 0.91) | 1.32 | 1.28 | 13.16 |
+| threes | 1.2 | 10.86 | a 0.48, b 0.95 | a 0.37, b 1.01 | 0.93 (2025-26: 0.99) | 1.26 | 1.2 | 9.4 |
+
+## P2b. Spread against the projected mean, points (2025-26)
+| projected_mean | player_games | actual_sd | product_sd | own_sd_no_floor | curve_sd | poisson_sd | nb_phi_sd | nb_r_sd | variance_over_mean |
+|---|---|---|---|---|---|---|---|---|---|
+| 1.7 to 8.6 | 3093 | 5.47 | 6.21 | 4.86 | 5.35 | 2.59 | 4.9 | 4.06 | 4.47 |
+| 8.6 to 11.5 | 3093 | 6.09 | 6.41 | 5.85 | 6.03 | 3.18 | 6.02 | 5.63 | 3.66 |
+| 11.5 to 14.4 | 3093 | 6.48 | 6.61 | 6.3 | 6.52 | 3.59 | 6.79 | 6.9 | 3.26 |
+| 14.4 to 19.1 | 3093 | 7.16 | 7.15 | 7.03 | 7.12 | 4.07 | 7.69 | 8.6 | 3.1 |
+| 19.1 to 35.3 | 3093 | 8.1 | 8.22 | 8.2 | 8.13 | 4.83 | 9.14 | 11.81 | 2.81 |
+
+## P2b. Spread against the projected mean, rebounds (2025-26)
+| projected_mean | player_games | actual_sd | product_sd | own_sd_no_floor | curve_sd | poisson_sd | nb_phi_sd | nb_r_sd | variance_over_mean |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.7 to 3.0 | 3093 | 1.97 | 2.37 | 1.79 | 1.85 | 1.56 | 1.83 | 1.7 | 1.59 |
+| 3.0 to 4.0 | 3093 | 2.2 | 2.42 | 2.14 | 2.22 | 1.87 | 2.2 | 2.1 | 1.38 |
+| 4.0 to 5.0 | 3093 | 2.52 | 2.58 | 2.47 | 2.52 | 2.12 | 2.49 | 2.44 | 1.42 |
+| 5.0 to 6.6 | 3093 | 2.71 | 2.76 | 2.73 | 2.85 | 2.39 | 2.81 | 2.85 | 1.28 |
+| 6.6 to 14.1 | 3093 | 3.51 | 3.5 | 3.5 | 3.52 | 2.95 | 3.46 | 3.79 | 1.41 |
+
+## P2b. Spread against the projected mean, assists (2025-26)
+| projected_mean | player_games | actual_sd | product_sd | own_sd_no_floor | curve_sd | poisson_sd | nb_phi_sd | nb_r_sd | variance_over_mean |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.5 to 1.5 | 3082 | 1.33 | 1.74 | 1.18 | 1.29 | 1.07 | 1.21 | 1.12 | 1.54 |
+| 1.5 to 2.2 | 3081 | 1.55 | 1.76 | 1.46 | 1.58 | 1.35 | 1.52 | 1.44 | 1.32 |
+| 2.2 to 3.2 | 3081 | 1.91 | 1.91 | 1.81 | 1.88 | 1.64 | 1.85 | 1.79 | 1.35 |
+| 3.2 to 4.7 | 3081 | 2.22 | 2.21 | 2.2 | 2.23 | 1.97 | 2.21 | 2.22 | 1.26 |
+| 4.7 to 11.7 | 3082 | 2.87 | 2.79 | 2.79 | 2.78 | 2.49 | 2.8 | 2.99 | 1.33 |
+
+## P2b. Spread against the projected mean, threes (2025-26)
+| projected_mean | player_games | actual_sd | product_sd | own_sd_no_floor | curve_sd | poisson_sd | nb_phi_sd | nb_r_sd | variance_over_mean |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.5 to 1.1 | 2656 | 1.1 | 1.27 | 0.98 | 1.14 | 0.93 | 1.01 | 0.96 | 1.42 |
+| 1.1 to 1.5 | 2656 | 1.31 | 1.34 | 1.24 | 1.32 | 1.15 | 1.26 | 1.22 | 1.31 |
+| 1.5 to 1.9 | 2656 | 1.44 | 1.43 | 1.4 | 1.45 | 1.3 | 1.43 | 1.4 | 1.22 |
+| 1.9 to 2.5 | 2656 | 1.61 | 1.58 | 1.57 | 1.59 | 1.47 | 1.61 | 1.61 | 1.2 |
+| 2.5 to 4.9 | 2656 | 1.83 | 1.82 | 1.82 | 1.82 | 1.72 | 1.88 | 1.94 | 1.13 |
+
+## P3. Mean log score of the actual count (higher is better), 2025-26 regular season, dispersion from 2024-25
+| stat | player_games | normal_product_sd | poisson | nb_var_phi_mean | nb_var_mean_plus_sq | normal_own_sd_no_floor | normal_var_a_plus_b_mean | sd_of_z_product | share_abs_z_over_2_pct | variance_over_mean | skewness_of_residual | zero_pct |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| points | 15461 | -3.3141 | -3.8692 | -3.2841 | -3.3249 | -3.3741 | -3.2699 | 0.977 | 4.2 | 3.51 | 0.45 | 2.8 |
+| rebounds | 15461 | -2.3268 | -2.3213 | -2.2906 | -2.294 | -2.3326 | -2.3692 | 0.958 | 3.8 | 1.43 | 0.57 | 4.1 |
+| assists | 15407 | -2.0123 | -1.9956 | -1.9786 | -1.9816 | -2.1599 | -2.0112 | 0.964 | 3.9 | 1.37 | 0.74 | 12.2 |
+| threes | 13280 | -1.6982 | -1.6733 | -1.6636 | -1.6652 | -1.7714 | -1.6922 | 0.996 | 4.3 | 1.25 | 0.88 | 23.1 |
+
+## P4a. Calibration at the nearest half-point line (the product's own line): points
+| predicted_over | normal (product sd) | poisson | neg. binomial, var = phi * mean | neg. binomial, var = mean + mean^2 / r | normal, own sd without the floor | normal, var = a + b * mean | same with the skew term |
+|---|---|---|---|---|---|---|---|
+| 0 to 10% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 10 to 20% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 20 to 30% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 30 to 40% | n 0 | 43.1% (said 38.8%, n 109) | 49.6% (said 38.5%, n 1027) | 48.1% (said 39.0%, n 347) | n 0 | n 0 | n 0 |
+| 40 to 45% | n 0 | 45.8% (said 43.4%, n 3166) | 48.9% (said 43.0%, n 9261) | 48.0% (said 43.0%, n 10703) | n 37 | n 0 | 46.0% (said 44.2%, n 3858) |
+| 45 to 50% | 47.2% (said 48.5%, n 7755) | 49.2% (said 47.5%, n 7051) | 49.4% (said 46.1%, n 5173) | 51.7% (said 46.1%, n 4394) | 47.2% (said 48.4%, n 7718) | 47.2% (said 48.5%, n 7755) | 50.1% (said 47.3%, n 11486) |
+| 50 to 55% | 51.1% (said 51.5%, n 7706) | 51.0% (said 51.9%, n 5072) | n 0 | n 17 | 51.1% (said 51.7%, n 7672) | 51.1% (said 51.6%, n 7706) | 55.6% (said 50.2%, n 117) |
+| 55 to 60% | n 0 | 61.9% (said 55.7%, n 63) | n 0 | n 0 | n 34 | n 0 | n 0 |
+| 60 to 70% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 70 to 80% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 80 to 90% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 90 to 100% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+
+## P4a. Calibration at the nearest half-point line (the product's own line): points, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 15461 | 0.2496 | 0.6923 | 0.9 | 1.234 | 0 | None | None | 0 | None | None |
+| poisson | 15461 | 0.2499 | 0.6929 | 1.61 | 0.57 | 741 | 58.7 | 52.2 | 3338 | 56.7 | 54.4 |
+| neg. binomial, var = phi * mean | 15461 | 0.253 | 0.6992 | 5.36 | 0.307 | 3988 | 59.0 | 51.9 | 10288 | 57.4 | 51.0 |
+| neg. binomial, var = mean + mean^2 / r | 15461 | 0.2523 | 0.6978 | 5.28 | 1.058 | 3837 | 58.6 | 53.6 | 11050 | 57.1 | 52.0 |
+| normal, own sd without the floor | 15461 | 0.2495 | 0.6922 | 0.9 | 1.103 | 2 | 58.1 | 0.0 | 71 | 55.6 | 54.9 |
+| normal, var = a + b * mean | 15461 | 0.2495 | 0.6922 | 0.9 | 1.212 | 0 | None | None | 0 | None | None |
+| same with the skew term | 15461 | 0.2501 | 0.6934 | 2.59 | 1.206 | 4 | 57.7 | 50.0 | 3858 | 55.8 | 54.0 |
+
+## P4a. Calibration at the nearest half-point line (the product's own line): rebounds
+| predicted_over | normal (product sd) | poisson | neg. binomial, var = phi * mean | neg. binomial, var = mean + mean^2 / r | normal, own sd without the floor | normal, var = a + b * mean | same with the skew term |
+|---|---|---|---|---|---|---|---|
+| 0 to 10% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 10 to 20% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 20 to 30% | n 0 | n 24 | n 32 | n 24 | n 2 | n 0 | n 3 |
+| 30 to 40% | n 2 | 38.0% (said 37.8%, n 1850) | 38.9% (said 37.8%, n 2302) | 38.7% (said 37.9%, n 2154) | 36.0% (said 38.0%, n 267) | 30.5% (said 38.1%, n 105) | 38.6% (said 38.2%, n 2498) |
+| 40 to 45% | 38.2% (said 43.5%, n 2413) | 42.8% (said 42.6%, n 4030) | 44.3% (said 42.6%, n 4887) | 43.9% (said 42.6%, n 4914) | 38.2% (said 43.1%, n 2487) | 39.0% (said 43.2%, n 2413) | 44.3% (said 42.5%, n 5133) |
+| 45 to 50% | 44.4% (said 47.5%, n 5104) | 46.7% (said 47.5%, n 4329) | 47.2% (said 47.5%, n 5013) | 47.7% (said 47.5%, n 5027) | 44.9% (said 47.5%, n 4763) | 44.3% (said 47.5%, n 5001) | 48.2% (said 47.5%, n 5014) |
+| 50 to 55% | 48.3% (said 52.5%, n 5360) | 50.8% (said 52.4%, n 4176) | 52.8% (said 51.7%, n 3218) | 52.1% (said 51.9%, n 3124) | 48.3% (said 52.5%, n 4881) | 48.1% (said 52.5%, n 5136) | 52.7% (said 51.8%, n 2664) |
+| 55 to 60% | 52.9% (said 56.5%, n 2578) | 53.5% (said 56.2%, n 1044) | n 9 | 55.9% (said 56.1%, n 213) | 52.0% (said 56.9%, n 2776) | 52.8% (said 56.7%, n 2674) | 58.0% (said 56.4%, n 138) |
+| 60 to 70% | n 4 | n 8 | n 0 | n 5 | 54.9% (said 61.7%, n 284) | 56.1% (said 61.4%, n 132) | n 11 |
+| 70 to 80% | n 0 | n 0 | n 0 | n 0 | n 1 | n 0 | n 0 |
+| 80 to 90% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 90 to 100% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+
+## P4a. Calibration at the nearest half-point line (the product's own line): rebounds, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 15461 | 0.2479 | 0.6889 | 3.92 | 1.065 | 985 | 58.1 | 60.4 | 4997 | 56.5 | 57.2 |
+| poisson | 15461 | 0.2466 | 0.6863 | 0.93 | 0.816 | 3209 | 59.6 | 59.1 | 6956 | 58.5 | 57.9 |
+| neg. binomial, var = phi * mean | 15461 | 0.2467 | 0.6865 | 1.04 | 0.915 | 3786 | 59.6 | 58.6 | 7230 | 59.0 | 57.4 |
+| neg. binomial, var = mean + mean^2 / r | 15461 | 0.2465 | 0.6861 | 0.63 | 0.926 | 3764 | 59.6 | 59.0 | 7310 | 58.8 | 57.7 |
+| normal, own sd without the floor | 15461 | 0.248 | 0.6891 | 3.98 | 0.902 | 2009 | 59.0 | 57.9 | 5817 | 57.4 | 56.9 |
+| normal, var = a + b * mean | 15461 | 0.2479 | 0.6889 | 3.95 | 0.989 | 1508 | 58.8 | 58.3 | 5324 | 57.0 | 56.9 |
+| same with the skew term | 15461 | 0.2464 | 0.686 | 1.07 | 0.978 | 4449 | 59.8 | 59.5 | 7783 | 58.9 | 57.5 |
+
+## P4a. Calibration at the nearest half-point line (the product's own line): assists
+| predicted_over | normal (product sd) | poisson | neg. binomial, var = phi * mean | neg. binomial, var = mean + mean^2 / r | normal, own sd without the floor | normal, var = a + b * mean | same with the skew term |
+|---|---|---|---|---|---|---|---|
+| 0 to 10% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 10 to 20% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 20 to 30% | n 0 | 35.6% (said 28.3%, n 284) | 36.4% (said 28.3%, n 341) | 35.7% (said 28.3%, n 297) | n 10 | n 0 | n 13 |
+| 30 to 40% | 35.3% (said 38.9%, n 468) | 39.7% (said 36.5%, n 3215) | 40.3% (said 36.5%, n 3752) | 39.8% (said 36.6%, n 3552) | 36.1% (said 37.3%, n 1120) | 36.7% (said 37.9%, n 832) | 39.5% (said 36.9%, n 4116) |
+| 40 to 45% | 39.4% (said 42.8%, n 3141) | 44.4% (said 42.5%, n 3510) | 45.5% (said 42.4%, n 3903) | 45.0% (said 42.5%, n 3929) | 40.4% (said 42.9%, n 2851) | 40.1% (said 42.9%, n 3001) | 45.5% (said 42.5%, n 3883) |
+| 45 to 50% | 45.2% (said 47.5%, n 3982) | 48.7% (said 47.5%, n 3268) | 49.8% (said 47.5%, n 3737) | 50.0% (said 47.5%, n 3687) | 45.5% (said 47.5%, n 3610) | 45.0% (said 47.5%, n 3758) | 50.6% (said 47.5%, n 3646) |
+| 50 to 55% | 50.0% (said 52.5%, n 4028) | 52.2% (said 52.4%, n 3292) | 54.7% (said 52.3%, n 3160) | 53.4% (said 52.2%, n 2963) | 49.7% (said 52.5%, n 3619) | 49.7% (said 52.5%, n 3812) | 53.4% (said 52.2%, n 2796) |
+| 55 to 60% | 54.3% (said 57.2%, n 3268) | 56.8% (said 56.8%, n 1599) | 57.6% (said 56.3%, n 514) | 59.0% (said 56.8%, n 821) | 52.9% (said 57.2%, n 2874) | 53.8% (said 57.2%, n 3051) | 58.8% (said 57.0%, n 780) |
+| 60 to 70% | 59.4% (said 61.1%, n 520) | 59.0% (said 61.6%, n 239) | n 0 | 60.8% (said 60.9%, n 158) | 58.5% (said 63.0%, n 1293) | 59.0% (said 62.4%, n 953) | 59.5% (said 60.8%, n 173) |
+| 70 to 80% | n 0 | n 0 | n 0 | n 0 | n 29 | n 0 | n 0 |
+| 80 to 90% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 90 to 100% | n 0 | n 0 | n 0 | n 0 | n 1 | n 0 | n 0 |
+
+## P4a. Calibration at the nearest half-point line (the product's own line): assists, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 15407 | 0.2464 | 0.6859 | 2.75 | 1.033 | 3521 | 59.2 | 60.2 | 7397 | 57.7 | 58.0 |
+| poisson | 15407 | 0.2461 | 0.6854 | 1.61 | 0.793 | 3879 | 59.7 | 56.8 | 8847 | 60.1 | 57.9 |
+| neg. binomial, var = phi * mean | 15407 | 0.2468 | 0.6869 | 2.96 | 0.854 | 3747 | 59.8 | 56.2 | 8510 | 60.7 | 57.3 |
+| neg. binomial, var = mean + mean^2 / r | 15407 | 0.2464 | 0.686 | 2.5 | 0.851 | 3975 | 59.8 | 56.5 | 8757 | 60.4 | 57.9 |
+| normal, own sd without the floor | 15407 | 0.2466 | 0.687 | 2.85 | 0.8 | 3528 | 59.6 | 58.9 | 8178 | 58.9 | 57.7 |
+| normal, var = a + b * mean | 15407 | 0.2463 | 0.6857 | 2.8 | 0.943 | 3500 | 59.4 | 59.2 | 7837 | 58.3 | 57.8 |
+| same with the skew term | 15407 | 0.2462 | 0.6854 | 2.52 | 0.93 | 4405 | 60.0 | 56.7 | 8965 | 60.1 | 57.7 |
+
+## P4a. Calibration at the nearest half-point line (the product's own line): threes
+| predicted_over | normal (product sd) | poisson | neg. binomial, var = phi * mean | neg. binomial, var = mean + mean^2 / r | normal, own sd without the floor | normal, var = a + b * mean | same with the skew term |
+|---|---|---|---|---|---|---|---|
+| 0 to 10% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 10 to 20% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+| 20 to 30% | n 0 | 29.6% (said 28.2%, n 609) | 29.6% (said 28.2%, n 690) | 30.0% (said 28.2%, n 646) | n 35 | n 0 | 29.4% (said 29.6%, n 187) |
+| 30 to 40% | 33.0% (said 37.6%, n 1795) | 36.0% (said 35.7%, n 3703) | 37.0% (said 35.8%, n 4198) | 36.6% (said 35.7%, n 4039) | 33.0% (said 36.6%, n 1991) | 32.4% (said 37.6%, n 1769) | 35.8% (said 35.5%, n 4417) |
+| 40 to 45% | 36.1% (said 42.5%, n 2314) | 43.9% (said 42.5%, n 2253) | 44.4% (said 42.5%, n 2460) | 43.3% (said 42.5%, n 2493) | 36.7% (said 42.5%, n 2159) | 37.1% (said 42.5%, n 2332) | 43.5% (said 42.6%, n 2258) |
+| 45 to 50% | 44.0% (said 47.5%, n 2153) | 46.7% (said 47.5%, n 2344) | 49.1% (said 47.5%, n 2556) | 48.8% (said 47.5%, n 2582) | 44.1% (said 47.5%, n 2077) | 43.4% (said 47.5%, n 2161) | 47.9% (said 47.5%, n 2657) |
+| 50 to 55% | 45.9% (said 52.5%, n 2709) | 50.3% (said 52.4%, n 2295) | 51.7% (said 52.3%, n 2231) | 52.0% (said 52.3%, n 2208) | 45.6% (said 52.6%, n 2533) | 46.2% (said 52.6%, n 2682) | 51.6% (said 52.4%, n 2279) |
+| 55 to 60% | 50.7% (said 57.4%, n 2627) | 55.5% (said 57.2%, n 1592) | 59.3% (said 56.9%, n 1145) | 57.9% (said 57.1%, n 1049) | 50.1% (said 57.4%, n 2466) | 50.0% (said 57.4%, n 2616) | 57.7% (said 57.1%, n 1184) |
+| 60 to 70% | 58.5% (said 62.4%, n 1680) | 62.2% (said 61.7%, n 484) | n 0 | 62.0% (said 60.8%, n 263) | 57.7% (said 63.7%, n 1961) | 58.7% (said 62.7%, n 1720) | 61.4% (said 60.8%, n 298) |
+| 70 to 80% | n 2 | n 0 | n 0 | n 0 | 57.9% (said 70.8%, n 57) | n 0 | n 0 |
+| 80 to 90% | n 0 | n 0 | n 0 | n 0 | n 1 | n 0 | n 0 |
+| 90 to 100% | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 | n 0 |
+
+## P4a. Calibration at the nearest half-point line (the product's own line): threes, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 13280 | 0.2437 | 0.6805 | 5.47 | 1.005 | 4333 | 59.8 | 59.6 | 8418 | 59.5 | 59.3 |
+| poisson | 13280 | 0.2407 | 0.6744 | 1.11 | 0.899 | 3295 | 59.9 | 59.9 | 8641 | 61.6 | 60.7 |
+| neg. binomial, var = phi * mean | 13280 | 0.2409 | 0.6747 | 1.41 | 0.975 | 2862 | 59.9 | 59.0 | 8493 | 61.9 | 61.0 |
+| neg. binomial, var = mean + mean^2 / r | 13280 | 0.2407 | 0.6742 | 0.91 | 0.963 | 3071 | 59.9 | 59.2 | 8490 | 61.9 | 61.2 |
+| normal, own sd without the floor | 13280 | 0.2438 | 0.6806 | 5.62 | 0.903 | 3931 | 59.8 | 58.6 | 8670 | 60.4 | 59.1 |
+| normal, var = a + b * mean | 13280 | 0.2438 | 0.6806 | 5.54 | 0.997 | 4391 | 59.9 | 59.1 | 8437 | 59.6 | 59.0 |
+| same with the skew term | 13280 | 0.2407 | 0.6743 | 0.52 | 0.984 | 3003 | 60.0 | 59.4 | 8344 | 61.5 | 61.2 |
+
+## P4b. Calibration on a grid of half-point lines around the projection: points
+| predicted_over | normal (product sd) | poisson | neg. binomial, var = phi * mean | neg. binomial, var = mean + mean^2 / r | normal, own sd without the floor | normal, var = a + b * mean | same with the skew term |
+|---|---|---|---|---|---|---|---|
+| 0 to 10% | 10.6% (said 8.7%, n 4835) | 16.1% (said 4.0%, n 32679) | 11.2% (said 7.8%, n 5279) | 12.8% (said 6.4%, n 7949) | 11.0% (said 6.4%, n 9920) | 10.7% (said 7.9%, n 6163) | 10.1% (said 8.5%, n 4157) |
+| 10 to 20% | 14.8% (said 15.0%, n 20704) | 26.6% (said 14.4%, n 13390) | 16.4% (said 15.2%, n 23377) | 17.1% (said 15.3%, n 18743) | 16.8% (said 15.0%, n 18271) | 15.5% (said 14.9%, n 20363) | 15.6% (said 15.0%, n 23667) |
+| 20 to 30% | 24.3% (said 25.4%, n 17532) | 35.3% (said 25.3%, n 10565) | 26.5% (said 24.7%, n 19597) | 25.0% (said 24.9%, n 20420) | 25.0% (said 24.9%, n 15730) | 24.7% (said 25.0%, n 16847) | 25.6% (said 24.6%, n 18271) |
+| 30 to 40% | 34.8% (said 36.2%, n 14982) | 38.6% (said 32.7%, n 5319) | 37.3% (said 34.3%, n 14576) | 35.7% (said 34.1%, n 15068) | 35.1% (said 35.5%, n 14729) | 35.0% (said 36.0%, n 15219) | 36.7% (said 34.9%, n 15742) |
+| 40 to 45% | 39.5% (said 41.2%, n 3790) | 45.8% (said 43.4%, n 3166) | 48.8% (said 43.0%, n 9303) | 48.0% (said 43.0%, n 10714) | 40.2% (said 41.4%, n 3230) | 38.5% (said 41.0%, n 3252) | 46.0% (said 44.2%, n 3865) |
+| 45 to 50% | 47.2% (said 48.5%, n 7756) | 49.2% (said 47.5%, n 7051) | 49.4% (said 46.1%, n 5173) | 52.4% (said 46.6%, n 5238) | 47.2% (said 48.4%, n 7719) | 47.2% (said 48.5%, n 7755) | 50.1% (said 47.3%, n 11486) |
+| 50 to 55% | 51.1% (said 51.5%, n 7708) | 51.0% (said 51.9%, n 5072) | 58.3% (said 53.8%, n 5177) | 59.3% (said 52.7%, n 6206) | 51.1% (said 51.7%, n 7674) | 51.1% (said 51.6%, n 7706) | 57.1% (said 53.8%, n 762) |
+| 55 to 60% | 58.5% (said 58.8%, n 3819) | 59.7% (said 56.4%, n 77) | 63.3% (said 57.0%, n 8642) | 65.4% (said 57.5%, n 7325) | 58.6% (said 58.6%, n 3274) | 57.5% (said 58.9%, n 3227) | 59.7% (said 57.8%, n 9470) |
+| 60 to 70% | 64.9% (said 63.8%, n 15029) | 58.8% (said 66.4%, n 7946) | 70.1% (said 65.5%, n 10869) | 72.0% (said 65.1%, n 12940) | 64.4% (said 64.5%, n 14756) | 64.4% (said 64.0%, n 15227) | 68.3% (said 64.9%, n 11367) |
+| 70 to 80% | 76.3% (said 74.6%, n 17220) | 65.8% (said 74.7%, n 8521) | 78.8% (said 75.0%, n 12983) | 79.4% (said 74.8%, n 11802) | 75.0% (said 75.2%, n 15628) | 75.9% (said 75.0%, n 16762) | 77.5% (said 74.8%, n 14770) |
+| 80 to 90% | 86.6% (said 84.8%, n 18827) | 72.1% (said 85.5%, n 10986) | 85.8% (said 84.7%, n 12666) | 85.4% (said 84.8%, n 10148) | 85.2% (said 85.0%, n 17878) | 86.3% (said 84.9%, n 19560) | 86.2% (said 84.9%, n 17105) |
+| 90 to 100% | 92.9% (said 91.2%, n 3430) | 85.6% (said 96.7%, n 30860) | 92.8% (said 94.1%, n 7990) | 91.9% (said 94.9%, n 9079) | 91.9% (said 92.7%, n 6823) | 94.5% (said 91.1%, n 3551) | 93.5% (said 91.8%, n 4970) |
+
+## P4b. Calibration on a grid of half-point lines around the projection: points, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 135632 | 0.179 | 0.5372 | 1.19 | 1.048 | 18794 | 60.5 | 61.3 | 120168 | 75.4 | 76.5 |
+| poisson | 135632 | 0.19 | 0.6166 | 9.91 | 0.486 | 1370 | 60.0 | 54.7 | 123509 | 86.6 | 75.9 |
+| neg. binomial, var = phi * mean | 135632 | 0.1802 | 0.5401 | 2.91 | 0.996 | 10384 | 59.6 | 60.3 | 125282 | 75.3 | 75.1 |
+| neg. binomial, var = mean + mean^2 / r | 135632 | 0.1817 | 0.5463 | 3.48 | 0.959 | 12127 | 59.7 | 62.2 | 124188 | 75.2 | 75.3 |
+| normal, own sd without the floor | 135632 | 0.179 | 0.5385 | 0.87 | 0.935 | 14550 | 60.4 | 60.9 | 120239 | 77.1 | 76.5 |
+| normal, var = a + b * mean | 135632 | 0.1788 | 0.5367 | 1.02 | 1.017 | 18014 | 60.5 | 60.6 | 120171 | 76.0 | 76.5 |
+| same with the skew term | 135632 | 0.179 | 0.5369 | 1.74 | 1.025 | 11065 | 60.0 | 62.8 | 123384 | 75.5 | 75.9 |
+
+## P4b. Calibration on a grid of half-point lines around the projection: rebounds
+| predicted_over | normal (product sd) | poisson | neg. binomial, var = phi * mean | neg. binomial, var = mean + mean^2 / r | normal, own sd without the floor | normal, var = a + b * mean | same with the skew term |
+|---|---|---|---|---|---|---|---|
+| 0 to 10% | 8.8% (said 8.1%, n 4215) | 10.5% (said 6.6%, n 10810) | 9.2% (said 7.6%, n 5434) | 9.8% (said 7.0%, n 6691) | 9.2% (said 6.0%, n 8545) | 9.7% (said 6.8%, n 6319) | 8.6% (said 7.7%, n 4281) |
+| 10 to 20% | 13.7% (said 14.9%, n 14645) | 17.8% (said 14.7%, n 15877) | 15.2% (said 15.0%, n 17371) | 15.5% (said 15.0%, n 15935) | 15.8% (said 15.0%, n 13243) | 14.6% (said 15.1%, n 14062) | 14.7% (said 15.2%, n 18029) |
+| 20 to 30% | 21.7% (said 24.8%, n 13164) | 26.6% (said 24.8%, n 11773) | 24.9% (said 24.8%, n 14243) | 24.6% (said 24.8%, n 14248) | 23.4% (said 24.8%, n 11944) | 22.4% (said 24.8%, n 12614) | 24.8% (said 24.7%, n 15028) |
+| 30 to 40% | 30.6% (said 35.0%, n 11513) | 35.0% (said 34.8%, n 9545) | 34.5% (said 34.8%, n 11402) | 34.3% (said 34.8%, n 11426) | 31.7% (said 34.8%, n 10607) | 31.1% (said 34.9%, n 10954) | 34.8% (said 34.7%, n 11537) |
+| 40 to 45% | 37.3% (said 42.5%, n 5222) | 42.6% (said 42.5%, n 4282) | 44.1% (said 42.5%, n 5154) | 43.7% (said 42.5%, n 5175) | 37.8% (said 42.5%, n 4761) | 37.9% (said 42.4%, n 4945) | 44.3% (said 42.5%, n 5142) |
+| 45 to 50% | 44.4% (said 47.5%, n 5143) | 46.7% (said 47.5%, n 4329) | 47.2% (said 47.5%, n 5013) | 47.7% (said 47.5%, n 5027) | 44.9% (said 47.5%, n 4802) | 44.3% (said 47.5%, n 5008) | 48.2% (said 47.5%, n 5021) |
+| 50 to 55% | 48.4% (said 52.5%, n 5397) | 50.8% (said 52.5%, n 4305) | 53.2% (said 52.5%, n 4906) | 53.0% (said 52.5%, n 4965) | 48.4% (said 52.5%, n 4918) | 48.1% (said 52.5%, n 5143) | 53.8% (said 52.5%, n 4859) |
+| 55 to 60% | 54.4% (said 57.5%, n 5384) | 54.6% (said 57.5%, n 4129) | 58.1% (said 57.5%, n 4537) | 57.6% (said 57.5%, n 4597) | 53.5% (said 57.5%, n 5039) | 53.8% (said 57.5%, n 5197) | 57.6% (said 57.5%, n 4540) |
+| 60 to 70% | 63.3% (said 65.2%, n 11304) | 62.0% (said 65.1%, n 8348) | 65.7% (said 65.0%, n 9550) | 65.4% (said 65.0%, n 9553) | 61.7% (said 65.1%, n 10308) | 61.9% (said 65.1%, n 10604) | 66.2% (said 65.1%, n 9658) |
+| 70 to 80% | 75.5% (said 75.1%, n 12864) | 71.0% (said 75.2%, n 9561) | 74.8% (said 75.1%, n 10397) | 75.1% (said 74.9%, n 10216) | 73.3% (said 75.2%, n 12086) | 73.8% (said 75.1%, n 12850) | 75.5% (said 75.0%, n 10681) |
+| 80 to 90% | 86.5% (said 84.8%, n 13070) | 80.3% (said 85.1%, n 11213) | 85.2% (said 85.1%, n 10621) | 84.8% (said 85.0%, n 10018) | 84.3% (said 84.9%, n 12945) | 86.7% (said 85.0%, n 13949) | 86.7% (said 85.0%, n 11449) |
+| 90 to 100% | 93.4% (said 91.7%, n 2714) | 91.6% (said 94.1%, n 10463) | 94.1% (said 93.3%, n 6007) | 93.7% (said 93.6%, n 6784) | 92.9% (said 92.7%, n 5437) | 95.1% (said 91.4%, n 2990) | 94.6% (said 92.4%, n 4410) |
+
+## P4b. Calibration on a grid of half-point lines around the projection: rebounds, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 104635 | 0.178 | 0.5342 | 2.34 | 1.068 | 10618 | 60.0 | 60.7 | 94095 | 74.9 | 76.2 |
+| poisson | 104635 | 0.1776 | 0.5342 | 2.7 | 0.839 | 8371 | 60.0 | 58.2 | 96001 | 78.7 | 75.9 |
+| neg. binomial, var = phi * mean | 104635 | 0.1768 | 0.5305 | 0.45 | 0.996 | 9762 | 60.0 | 59.9 | 94716 | 76.2 | 76.1 |
+| neg. binomial, var = mean + mean^2 / r | 104635 | 0.1767 | 0.5307 | 0.51 | 0.976 | 9879 | 60.0 | 60.1 | 94643 | 76.4 | 76.2 |
+| normal, own sd without the floor | 104635 | 0.1776 | 0.5339 | 2.2 | 0.947 | 9668 | 60.0 | 59.6 | 94915 | 76.5 | 76.0 |
+| normal, var = a + b * mean | 104635 | 0.1774 | 0.5327 | 2.51 | 1.022 | 10241 | 60.0 | 60.2 | 94484 | 75.6 | 76.1 |
+| same with the skew term | 104635 | 0.1767 | 0.5305 | 0.76 | 1.035 | 9771 | 60.0 | 60.4 | 94755 | 75.7 | 76.1 |
+
+## P4b. Calibration on a grid of half-point lines around the projection: assists
+| predicted_over | normal (product sd) | poisson | neg. binomial, var = phi * mean | neg. binomial, var = mean + mean^2 / r | normal, own sd without the floor | normal, var = a + b * mean | same with the skew term |
+|---|---|---|---|---|---|---|---|
+| 0 to 10% | 6.6% (said 5.7%, n 13853) | 7.9% (said 5.0%, n 19274) | 6.8% (said 5.8%, n 15474) | 7.1% (said 5.2%, n 16162) | 7.5% (said 4.2%, n 17916) | 6.9% (said 4.9%, n 15929) | 6.2% (said 6.0%, n 12916) |
+| 10 to 20% | 14.1% (said 14.7%, n 13297) | 18.2% (said 14.6%, n 13690) | 16.1% (said 14.7%, n 15513) | 16.3% (said 14.8%, n 14729) | 16.4% (said 14.8%, n 11772) | 15.5% (said 14.7%, n 12574) | 14.9% (said 14.7%, n 17257) |
+| 20 to 30% | 23.2% (said 24.9%, n 10040) | 27.9% (said 24.8%, n 9236) | 26.9% (said 24.7%, n 10758) | 26.7% (said 24.7%, n 10674) | 24.8% (said 24.8%, n 9236) | 24.0% (said 24.8%, n 9632) | 26.4% (said 24.7%, n 11550) |
+| 30 to 40% | 31.6% (said 34.9%, n 8657) | 37.2% (said 34.8%, n 7492) | 37.2% (said 34.8%, n 8538) | 36.8% (said 34.8%, n 8479) | 33.3% (said 34.9%, n 7621) | 32.5% (said 34.9%, n 8149) | 37.2% (said 34.8%, n 8627) |
+| 40 to 45% | 39.2% (said 42.5%, n 3983) | 44.5% (said 42.4%, n 3538) | 45.6% (said 42.4%, n 3934) | 45.1% (said 42.4%, n 3955) | 40.1% (said 42.6%, n 3657) | 40.2% (said 42.6%, n 3770) | 45.5% (said 42.5%, n 3883) |
+| 45 to 50% | 45.2% (said 47.5%, n 3982) | 48.7% (said 47.5%, n 3268) | 49.8% (said 47.5%, n 3737) | 50.0% (said 47.5%, n 3687) | 45.5% (said 47.5%, n 3610) | 45.0% (said 47.5%, n 3758) | 50.6% (said 47.5%, n 3646) |
+| 50 to 55% | 50.0% (said 52.5%, n 4031) | 52.4% (said 52.5%, n 3321) | 54.5% (said 52.5%, n 3568) | 53.7% (said 52.5%, n 3642) | 49.8% (said 52.5%, n 3622) | 49.7% (said 52.5%, n 3812) | 54.1% (said 52.5%, n 3648) |
+| 55 to 60% | 54.8% (said 57.5%, n 4156) | 56.5% (said 57.5%, n 3270) | 58.4% (said 57.5%, n 3440) | 58.6% (said 57.5%, n 3479) | 53.7% (said 57.5%, n 3722) | 54.3% (said 57.5%, n 3905) | 58.6% (said 57.5%, n 3474) |
+| 60 to 70% | 64.2% (said 65.1%, n 8412) | 63.7% (said 65.1%, n 6188) | 67.5% (said 65.1%, n 6797) | 67.0% (said 65.1%, n 6740) | 62.1% (said 65.0%, n 7607) | 62.5% (said 65.1%, n 7839) | 67.5% (said 65.2%, n 7013) |
+| 70 to 80% | 75.5% (said 75.0%, n 9432) | 72.7% (said 75.2%, n 7732) | 75.7% (said 74.9%, n 7928) | 75.5% (said 74.9%, n 8009) | 74.0% (said 75.2%, n 9421) | 74.6% (said 75.1%, n 10099) | 76.4% (said 74.9%, n 8362) |
+| 80 to 90% | 86.4% (said 85.0%, n 9430) | 83.0% (said 85.2%, n 8423) | 85.6% (said 85.1%, n 8115) | 85.7% (said 84.9%, n 8195) | 85.1% (said 84.9%, n 10436) | 86.9% (said 85.0%, n 10487) | 86.9% (said 85.1%, n 8395) |
+| 90 to 100% | 93.3% (said 92.7%, n 3639) | 92.2% (said 94.1%, n 7480) | 94.0% (said 93.5%, n 5110) | 94.0% (said 93.6%, n 5161) | 92.7% (said 92.8%, n 4292) | 94.9% (said 91.9%, n 2958) | 94.1% (said 92.9%, n 4141) |
+
+## P4b. Calibration on a grid of half-point lines around the projection: assists, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 92912 | 0.1623 | 0.4945 | 1.49 | 1.014 | 8072 | 60.0 | 60.4 | 84899 | 78.0 | 78.6 |
+| poisson | 92912 | 0.162 | 0.4951 | 2.44 | 0.855 | 6793 | 60.0 | 57.3 | 86323 | 80.9 | 78.3 |
+| neg. binomial, var = phi * mean | 92912 | 0.1617 | 0.4924 | 1.53 | 0.975 | 7358 | 60.0 | 58.8 | 85607 | 79.2 | 78.4 |
+| neg. binomial, var = mean + mean^2 / r | 92912 | 0.1617 | 0.4931 | 1.55 | 0.953 | 7355 | 60.0 | 58.7 | 85583 | 79.3 | 78.5 |
+| normal, own sd without the floor | 92912 | 0.1622 | 0.4977 | 1.79 | 0.887 | 7317 | 60.0 | 59.2 | 85680 | 79.6 | 78.4 |
+| normal, var = a + b * mean | 92912 | 0.1617 | 0.4935 | 1.76 | 0.969 | 7632 | 60.0 | 59.7 | 85342 | 78.7 | 78.5 |
+| same with the skew term | 92912 | 0.1616 | 0.492 | 1.38 | 1.023 | 7364 | 60.0 | 58.6 | 85618 | 78.5 | 78.5 |
+
+## P4b. Calibration on a grid of half-point lines around the projection: threes
+| predicted_over | normal (product sd) | poisson | neg. binomial, var = phi * mean | neg. binomial, var = mean + mean^2 / r | normal, own sd without the floor | normal, var = a + b * mean | same with the skew term |
+|---|---|---|---|---|---|---|---|
+| 0 to 10% | 7.8% (said 6.1%, n 8051) | 8.5% (said 6.1%, n 9995) | 7.4% (said 6.7%, n 7743) | 7.9% (said 6.4%, n 8211) | 8.5% (said 5.1%, n 9673) | 7.8% (said 6.1%, n 8204) | 6.4% (said 7.4%, n 5712) |
+| 10 to 20% | 13.8% (said 14.6%, n 8517) | 16.2% (said 14.4%, n 9459) | 15.1% (said 14.5%, n 10962) | 15.1% (said 14.6%, n 10493) | 15.1% (said 14.6%, n 7915) | 13.8% (said 14.7%, n 8738) | 13.7% (said 14.6%, n 12346) |
+| 20 to 30% | 22.4% (said 25.0%, n 6275) | 26.9% (said 24.9%, n 6501) | 26.1% (said 24.8%, n 7197) | 26.0% (said 24.8%, n 7137) | 23.6% (said 25.0%, n 5935) | 23.3% (said 25.0%, n 5966) | 26.0% (said 24.8%, n 7663) |
+| 30 to 40% | 30.5% (said 34.9%, n 5486) | 34.4% (said 34.8%, n 4917) | 35.1% (said 34.8%, n 5546) | 34.8% (said 34.8%, n 5404) | 30.4% (said 34.8%, n 5037) | 30.0% (said 34.8%, n 5418) | 34.6% (said 34.7%, n 5443) |
+| 40 to 45% | 36.1% (said 42.5%, n 2340) | 43.9% (said 42.5%, n 2253) | 44.4% (said 42.5%, n 2460) | 43.3% (said 42.5%, n 2493) | 36.7% (said 42.5%, n 2185) | 37.2% (said 42.5%, n 2335) | 43.5% (said 42.6%, n 2258) |
+| 45 to 50% | 44.0% (said 47.5%, n 2153) | 46.7% (said 47.5%, n 2344) | 49.1% (said 47.5%, n 2556) | 48.8% (said 47.5%, n 2582) | 44.1% (said 47.5%, n 2077) | 43.4% (said 47.5%, n 2161) | 47.9% (said 47.5%, n 2657) |
+| 50 to 55% | 45.9% (said 52.5%, n 2709) | 50.3% (said 52.4%, n 2295) | 51.7% (said 52.3%, n 2231) | 52.2% (said 52.3%, n 2219) | 45.6% (said 52.6%, n 2533) | 46.2% (said 52.6%, n 2682) | 51.7% (said 52.4%, n 2284) |
+| 55 to 60% | 50.6% (said 57.4%, n 2647) | 55.2% (said 57.5%, n 1911) | 58.2% (said 57.5%, n 2211) | 57.5% (said 57.6%, n 2130) | 50.1% (said 57.4%, n 2486) | 50.0% (said 57.4%, n 2619) | 57.1% (said 57.6%, n 2147) |
+| 60 to 70% | 61.4% (said 65.2%, n 5298) | 63.2% (said 65.0%, n 4361) | 65.8% (said 65.0%, n 4491) | 65.2% (said 64.9%, n 4516) | 60.3% (said 65.3%, n 4960) | 60.8% (said 65.3%, n 5286) | 65.3% (said 65.0%, n 4739) |
+| 70 to 80% | 71.5% (said 75.0%, n 5926) | 71.4% (said 75.1%, n 4634) | 74.1% (said 75.1%, n 4770) | 74.1% (said 75.1%, n 4898) | 70.6% (said 75.1%, n 6271) | 72.0% (said 75.2%, n 6250) | 74.2% (said 75.1%, n 5056) |
+| 80 to 90% | 84.3% (said 84.8%, n 5581) | 82.1% (said 84.9%, n 5004) | 84.9% (said 84.8%, n 4373) | 84.7% (said 84.8%, n 4586) | 84.0% (said 84.8%, n 5837) | 84.9% (said 84.7%, n 5693) | 85.1% (said 84.8%, n 4362) |
+| 90 to 100% | 88.7% (said 91.6%, n 995) | 89.8% (said 92.6%, n 2304) | 90.3% (said 91.7%, n 1438) | 90.5% (said 91.4%, n 1309) | 88.2% (said 91.7%, n 1069) | 90.9% (said 90.7%, n 626) | 90.5% (said 91.7%, n 1311) |
+
+## P4b. Calibration on a grid of half-point lines around the projection: threes, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 55978 | 0.1713 | 0.5175 | 2.95 | 0.949 | 4888 | 60.0 | 60.2 | 51116 | 77.3 | 77.0 |
+| poisson | 55978 | 0.1703 | 0.5155 | 2.07 | 0.877 | 4324 | 60.0 | 59.2 | 51339 | 79.2 | 77.2 |
+| neg. binomial, var = phi * mean | 55978 | 0.1699 | 0.5137 | 0.81 | 0.97 | 4776 | 60.0 | 59.7 | 51191 | 77.8 | 77.3 |
+| neg. binomial, var = mean + mean^2 / r | 55978 | 0.1699 | 0.5139 | 0.72 | 0.958 | 4733 | 60.0 | 59.6 | 51177 | 78.0 | 77.3 |
+| normal, own sd without the floor | 55978 | 0.1716 | 0.5202 | 3.29 | 0.876 | 4477 | 60.0 | 59.4 | 51368 | 78.3 | 76.9 |
+| normal, var = a + b * mean | 55978 | 0.1709 | 0.516 | 2.88 | 0.956 | 4744 | 60.0 | 59.5 | 51135 | 77.4 | 77.0 |
+| same with the skew term | 55978 | 0.1698 | 0.5133 | 0.73 | 1.011 | 4665 | 60.1 | 59.5 | 51037 | 77.3 | 77.3 |
+
+## P4c. Level of the projection: total actual over total projected
+| stat | actual / projected, 2024-25 | actual / projected, 2025-26 |
+|---|---|---|
+| points | 1.0193 | 1.0231 |
+| rebounds | 1.0153 | 1.0001 |
+| assists | 1.0194 | 1.0325 |
+| threes | 1.0294 | 1.0151 |
+
+## P4d. Nearest half-point line after the level correction from 2024-25: points, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 15461 | 0.2494 | 0.6919 | 2.57 | 1.552 | 0 | None | None | 0 | None | None |
+| poisson | 15461 | 0.2489 | 0.6909 | 1.48 | 0.729 | 716 | 58.7 | 55.3 | 3182 | 56.7 | 54.9 |
+| neg. binomial, var = phi * mean | 15461 | 0.2508 | 0.6947 | 3.62 | 0.39 | 3820 | 59.0 | 53.9 | 10131 | 57.4 | 53.3 |
+| neg. binomial, var = mean + mean^2 / r | 15461 | 0.25 | 0.6931 | 3.61 | 1.401 | 3730 | 58.6 | 55.1 | 11143 | 57.0 | 54.0 |
+| normal, own sd without the floor | 15461 | 0.2493 | 0.6917 | 2.65 | 1.416 | 2 | 58.1 | 100.0 | 75 | 55.6 | 56.0 |
+| normal, var = a + b * mean | 15461 | 0.2494 | 0.6919 | 2.57 | 1.525 | 0 | None | None | 0 | None | None |
+| same with the skew term | 15461 | 0.2488 | 0.6907 | 0.92 | 1.519 | 6 | 57.7 | 33.3 | 3787 | 55.8 | 55.4 |
+
+## P4d. Nearest half-point line after the level correction from 2024-25: rebounds, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 15461 | 0.2479 | 0.6889 | 5.21 | 1.078 | 1000 | 58.2 | 59.2 | 5077 | 56.5 | 56.9 |
+| poisson | 15461 | 0.2458 | 0.6846 | 2.1 | 0.828 | 3183 | 59.6 | 60.8 | 6958 | 58.5 | 59.0 |
+| neg. binomial, var = phi * mean | 15461 | 0.2455 | 0.684 | 0.48 | 0.924 | 3745 | 59.7 | 60.2 | 7221 | 59.0 | 59.3 |
+| neg. binomial, var = mean + mean^2 / r | 15461 | 0.2453 | 0.6837 | 0.7 | 0.946 | 3716 | 59.6 | 60.3 | 7250 | 58.8 | 59.4 |
+| normal, own sd without the floor | 15461 | 0.2479 | 0.689 | 5.26 | 0.913 | 2078 | 59.1 | 57.7 | 5903 | 57.4 | 56.5 |
+| normal, var = a + b * mean | 15461 | 0.2478 | 0.6888 | 5.23 | 1.012 | 1464 | 58.8 | 59.1 | 5436 | 56.9 | 56.9 |
+| same with the skew term | 15461 | 0.2451 | 0.6833 | 0.83 | 1.0 | 4457 | 59.8 | 60.4 | 7757 | 58.9 | 58.7 |
+
+## P4d. Nearest half-point line after the level correction from 2024-25: assists, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 15414 | 0.2467 | 0.6866 | 3.83 | 0.989 | 3554 | 59.2 | 59.8 | 7346 | 57.8 | 57.3 |
+| poisson | 15414 | 0.2455 | 0.6842 | 1.49 | 0.774 | 3757 | 59.7 | 58.5 | 8829 | 60.1 | 58.1 |
+| neg. binomial, var = phi * mean | 15414 | 0.2459 | 0.685 | 1.84 | 0.829 | 3659 | 59.8 | 56.6 | 8460 | 60.6 | 58.2 |
+| neg. binomial, var = mean + mean^2 / r | 15414 | 0.2455 | 0.6842 | 1.44 | 0.836 | 3882 | 59.8 | 57.5 | 8726 | 60.3 | 58.3 |
+| normal, own sd without the floor | 15414 | 0.2469 | 0.6868 | 3.93 | 0.815 | 3573 | 59.6 | 58.3 | 8102 | 59.0 | 57.1 |
+| normal, var = a + b * mean | 15414 | 0.2465 | 0.6862 | 3.87 | 0.928 | 3529 | 59.4 | 59.2 | 7720 | 58.3 | 57.5 |
+| same with the skew term | 15414 | 0.2453 | 0.6836 | 1.49 | 0.915 | 4331 | 59.9 | 57.8 | 8907 | 60.1 | 58.4 |
+
+## P4d. Nearest half-point line after the level correction from 2024-25: threes, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 13343 | 0.2438 | 0.6806 | 6.85 | 1.008 | 4548 | 59.8 | 58.8 | 8486 | 59.5 | 59.2 |
+| poisson | 13343 | 0.2395 | 0.6718 | 1.89 | 0.904 | 3292 | 59.9 | 61.0 | 8677 | 61.5 | 61.7 |
+| neg. binomial, var = phi * mean | 13343 | 0.2393 | 0.6713 | 0.97 | 0.977 | 2907 | 59.9 | 60.6 | 8388 | 61.9 | 62.3 |
+| neg. binomial, var = mean + mean^2 / r | 13343 | 0.2391 | 0.6711 | 0.9 | 0.97 | 3073 | 60.0 | 60.9 | 8388 | 61.9 | 62.3 |
+| normal, own sd without the floor | 13343 | 0.2439 | 0.6808 | 6.96 | 0.904 | 4177 | 59.8 | 57.7 | 8768 | 60.3 | 58.9 |
+| normal, var = a + b * mean | 13343 | 0.2439 | 0.6808 | 6.9 | 1.009 | 4556 | 59.8 | 59.2 | 8488 | 59.5 | 59.2 |
+| same with the skew term | 13343 | 0.2392 | 0.6712 | 1.33 | 0.995 | 2982 | 60.0 | 61.0 | 8287 | 61.5 | 62.0 |
+
+## P4e. Grid of half-point lines after the level correction from 2024-25: points, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 135855 | 0.1792 | 0.5375 | 1.5 | 1.044 | 18714 | 60.4 | 61.1 | 120391 | 75.4 | 76.4 |
+| poisson | 135855 | 0.1899 | 0.6153 | 9.84 | 0.488 | 1353 | 60.1 | 56.2 | 123576 | 86.5 | 75.9 |
+| neg. binomial, var = phi * mean | 135855 | 0.1796 | 0.5387 | 1.73 | 0.999 | 10215 | 59.7 | 61.0 | 125205 | 75.2 | 75.4 |
+| neg. binomial, var = mean + mean^2 / r | 135855 | 0.181 | 0.5444 | 2.78 | 0.969 | 12314 | 59.7 | 62.4 | 124186 | 75.0 | 75.6 |
+| normal, own sd without the floor | 135855 | 0.1792 | 0.5388 | 1.72 | 0.931 | 14621 | 60.4 | 60.7 | 120466 | 77.1 | 76.4 |
+| normal, var = a + b * mean | 135855 | 0.1789 | 0.5369 | 1.46 | 1.02 | 18187 | 60.5 | 60.6 | 120394 | 75.9 | 76.4 |
+| same with the skew term | 135855 | 0.1787 | 0.5361 | 0.7 | 1.026 | 11080 | 60.0 | 61.1 | 123523 | 75.4 | 75.9 |
+
+## P4e. Grid of half-point lines after the level correction from 2024-25: rebounds, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 104819 | 0.1782 | 0.5346 | 2.92 | 1.065 | 10808 | 60.0 | 60.5 | 94376 | 74.9 | 76.1 |
+| poisson | 104819 | 0.1776 | 0.5342 | 3.01 | 0.841 | 8461 | 60.0 | 59.0 | 96192 | 78.6 | 75.9 |
+| neg. binomial, var = phi * mean | 104819 | 0.1766 | 0.5301 | 0.74 | 0.998 | 9810 | 60.0 | 60.2 | 94821 | 76.1 | 76.2 |
+| neg. binomial, var = mean + mean^2 / r | 104819 | 0.1766 | 0.5303 | 0.89 | 0.98 | 9930 | 60.0 | 60.4 | 94740 | 76.3 | 76.3 |
+| normal, own sd without the floor | 104819 | 0.1779 | 0.5344 | 2.83 | 0.944 | 9871 | 60.0 | 59.4 | 95202 | 76.5 | 75.9 |
+| normal, var = a + b * mean | 104819 | 0.1777 | 0.5331 | 3.1 | 1.028 | 10400 | 60.0 | 60.2 | 94780 | 75.5 | 76.0 |
+| same with the skew term | 104819 | 0.1765 | 0.53 | 0.8 | 1.038 | 9830 | 60.0 | 60.0 | 94893 | 75.6 | 76.2 |
+
+## P4e. Grid of half-point lines after the level correction from 2024-25: assists, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 93313 | 0.1622 | 0.4942 | 1.91 | 1.009 | 8133 | 60.0 | 60.7 | 85243 | 78.0 | 78.6 |
+| poisson | 93313 | 0.1617 | 0.4939 | 2.31 | 0.856 | 6756 | 60.0 | 58.1 | 86715 | 80.8 | 78.3 |
+| neg. binomial, var = phi * mean | 93313 | 0.1612 | 0.4911 | 0.69 | 0.975 | 7387 | 60.0 | 58.7 | 85947 | 79.1 | 78.5 |
+| neg. binomial, var = mean + mean^2 / r | 93313 | 0.1612 | 0.4917 | 0.75 | 0.956 | 7377 | 60.0 | 58.8 | 85913 | 79.2 | 78.6 |
+| normal, own sd without the floor | 93313 | 0.1622 | 0.4973 | 2.31 | 0.883 | 7377 | 60.0 | 59.4 | 85999 | 79.7 | 78.4 |
+| normal, var = a + b * mean | 93313 | 0.1616 | 0.493 | 2.18 | 0.974 | 7887 | 60.0 | 59.9 | 85619 | 78.6 | 78.5 |
+| same with the skew term | 93313 | 0.1611 | 0.4907 | 0.75 | 1.023 | 7419 | 60.0 | 59.0 | 85934 | 78.4 | 78.6 |
+
+## P4e. Grid of half-point lines after the level correction from 2024-25: threes, summary (calibration error = mean absolute gap in percentage points; slope 1 = honest, below 1 = overconfident)
+| distribution | calls | brier | log_loss | calibration_error | slope | calls_of_57.5_to_62.5 | said | right | calls_55_plus | said_55 | right_55 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal (product sd) | 56668 | 0.1709 | 0.5162 | 3.87 | 0.945 | 5125 | 60.0 | 59.6 | 51811 | 77.4 | 77.0 |
+| poisson | 56668 | 0.1693 | 0.5128 | 2.18 | 0.881 | 4395 | 60.1 | 59.3 | 52002 | 79.1 | 77.4 |
+| neg. binomial, var = phi * mean | 56668 | 0.1688 | 0.5108 | 0.75 | 0.973 | 4887 | 60.1 | 60.2 | 51711 | 77.8 | 77.6 |
+| neg. binomial, var = mean + mean^2 / r | 56668 | 0.1688 | 0.5109 | 0.84 | 0.964 | 4818 | 60.1 | 60.2 | 51694 | 77.9 | 77.6 |
+| normal, own sd without the floor | 56668 | 0.1712 | 0.5187 | 4.06 | 0.873 | 4747 | 60.0 | 58.5 | 52093 | 78.4 | 76.9 |
+| normal, var = a + b * mean | 56668 | 0.1705 | 0.5146 | 3.65 | 0.964 | 5010 | 59.9 | 59.6 | 51813 | 77.3 | 77.0 |
+| same with the skew term | 56668 | 0.1687 | 0.5107 | 1.28 | 1.012 | 4679 | 60.1 | 60.0 | 51599 | 77.3 | 77.5 |
+
+## P5. Is the matchup scaling earned? Coefficient 1 = the factor is right, 0 = it adds nothing (product factor: model team points / team scoring rate; market factor: closing implied team points / team scoring rate)
+| stat | player_games | product_factor_coef | mean_abs_factor_move_pct | market_team_total_factor_coef | games_with_line | mae_no_factor | mae_product_factor | mae_market_factor | mae_market_factor_at_fitted_coef |
+|---|---|---|---|---|---|---|---|---|---|
+| points | 15461 | 0.98 (se 0.12) | 2.48 | 0.30 (se 0.08) | 15461 | 5.221 | 5.204 | 5.225 | 5.217 |
+| rebounds | 15461 | 1.12 (se 0.21) | 1.46 | 0.54 (se 0.09) | 15461 | 2.023 | 2.022 | 2.022 | 2.02 |
+| assists | 15461 | 1.33 (se 0.15) | 2.48 | 0.80 (se 0.10) | 15461 | 1.547 | 1.544 | 1.546 | 1.546 |
+| threes | 15461 | 1.01 (se 0.20) | 2.48 | 0.53 (se 0.14) | 15461 | 1.028 | 1.027 | 1.028 | 1.027 |
+
+minutes: projected (product blend) vs actual on 15461 player-games: MAE 4.76, sd 6.23, bias +0.27; within 3 minutes 41%, off by 8+ 17%
+
+## M1. How much of the projection error is minutes (hindsight: actual minutes are not known before tip-off)
+| stat | mae_product | mae_if_minutes_were_known | share_of_error_variance_from_minutes_pct | corr_residual_with_minutes_miss | stat_change_per_extra_minute_vs_own_rate |
+|---|---|---|---|---|---|
+| points | 5.204 | 4.408 | 27.8 | 0.519 | 1.16 |
+| rebounds | 2.022 | 1.811 | 21.2 | 0.427 | 0.99 |
+| assists | 1.544 | 1.431 | 13.9 | 0.341 | 1.03 |
+| threes | 1.027 | 0.97 | 10.5 | 0.289 | 1.16 |
+
+## M2. Role changes: last three games' minutes against the product's projected minutes (slope of the minutes miss on the gap: 0.47)
+| last3_minutes_minus_projection | player_games | mean_minutes_miss | points_miss | rebounds_miss | assists_miss | threes_miss |
+|---|---|---|---|---|---|---|
+| below to -6 | 777 | -3.46 | -1.46 | -0.46 | -0.29 | -0.16 |
+| -6 to -3 | 1734 | -1.45 | -0.39 | -0.15 | -0.08 | -0.03 |
+| -3 to -1 | 2457 | -0.68 | 0.1 | -0.15 | -0.07 | 0.01 |
+| -1 to 1 | 3298 | -0.14 | 0.01 | -0.06 | 0.04 | -0.02 |
+| 1 to 3 | 2875 | 0.69 | 0.56 | 0.01 | 0.2 | 0.04 |
+| 3 to 6 | 2112 | 1.7 | 0.7 | 0.13 | 0.3 | 0.05 |
+| 6 to above | 1011 | 5.77 | 2.82 | 0.97 | 0.75 | 0.29 |
+
+## M3. Blowout risk: players projected for 30+ minutes, by the closing spread of their game
+| closing_spread | side | player_games | minutes_miss | points_miss | se_points | rebounds_miss | assists_miss |
+|---|---|---|---|---|---|---|---|
+| 0 to 4 | favourite | 920 | -0.26 | -0.01 | 0.24 | -0.17 | 0.07 |
+| 0 to 4 | underdog | 903 | 0.2 | 0.33 | 0.26 | -0.24 | 0.11 |
+| 4 to 8 | favourite | 960 | -0.51 | 0.04 | 0.24 | -0.09 | 0.0 |
+| 4 to 8 | underdog | 776 | -0.2 | 0.23 | 0.28 | -0.37 | -0.05 |
+| 8 to 12 | favourite | 714 | -0.95 | -0.48 | 0.27 | -0.23 | 0.15 |
+| 8 to 12 | underdog | 462 | -0.5 | 0.35 | 0.37 | -0.16 | -0.01 |
+| 12 to 40 | favourite | 520 | -2.55 | -0.86 | 0.33 | -0.24 | 0.03 |
+| 12 to 40 | underdog | 224 | -2.08 | -0.8 | 0.5 | -0.43 | -0.05 |
+
+## M4. When a team's three leading-minutes players (other than the player) sit out: actual minus projected (2025-26)
+| leading_teammates_missing | player_games | minutes_miss | points_miss | points_miss_pct_of_mean | rebounds_miss | rebounds_miss_pct_of_mean | assists_miss | assists_miss_pct_of_mean | threes_miss | threes_miss_pct_of_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 7968 | -0.59 | -0.51 (se 0.07) | -3.6 | -0.15 (se 0.03) | -2.9 | -0.06 (se 0.02) | -2.0 | -0.03 (se 0.02) | -2.0 |
+| 1 | 5291 | 0.96 | +0.89 (se 0.09) | 6.4 | +0.12 (se 0.04) | 2.4 | +0.24 (se 0.03) | 7.8 | +0.07 (se 0.02) | 4.8 |
+| 2+ | 1981 | 1.9 | +2.16 (se 0.16) | 16.5 | +0.29 (se 0.06) | 6.3 | +0.42 (se 0.05) | 14.2 | +0.13 (se 0.03) | 8.5 |
+
+## M5. Back-to-backs and venue: actual minus projected
+| spot | player_games | minutes_miss | points_miss | rebounds_miss | assists_miss | threes_miss |
+|---|---|---|---|---|---|---|
+| second night of a back-to-back | 2590 | 0.45 | +0.61 (se 0.13) | +0.00 (se 0.05) | +0.10 (se 0.04) | +0.06 (se 0.03) |
+| rested | 12871 | 0.24 | +0.26 (se 0.06) | -0.00 (se 0.02) | +0.10 (se 0.02) | +0.02 (se 0.01) |
+| home | 7766 | 0.22 | +0.27 (se 0.08) | -0.02 (se 0.03) | +0.10 (se 0.02) | +0.03 (se 0.02) |
+| away | 7695 | 0.32 | +0.38 (se 0.08) | +0.02 (se 0.03) | +0.11 (se 0.02) | +0.02 (se 0.02) |
+
+## M2b. Role-change correction: minutes = projection + 0.49 * (last three games minus projection); slope fitted on the tuning season (14879 player-games; the evaluation season's own slope is 0.47), applied to the evaluation season
+| player_games | n | share_pct | minutes_mae_product | minutes_mae_corrected | points_mae_product | points_mae_corrected | rebounds_mae_product | rebounds_mae_corrected | assists_mae_product | assists_mae_corrected | threes_mae_product | threes_mae_corrected |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 14264 | 100.0 | 4.721 | 4.48 | 5.192 | 5.159 | 2.014 | 2.007 | 1.541 | 1.531 | 1.028 | 1.026 |
+| last three within 3 minutes of the projection | 8630 | 60.5 | 4.269 | 4.241 | 5.205 | 5.202 | 1.994 | 1.996 | 1.561 | 1.558 | 1.037 | 1.036 |
+| 3 to 6 minutes apart | 3846 | 27.0 | 4.847 | 4.618 | 5.101 | 5.079 | 2.013 | 2.019 | 1.509 | 1.501 | 1.014 | 1.014 |
+| 6 or more minutes apart | 1788 | 12.5 | 6.632 | 5.335 | 5.322 | 5.12 | 2.113 | 2.036 | 1.514 | 1.46 | 1.015 | 1.003 |
+
+## M4. When a team's three leading-minutes players (other than the player) sit out: actual minus projected (2024-25)
+| leading_teammates_missing | player_games | minutes_miss | points_miss | points_miss_pct_of_mean | rebounds_miss | rebounds_miss_pct_of_mean | assists_miss | assists_miss_pct_of_mean | threes_miss | threes_miss_pct_of_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 8719 | -0.69 | -0.46 (se 0.07) | -3.3 | -0.06 (se 0.03) | -1.2 | -0.10 (se 0.02) | -3.1 | -0.01 (se 0.01) | -0.9 |
+| 1 | 5158 | 1.0 | +0.84 (se 0.09) | 6.2 | +0.14 (se 0.04) | 2.9 | +0.21 (se 0.03) | 6.4 | +0.10 (se 0.02) | 6.2 |
+| 2+ | 1972 | 2.39 | +2.10 (se 0.16) | 16.5 | +0.52 (se 0.06) | 11.2 | +0.46 (se 0.05) | 15.1 | +0.20 (se 0.03) | 13.3 |
+
+
+# Against the book's own prop lines (2024-25): 1100 games with a stored ESPN BET line for an evaluated player; distribution parameters and level correction fitted on 2025-26
+
+## L1. The book's line, the projection and the result (2024-25)
+| stat | lines | players | pushes_dropped | median_book_margin_pct | mean_line | mean_projection | mean_actual | over_rate_pct | book_over_pct (no margin) | mae_line | mae_projection | projection_vs_line_mean_abs_gap | roi_every_over_pct | roi_every_under_pct |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| points | 11367 | 304 | 0 | 6.9 | 14.02 | 14.11 | 14.31 | 49.1 | 49.9 | 5.073 | 5.325 | 1.589 | -7.9 | -4.9 |
+| rebounds | 11366 | 304 | 0 | 6.8 | 4.97 | 5.03 | 5.09 | 48.1 | 49.6 | 2.005 | 2.045 | 0.597 | -9.4 | -3.6 |
+| assists | 11338 | 304 | 0 | 7.0 | 3.16 | 3.29 | 3.31 | 48.8 | 49.4 | 1.533 | 1.559 | 0.491 | -8.0 | -6.0 |
+| threes | 9997 | 261 | 0 | 7.1 | 1.73 | 1.85 | 1.89 | 48.9 | 49.6 | 1.199 | 1.178 | 0.359 | -8.5 | -6.0 |
+
+## L2. Over probability at the book's line: who is better, and the weight each deserves (2024-25)
+| stat | lines | logloss_book | logloss_product_normal | logloss_recommended | logloss_coin | best_book_weight_beside_product | best_book_weight_beside_recommended | logloss_at_0.75_recommended | logit_coef_book | logit_coef_model | weight_of_projection_beside_line (points of the stat) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| points | 11367 | 0.692 | 0.7209 | 0.7239 | 0.6931 | 1.0 | 1.0 | 0.6937 | 1.04 (se 0.21) | -0.00 (se 0.04) | 0.054 (se 0.028) |
+| rebounds | 11366 | 0.6868 | 0.7055 | 0.7088 | 0.6931 | 0.9 | 0.8500000000000001 | 0.6867 | 1.00 (se 0.10) | 0.09 (se 0.04) | 0.253 (se 0.030) |
+| assists | 11338 | 0.6814 | 0.7036 | 0.7044 | 0.6931 | 0.9500000000000001 | 0.9500000000000001 | 0.6822 | 1.00 (se 0.08) | 0.04 (se 0.04) | 0.264 (se 0.027) |
+| threes | 9997 | 0.6784 | 0.6923 | 0.6912 | 0.6931 | 0.9 | 0.8500000000000001 | 0.6784 | 0.92 (se 0.08) | 0.10 (se 0.06) | 0.607 (se 0.033) |
+
+## L3. Calibration at the book's line (2024-25)
+| stat | said_over | book (no margin) | product normal | recommended |
+|---|---|---|---|---|
+| points | 0 to 30% | n 0 | 48.9% (said 24.0%, n 505) | 50.5% (said 23.8%, n 634) |
+| points | 30 to 40% | n 3 | 49.4% (said 35.9%, n 1412) | 47.7% (said 35.8%, n 1733) |
+| points | 40 to 45% | 39.2% (said 43.9%, n 181) | 47.4% (said 42.6%, n 1406) | 48.0% (said 42.6%, n 1568) |
+| points | 45 to 50% | 47.6% (said 48.0%, n 4991) | 48.5% (said 47.6%, n 1920) | 48.6% (said 47.5%, n 2064) |
+| points | 50 to 55% | 50.3% (said 51.5%, n 6051) | 49.6% (said 52.5%, n 2129) | 50.7% (said 52.4%, n 2009) |
+| points | 55 to 60% | 63.8% (said 56.2%, n 138) | 48.6% (said 57.3%, n 1821) | 49.3% (said 57.3%, n 1522) |
+| points | 60 to 70% | n 3 | 50.8% (said 64.0%, n 1731) | 49.5% (said 64.0%, n 1378) |
+| points | 70 to 100% | n 0 | 48.3% (said 74.6%, n 443) | 49.5% (said 75.9%, n 459) |
+| rebounds | 0 to 30% | n 3 | 41.2% (said 23.5%, n 417) | 42.3% (said 23.5%, n 873) |
+| rebounds | 30 to 40% | 40.9% (said 38.4%, n 132) | 44.3% (said 36.0%, n 1265) | 45.4% (said 36.0%, n 2231) |
+| rebounds | 40 to 45% | 41.5% (said 43.2%, n 2360) | 45.9% (said 42.7%, n 1437) | 45.2% (said 42.5%, n 2017) |
+| rebounds | 45 to 50% | 45.6% (said 47.4%, n 3256) | 45.0% (said 47.6%, n 2129) | 48.0% (said 47.4%, n 2079) |
+| rebounds | 50 to 55% | 50.0% (said 52.1%, n 3596) | 48.5% (said 52.5%, n 2141) | 52.3% (said 52.3%, n 1689) |
+| rebounds | 55 to 60% | 56.2% (said 56.8%, n 1899) | 51.8% (said 57.4%, n 1764) | 50.9% (said 57.3%, n 1167) |
+| rebounds | 60 to 70% | 68.1% (said 62.2%, n 119) | 52.7% (said 63.9%, n 1857) | 53.3% (said 63.8%, n 1025) |
+| rebounds | 70 to 100% | n 1 | 51.7% (said 74.9%, n 356) | 53.3% (said 76.3%, n 285) |
+| assists | 0 to 30% | 27.3% (said 26.5%, n 55) | 43.6% (said 22.9%, n 358) | 40.9% (said 23.4%, n 734) |
+| assists | 30 to 40% | 36.4% (said 37.4%, n 954) | 42.8% (said 36.0%, n 1032) | 43.4% (said 35.9%, n 1642) |
+| assists | 40 to 45% | 42.8% (said 42.7%, n 2440) | 43.0% (said 42.7%, n 1248) | 45.6% (said 42.6%, n 1630) |
+| assists | 45 to 50% | 46.9% (said 47.3%, n 2437) | 45.2% (said 47.6%, n 1793) | 48.8% (said 47.5%, n 1878) |
+| assists | 50 to 55% | 48.9% (said 52.1%, n 2612) | 48.8% (said 52.5%, n 2104) | 49.7% (said 52.5%, n 1842) |
+| assists | 55 to 60% | 57.4% (said 57.3%, n 2076) | 50.6% (said 57.4%, n 1972) | 49.9% (said 57.4%, n 1452) |
+| assists | 60 to 70% | 67.8% (said 62.5%, n 746) | 53.9% (said 64.1%, n 2231) | 55.8% (said 64.2%, n 1624) |
+| assists | 70 to 100% | n 18 | 60.2% (said 74.3%, n 600) | 58.8% (said 75.6%, n 536) |
+| threes | 0 to 30% | n 25 | 40.6% (said 24.9%, n 202) | 41.0% (said 25.1%, n 639) |
+| threes | 30 to 40% | 36.2% (said 37.3%, n 1424) | 38.6% (said 36.0%, n 1101) | 40.4% (said 35.7%, n 1960) |
+| threes | 40 to 45% | 42.2% (said 42.4%, n 1919) | 41.9% (said 42.6%, n 1049) | 45.6% (said 42.5%, n 1576) |
+| threes | 45 to 50% | 45.7% (said 47.4%, n 1609) | 43.7% (said 47.5%, n 1395) | 48.3% (said 47.5%, n 1672) |
+| threes | 50 to 55% | 52.1% (said 52.2%, n 1991) | 48.1% (said 52.5%, n 1777) | 51.0% (said 52.4%, n 1488) |
+| threes | 55 to 60% | 56.7% (said 57.5%, n 1847) | 50.8% (said 57.4%, n 1695) | 56.7% (said 57.4%, n 1170) |
+| threes | 60 to 70% | 62.2% (said 62.7%, n 1172) | 57.6% (said 64.3%, n 2241) | 58.9% (said 63.9%, n 1187) |
+| threes | 70 to 100% | n 10 | 61.3% (said 73.9%, n 537) | 63.3% (said 74.8%, n 305) |
+
+## L4. Betting the model's side at the book's own prices (2024-25) (ROI per unit staked)
+| stat | probability_from | book_weight | edge_over_pct | bets | share_of_lines_pct | over_share_pct | said_win_pct | won_pct | roi_pct | roi_se |
+|---|---|---|---|---|---|---|---|---|---|---|
+| points | product normal | 0.0 | 0 | 8471 | 74.5 | 56.0 | 61.1 | 50.1 | -6.0 | 1.0 |
+| points | product normal | 0.0 | 3 | 7232 | 63.6 | 55.0 | 62.3 | 50.1 | -5.8 | 1.1 |
+| points | product normal | 0.0 | 6 | 6087 | 53.5 | 55.0 | 63.5 | 50.1 | -5.8 | 1.2 |
+| points | product normal | 0.0 | 10 | 4764 | 41.9 | 55.0 | 65.2 | 49.7 | -6.3 | 1.4 |
+| points | product normal | 0.5 | 0 | 5934 | 52.2 | 55.0 | 56.7 | 50.2 | -5.5 | 1.2 |
+| points | product normal | 0.5 | 3 | 4017 | 35.3 | 54.0 | 58.0 | 49.7 | -6.3 | 1.5 |
+| points | product normal | 0.5 | 6 | 2612 | 23.0 | 52.0 | 59.2 | 49.2 | -7.1 | 1.9 |
+| points | product normal | 0.5 | 10 | 1388 | 12.2 | 50.0 | 60.9 | 48.8 | -7.2 | 2.6 |
+| points | product normal | 0.75 | 0 | 2453 | 21.6 | 52.0 | 54.5 | 48.9 | -7.5 | 1.9 |
+| points | product normal | 0.75 | 3 | 958 | 8.4 | 48.0 | 55.5 | 48.7 | -7.2 | 3.1 |
+| points | product normal | 0.75 | 6 | 307 | 2.7 | 43.0 | 56.5 | 48.9 | -6.4 | 5.5 |
+| points | product normal | 0.75 | 10 | 58 | 0.5 | 33.0 | 58.1 | 53.4 | 2.5 | 12.6 |
+| points | recommended | 0.0 | 0 | 8439 | 74.2 | 47.0 | 61.6 | 50.2 | -5.8 | 1.0 |
+| points | recommended | 0.0 | 3 | 7221 | 63.5 | 47.0 | 62.8 | 50.3 | -5.6 | 1.1 |
+| points | recommended | 0.0 | 6 | 6120 | 53.8 | 46.0 | 64.1 | 50.0 | -6.1 | 1.2 |
+| points | recommended | 0.0 | 10 | 4785 | 42.1 | 45.0 | 65.8 | 49.9 | -6.1 | 1.4 |
+| points | recommended | 0.5 | 0 | 5974 | 52.6 | 46.0 | 57.0 | 50.0 | -6.1 | 1.2 |
+| points | recommended | 0.5 | 3 | 4103 | 36.1 | 44.0 | 58.3 | 49.5 | -6.7 | 1.5 |
+| points | recommended | 0.5 | 6 | 2741 | 24.1 | 43.0 | 59.6 | 49.1 | -7.4 | 1.8 |
+| points | recommended | 0.5 | 10 | 1543 | 13.6 | 43.0 | 61.3 | 48.7 | -7.8 | 2.4 |
+| points | recommended | 0.75 | 0 | 2603 | 22.9 | 43.0 | 54.7 | 49.2 | -7.1 | 1.9 |
+| points | recommended | 0.75 | 3 | 1087 | 9.6 | 43.0 | 55.9 | 49.5 | -6.1 | 2.9 |
+| points | recommended | 0.75 | 6 | 401 | 3.5 | 42.0 | 57.0 | 47.9 | -8.6 | 4.8 |
+| points | recommended | 0.75 | 10 | 78 | 0.7 | 46.0 | 58.1 | 47.4 | -8.2 | 11.0 |
+| rebounds | product normal | 0.0 | 0 | 8017 | 70.5 | 59.0 | 59.7 | 50.5 | -4.5 | 1.1 |
+| rebounds | product normal | 0.0 | 3 | 6642 | 58.4 | 60.0 | 60.8 | 50.3 | -4.6 | 1.2 |
+| rebounds | product normal | 0.0 | 6 | 5382 | 47.4 | 60.0 | 62.0 | 50.2 | -4.4 | 1.3 |
+| rebounds | product normal | 0.0 | 10 | 4006 | 35.2 | 59.0 | 63.6 | 50.5 | -3.4 | 1.5 |
+| rebounds | product normal | 0.5 | 0 | 5246 | 46.2 | 60.0 | 55.6 | 50.1 | -4.5 | 1.3 |
+| rebounds | product normal | 0.5 | 3 | 3293 | 29.0 | 59.0 | 56.7 | 50.3 | -3.5 | 1.7 |
+| rebounds | product normal | 0.5 | 6 | 2026 | 17.8 | 57.0 | 57.7 | 50.5 | -2.2 | 2.2 |
+| rebounds | product normal | 0.5 | 10 | 1029 | 9.1 | 54.0 | 59.3 | 48.7 | -5.3 | 3.1 |
+| rebounds | product normal | 0.75 | 0 | 1923 | 16.9 | 56.0 | 53.1 | 50.0 | -3.3 | 2.2 |
+| rebounds | product normal | 0.75 | 3 | 725 | 6.4 | 53.0 | 53.9 | 49.9 | -2.2 | 3.7 |
+| rebounds | product normal | 0.75 | 6 | 253 | 2.2 | 46.0 | 54.3 | 47.0 | -6.5 | 6.3 |
+| rebounds | product normal | 0.75 | 10 | 60 | 0.5 | 42.0 | 53.6 | 41.7 | -12.3 | 13.6 |
+| rebounds | recommended | 0.0 | 0 | 8246 | 72.5 | 33.0 | 60.9 | 51.4 | -3.6 | 1.0 |
+| rebounds | recommended | 0.0 | 3 | 6909 | 60.8 | 32.0 | 62.2 | 51.6 | -3.1 | 1.1 |
+| rebounds | recommended | 0.0 | 6 | 5675 | 49.9 | 31.0 | 63.4 | 51.8 | -2.3 | 1.3 |
+| rebounds | recommended | 0.0 | 10 | 4340 | 38.2 | 30.0 | 65.2 | 51.6 | -2.4 | 1.4 |
+| rebounds | recommended | 0.5 | 0 | 5545 | 48.8 | 31.0 | 56.6 | 51.8 | -2.4 | 1.3 |
+| rebounds | recommended | 0.5 | 3 | 3643 | 32.1 | 29.0 | 57.8 | 51.6 | -2.2 | 1.6 |
+| rebounds | recommended | 0.5 | 6 | 2355 | 20.7 | 28.0 | 58.9 | 52.4 | -0.1 | 2.0 |
+| rebounds | recommended | 0.5 | 10 | 1323 | 11.6 | 28.0 | 60.5 | 51.3 | -1.3 | 2.7 |
+| rebounds | recommended | 0.75 | 0 | 2232 | 19.6 | 28.0 | 54.0 | 52.4 | 0.1 | 2.0 |
+| rebounds | recommended | 0.75 | 3 | 926 | 8.1 | 27.0 | 54.9 | 51.1 | -1.3 | 3.2 |
+| rebounds | recommended | 0.75 | 6 | 416 | 3.7 | 25.0 | 55.5 | 49.8 | -2.2 | 4.9 |
+| rebounds | recommended | 0.75 | 10 | 128 | 1.1 | 27.0 | 55.5 | 50.8 | 2.9 | 9.1 |
+| assists | product normal | 0.0 | 0 | 8087 | 71.3 | 72.0 | 58.9 | 48.8 | -6.0 | 1.1 |
+| assists | product normal | 0.0 | 3 | 6801 | 60.0 | 72.0 | 59.6 | 48.6 | -5.5 | 1.2 |
+| assists | product normal | 0.0 | 6 | 5577 | 49.2 | 73.0 | 60.4 | 47.9 | -5.8 | 1.3 |
+| assists | product normal | 0.0 | 10 | 4203 | 37.1 | 73.0 | 61.4 | 47.6 | -5.1 | 1.6 |
+| assists | product normal | 0.5 | 0 | 5262 | 46.4 | 73.0 | 54.0 | 47.9 | -5.7 | 1.4 |
+| assists | product normal | 0.5 | 3 | 3345 | 29.5 | 73.0 | 54.4 | 47.0 | -5.6 | 1.8 |
+| assists | product normal | 0.5 | 6 | 2087 | 18.4 | 71.0 | 54.9 | 45.5 | -7.0 | 2.3 |
+| assists | product normal | 0.5 | 10 | 1055 | 9.3 | 67.0 | 55.9 | 45.1 | -6.5 | 3.2 |
+| assists | product normal | 0.75 | 0 | 1815 | 16.0 | 70.0 | 50.8 | 46.1 | -6.5 | 2.4 |
+| assists | product normal | 0.75 | 3 | 661 | 5.8 | 60.0 | 50.8 | 45.5 | -5.3 | 4.1 |
+| assists | product normal | 0.75 | 6 | 234 | 2.1 | 53.0 | 50.8 | 44.4 | -5.4 | 7.1 |
+| assists | product normal | 0.75 | 10 | 72 | 0.6 | 47.0 | 51.1 | 41.7 | -7.1 | 13.4 |
+| assists | recommended | 0.0 | 0 | 7573 | 66.8 | 53.0 | 60.1 | 49.7 | -6.1 | 1.1 |
+| assists | recommended | 0.0 | 3 | 6196 | 54.6 | 53.0 | 61.1 | 49.1 | -6.7 | 1.2 |
+| assists | recommended | 0.0 | 6 | 5066 | 44.7 | 52.0 | 62.3 | 49.4 | -5.5 | 1.4 |
+| assists | recommended | 0.0 | 10 | 3804 | 33.6 | 51.0 | 63.7 | 49.1 | -5.2 | 1.6 |
+| assists | recommended | 0.5 | 0 | 4780 | 42.2 | 52.0 | 55.6 | 49.2 | -5.7 | 1.4 |
+| assists | recommended | 0.5 | 3 | 3039 | 26.8 | 49.0 | 56.6 | 49.0 | -5.2 | 1.8 |
+| assists | recommended | 0.5 | 6 | 1952 | 17.2 | 48.0 | 57.5 | 48.2 | -5.9 | 2.2 |
+| assists | recommended | 0.5 | 10 | 1057 | 9.3 | 44.0 | 58.5 | 48.2 | -3.8 | 3.1 |
+| assists | recommended | 0.75 | 0 | 1721 | 15.2 | 47.0 | 52.7 | 48.9 | -4.2 | 2.4 |
+| assists | recommended | 0.75 | 3 | 711 | 6.3 | 40.0 | 53.3 | 49.4 | -1.2 | 3.8 |
+| assists | recommended | 0.75 | 6 | 288 | 2.5 | 31.0 | 53.6 | 45.8 | -5.8 | 6.1 |
+| assists | recommended | 0.75 | 10 | 95 | 0.8 | 29.0 | 53.0 | 43.2 | -9.2 | 10.9 |
+| threes | product normal | 0.0 | 0 | 6551 | 65.5 | 75.0 | 58.2 | 49.7 | -5.1 | 1.2 |
+| threes | product normal | 0.0 | 3 | 5298 | 53.0 | 77.0 | 58.9 | 49.3 | -5.0 | 1.4 |
+| threes | product normal | 0.0 | 6 | 4071 | 40.7 | 78.0 | 59.5 | 48.5 | -5.3 | 1.6 |
+| threes | product normal | 0.0 | 10 | 2868 | 28.7 | 79.0 | 60.1 | 47.3 | -5.9 | 1.9 |
+| threes | product normal | 0.5 | 0 | 3728 | 37.3 | 78.0 | 53.5 | 48.3 | -5.2 | 1.6 |
+| threes | product normal | 0.5 | 3 | 2204 | 22.0 | 80.0 | 53.4 | 47.6 | -4.2 | 2.2 |
+| threes | product normal | 0.5 | 6 | 1215 | 12.2 | 80.0 | 53.1 | 46.7 | -3.2 | 3.0 |
+| threes | product normal | 0.5 | 10 | 552 | 5.5 | 78.0 | 53.0 | 41.8 | -9.4 | 4.6 |
+| threes | product normal | 0.75 | 0 | 997 | 10.0 | 78.0 | 49.1 | 46.5 | -3.6 | 3.3 |
+| threes | product normal | 0.75 | 3 | 307 | 3.1 | 75.0 | 48.5 | 41.7 | -11.0 | 6.1 |
+| threes | product normal | 0.75 | 6 | 88 | 0.9 | 78.0 | 46.9 | 40.9 | -8.4 | 12.0 |
+| threes | recommended | 0.0 | 0 | 6138 | 61.4 | 36.0 | 58.8 | 50.3 | -5.2 | 1.2 |
+| threes | recommended | 0.0 | 3 | 4835 | 48.4 | 35.0 | 59.7 | 50.2 | -4.6 | 1.4 |
+| threes | recommended | 0.0 | 6 | 3763 | 37.6 | 34.0 | 60.6 | 50.1 | -3.9 | 1.6 |
+| threes | recommended | 0.0 | 10 | 2618 | 26.2 | 32.0 | 61.6 | 49.2 | -4.0 | 2.0 |
+| threes | recommended | 0.5 | 0 | 3457 | 34.6 | 33.0 | 54.5 | 49.7 | -4.0 | 1.7 |
+| threes | recommended | 0.5 | 3 | 1971 | 19.7 | 31.0 | 54.9 | 49.6 | -2.3 | 2.3 |
+| threes | recommended | 0.5 | 6 | 1086 | 10.9 | 29.0 | 55.6 | 48.2 | -4.1 | 3.1 |
+| threes | recommended | 0.5 | 10 | 518 | 5.2 | 30.0 | 56.0 | 48.1 | -1.7 | 4.6 |
+| threes | recommended | 0.75 | 0 | 899 | 9.0 | 29.0 | 51.2 | 47.9 | -4.2 | 3.4 |
+| threes | recommended | 0.75 | 3 | 291 | 2.9 | 34.0 | 51.6 | 51.9 | 6.4 | 6.1 |
+| threes | recommended | 0.75 | 6 | 98 | 1.0 | 30.0 | 51.8 | 50.0 | 5.1 | 10.9 |
+
+
+# Against the book's own prop lines (2025-26, first weeks only): 253 games with a stored ESPN BET line for an evaluated player; distribution parameters and level correction fitted on 2024-25
+
+## L1. The book's line, the projection and the result (2025-26, first weeks only)
+| stat | lines | players | pushes_dropped | median_book_margin_pct | mean_line | mean_projection | mean_actual | over_rate_pct | book_over_pct (no margin) | mae_line | mae_projection | projection_vs_line_mean_abs_gap | roi_every_over_pct | roi_every_under_pct |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| points | 3031 | 254 | 0 | 6.8 | 14.57 | 14.35 | 15.13 | 50.5 | 49.8 | 5.061 | 5.32 | 1.774 | -5.1 | -7.8 |
+| rebounds | 2832 | 250 | 0 | 7.0 | 5.24 | 5.37 | 5.43 | 49.9 | 49.7 | 2.073 | 2.144 | 0.688 | -6.3 | -6.9 |
+| assists | 2067 | 214 | 0 | 7.1 | 3.9 | 3.85 | 4.09 | 49.2 | 49.9 | 1.717 | 1.759 | 0.588 | -8.4 | -5.8 |
+| threes | 2394 | 209 | 0 | 8.1 | 1.86 | 1.9 | 1.96 | 48.5 | 48.7 | 1.202 | 1.186 | 0.344 | -7.5 | -6.9 |
+
+## L2. Over probability at the book's line: who is better, and the weight each deserves (2025-26, first weeks only)
+| stat | lines | logloss_book | logloss_product_normal | logloss_recommended | logloss_coin | best_book_weight_beside_product | best_book_weight_beside_recommended | logloss_at_0.75_recommended | logit_coef_book | logit_coef_model | weight_of_projection_beside_line (points of the stat) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| points | 3031 | 0.6916 | 0.7226 | 0.7284 | 0.6931 | 0.9500000000000001 | 0.9500000000000001 | 0.6932 | 1.28 (se 0.43) | 0.05 (se 0.06) | 0.053 (se 0.052) |
+| rebounds | 2832 | 0.6905 | 0.7126 | 0.7186 | 0.6931 | 0.9 | 0.9 | 0.6909 | 0.67 (se 0.20) | 0.10 (se 0.07) | 0.213 (se 0.052) |
+| assists | 2067 | 0.685 | 0.7137 | 0.7182 | 0.6931 | 0.9500000000000001 | 0.9500000000000001 | 0.686 | 0.95 (se 0.19) | 0.08 (se 0.08) | 0.248 (se 0.061) |
+| threes | 2394 | 0.6833 | 0.6975 | 0.6992 | 0.6931 | 0.9 | 0.9 | 0.6837 | 0.78 (se 0.16) | 0.07 (se 0.11) | 0.451 (se 0.069) |
+
+## L3. Calibration at the book's line (2025-26, first weeks only)
+| stat | said_over | book (no margin) | product normal | recommended |
+|---|---|---|---|---|
+| points | 0 to 30% | n 0 | 48.4% (said 24.2%, n 213) | 46.2% (said 23.6%, n 288) |
+| points | 30 to 40% | n 2 | 51.5% (said 35.7%, n 505) | 51.6% (said 35.4%, n 572) |
+| points | 40 to 45% | n 5 | 46.9% (said 42.7%, n 429) | 49.1% (said 42.6%, n 477) |
+| points | 45 to 50% | 48.0% (said 47.9%, n 1373) | 49.8% (said 47.4%, n 486) | 50.8% (said 47.5%, n 476) |
+| points | 50 to 55% | 52.6% (said 51.4%, n 1642) | 52.4% (said 52.3%, n 462) | 51.3% (said 52.4%, n 419) |
+| points | 55 to 60% | n 5 | 51.5% (said 57.4%, n 398) | 51.0% (said 57.3%, n 335) |
+| points | 60 to 70% | n 2 | 51.9% (said 64.4%, n 432) | 53.6% (said 64.2%, n 347) |
+| points | 70 to 100% | n 2 | 51.9% (said 75.3%, n 106) | 47.9% (said 75.3%, n 117) |
+| rebounds | 0 to 30% | n 0 | 44.2% (said 23.0%, n 113) | 47.7% (said 22.5%, n 222) |
+| rebounds | 30 to 40% | n 26 | 48.0% (said 36.1%, n 325) | 47.7% (said 35.5%, n 442) |
+| rebounds | 40 to 45% | 45.6% (said 42.7%, n 520) | 49.5% (said 42.5%, n 301) | 47.9% (said 42.6%, n 388) |
+| rebounds | 45 to 50% | 46.4% (said 47.4%, n 825) | 48.8% (said 47.5%, n 424) | 48.7% (said 47.6%, n 466) |
+| rebounds | 50 to 55% | 52.5% (said 52.1%, n 1012) | 46.2% (said 52.5%, n 533) | 48.0% (said 52.5%, n 448) |
+| rebounds | 55 to 60% | 56.4% (said 57.1%, n 436) | 54.4% (said 57.5%, n 472) | 53.8% (said 57.3%, n 398) |
+| rebounds | 60 to 70% | n 12 | 51.3% (said 63.9%, n 550) | 52.1% (said 63.8%, n 378) |
+| rebounds | 70 to 100% | n 1 | 57.0% (said 75.7%, n 114) | 62.2% (said 76.6%, n 90) |
+| assists | 0 to 30% | n 1 | 46.2% (said 23.6%, n 158) | 45.3% (said 24.1%, n 278) |
+| assists | 30 to 40% | 38.6% (said 38.5%, n 70) | 48.8% (said 35.3%, n 324) | 49.8% (said 35.6%, n 410) |
+| assists | 40 to 45% | 40.6% (said 42.6%, n 453) | 50.5% (said 42.8%, n 275) | 47.7% (said 42.7%, n 327) |
+| assists | 45 to 50% | 49.4% (said 47.3%, n 470) | 46.4% (said 47.5%, n 332) | 43.6% (said 47.5%, n 312) |
+| assists | 50 to 55% | 50.5% (said 52.1%, n 576) | 45.5% (said 52.5%, n 321) | 54.8% (said 52.3%, n 263) |
+| assists | 55 to 60% | 55.3% (said 57.4%, n 432) | 54.0% (said 57.4%, n 285) | 53.4% (said 57.3%, n 206) |
+| assists | 60 to 70% | 66.1% (said 61.4%, n 62) | 46.9% (said 64.2%, n 288) | 48.1% (said 64.2%, n 210) |
+| assists | 70 to 100% | n 3 | 69.0% (said 76.0%, n 84) | 65.6% (said 78.0%, n 61) |
+| threes | 0 to 30% | n 2 | 43.3% (said 26.1%, n 120) | 43.6% (said 24.7%, n 227) |
+| threes | 30 to 40% | 36.4% (said 37.5%, n 423) | 39.2% (said 35.9%, n 316) | 41.6% (said 35.5%, n 486) |
+| threes | 40 to 45% | 47.2% (said 42.3%, n 449) | 43.7% (said 42.7%, n 268) | 47.4% (said 42.6%, n 367) |
+| threes | 45 to 50% | 50.1% (said 47.3%, n 443) | 47.5% (said 47.5%, n 394) | 50.7% (said 47.3%, n 416) |
+| threes | 50 to 55% | 46.4% (said 52.3%, n 457) | 50.6% (said 52.7%, n 393) | 49.6% (said 52.2%, n 391) |
+| threes | 55 to 60% | 57.2% (said 57.6%, n 383) | 51.1% (said 57.3%, n 405) | 53.1% (said 57.6%, n 224) |
+| threes | 60 to 70% | 60.3% (said 62.4%, n 237) | 54.4% (said 64.6%, n 430) | 56.2% (said 63.5%, n 256) |
+| threes | 70 to 100% | n 0 | 61.8% (said 73.1%, n 68) | n 27 |
+
+## L4. Betting the model's side at the book's own prices (2025-26, first weeks only) (ROI per unit staked)
+| stat | probability_from | book_weight | edge_over_pct | bets | share_of_lines_pct | over_share_pct | said_win_pct | won_pct | roi_pct | roi_se |
+|---|---|---|---|---|---|---|---|---|---|---|
+| points | product normal | 0.0 | 0 | 2359 | 77.8 | 46.0 | 62.0 | 50.5 | -5.4 | 1.9 |
+| points | product normal | 0.0 | 3 | 2081 | 68.7 | 45.0 | 63.0 | 50.4 | -5.6 | 2.1 |
+| points | product normal | 0.0 | 6 | 1792 | 59.1 | 45.0 | 64.2 | 49.9 | -6.3 | 2.2 |
+| points | product normal | 0.0 | 10 | 1418 | 46.8 | 44.0 | 65.9 | 50.5 | -5.3 | 2.5 |
+| points | product normal | 0.5 | 0 | 1750 | 57.7 | 45.0 | 57.1 | 50.2 | -5.9 | 2.2 |
+| points | product normal | 0.5 | 3 | 1237 | 40.8 | 43.0 | 58.4 | 50.4 | -5.6 | 2.7 |
+| points | product normal | 0.5 | 6 | 871 | 28.7 | 43.0 | 59.5 | 50.4 | -5.4 | 3.2 |
+| points | product normal | 0.5 | 10 | 468 | 15.4 | 39.0 | 61.2 | 50.0 | -5.9 | 4.4 |
+| points | product normal | 0.75 | 0 | 824 | 27.2 | 43.0 | 54.6 | 50.1 | -5.8 | 3.3 |
+| points | product normal | 0.75 | 3 | 321 | 10.6 | 40.0 | 55.7 | 49.8 | -5.8 | 5.3 |
+| points | product normal | 0.75 | 6 | 108 | 3.6 | 31.0 | 56.6 | 47.2 | -10.5 | 9.1 |
+| points | recommended | 0.0 | 0 | 2406 | 79.4 | 39.0 | 62.6 | 50.1 | -6.2 | 1.9 |
+| points | recommended | 0.0 | 3 | 2111 | 69.6 | 38.0 | 63.8 | 50.8 | -4.9 | 2.0 |
+| points | recommended | 0.0 | 6 | 1827 | 60.3 | 37.0 | 65.0 | 50.4 | -5.6 | 2.2 |
+| points | recommended | 0.0 | 10 | 1502 | 49.6 | 36.0 | 66.7 | 50.5 | -5.3 | 2.4 |
+| points | recommended | 0.5 | 0 | 1792 | 59.1 | 36.0 | 57.6 | 50.2 | -5.9 | 2.2 |
+| points | recommended | 0.5 | 3 | 1307 | 43.1 | 36.0 | 58.8 | 50.7 | -5.0 | 2.6 |
+| points | recommended | 0.5 | 6 | 928 | 30.6 | 34.0 | 60.0 | 50.6 | -4.9 | 3.1 |
+| points | recommended | 0.5 | 10 | 569 | 18.8 | 30.0 | 61.5 | 50.1 | -5.8 | 3.9 |
+| points | recommended | 0.75 | 0 | 888 | 29.3 | 33.0 | 54.9 | 51.0 | -4.2 | 3.2 |
+| points | recommended | 0.75 | 3 | 411 | 13.6 | 30.0 | 55.9 | 50.9 | -4.4 | 4.6 |
+| points | recommended | 0.75 | 6 | 145 | 4.8 | 27.0 | 57.0 | 46.2 | -12.7 | 7.8 |
+| points | recommended | 0.75 | 10 | 33 | 1.1 | 18.0 | 56.5 | 57.6 | 9.8 | 16.4 |
+| rebounds | product normal | 0.0 | 0 | 2028 | 71.6 | 64.0 | 60.6 | 50.2 | -5.1 | 2.1 |
+| rebounds | product normal | 0.0 | 3 | 1732 | 61.2 | 64.0 | 61.6 | 50.4 | -4.4 | 2.3 |
+| rebounds | product normal | 0.0 | 6 | 1456 | 51.4 | 64.0 | 62.7 | 49.6 | -5.5 | 2.5 |
+| rebounds | product normal | 0.0 | 10 | 1103 | 38.9 | 63.0 | 64.3 | 48.4 | -7.5 | 2.9 |
+| rebounds | product normal | 0.5 | 0 | 1382 | 48.8 | 64.0 | 56.0 | 49.1 | -6.6 | 2.6 |
+| rebounds | product normal | 0.5 | 3 | 910 | 32.1 | 62.0 | 57.0 | 47.8 | -8.3 | 3.2 |
+| rebounds | product normal | 0.5 | 6 | 583 | 20.6 | 60.0 | 58.0 | 47.9 | -7.2 | 4.0 |
+| rebounds | product normal | 0.5 | 10 | 299 | 10.6 | 56.0 | 59.6 | 52.5 | 2.5 | 5.7 |
+| rebounds | product normal | 0.75 | 0 | 523 | 18.5 | 60.0 | 53.4 | 47.4 | -8.2 | 4.3 |
+| rebounds | product normal | 0.75 | 3 | 183 | 6.5 | 46.0 | 54.6 | 50.8 | -0.6 | 7.3 |
+| rebounds | product normal | 0.75 | 6 | 77 | 2.7 | 45.0 | 55.4 | 58.4 | 14.8 | 11.2 |
+| rebounds | recommended | 0.0 | 0 | 2050 | 72.4 | 46.0 | 61.6 | 50.8 | -4.6 | 2.1 |
+| rebounds | recommended | 0.0 | 3 | 1739 | 61.4 | 45.0 | 62.8 | 50.3 | -5.3 | 2.3 |
+| rebounds | recommended | 0.0 | 6 | 1454 | 51.3 | 45.0 | 64.1 | 50.8 | -4.1 | 2.5 |
+| rebounds | recommended | 0.0 | 10 | 1099 | 38.8 | 44.0 | 65.9 | 49.6 | -5.5 | 2.9 |
+| rebounds | recommended | 0.5 | 0 | 1361 | 48.1 | 44.0 | 56.9 | 50.3 | -4.7 | 2.6 |
+| rebounds | recommended | 0.5 | 3 | 943 | 33.3 | 43.0 | 58.0 | 49.6 | -5.2 | 3.1 |
+| rebounds | recommended | 0.5 | 6 | 634 | 22.4 | 38.0 | 59.1 | 51.7 | -0.4 | 3.9 |
+| rebounds | recommended | 0.5 | 10 | 349 | 12.3 | 30.0 | 61.3 | 50.7 | -2.5 | 5.2 |
+| rebounds | recommended | 0.75 | 0 | 571 | 20.2 | 36.0 | 54.3 | 51.1 | -2.1 | 4.0 |
+| rebounds | recommended | 0.75 | 3 | 241 | 8.5 | 28.0 | 55.4 | 53.5 | 3.2 | 6.3 |
+| rebounds | recommended | 0.75 | 6 | 111 | 3.9 | 23.0 | 56.3 | 54.1 | 5.0 | 9.3 |
+| rebounds | recommended | 0.75 | 10 | 43 | 1.5 | 30.0 | 57.1 | 62.8 | 23.0 | 14.5 |
+| assists | product normal | 0.0 | 0 | 1518 | 73.4 | 45.0 | 61.0 | 48.9 | -7.5 | 2.5 |
+| assists | product normal | 0.0 | 3 | 1292 | 62.5 | 45.0 | 62.1 | 49.0 | -6.9 | 2.7 |
+| assists | product normal | 0.0 | 6 | 1113 | 53.8 | 44.0 | 63.0 | 48.5 | -7.5 | 2.9 |
+| assists | product normal | 0.0 | 10 | 879 | 42.5 | 43.0 | 64.4 | 48.6 | -7.4 | 3.3 |
+| assists | product normal | 0.5 | 0 | 1048 | 50.7 | 44.0 | 56.1 | 48.7 | -7.4 | 3.0 |
+| assists | product normal | 0.5 | 3 | 728 | 35.2 | 44.0 | 56.9 | 49.3 | -5.5 | 3.6 |
+| assists | product normal | 0.5 | 6 | 475 | 23.0 | 43.0 | 58.0 | 47.8 | -8.0 | 4.5 |
+| assists | product normal | 0.5 | 10 | 252 | 12.2 | 38.0 | 59.5 | 46.4 | -9.3 | 6.2 |
+| assists | product normal | 0.75 | 0 | 418 | 20.2 | 42.0 | 53.3 | 47.1 | -9.2 | 4.7 |
+| assists | product normal | 0.75 | 3 | 158 | 7.6 | 33.0 | 54.2 | 46.8 | -8.1 | 7.9 |
+| assists | product normal | 0.75 | 6 | 56 | 2.7 | 36.0 | 54.4 | 62.5 | 24.8 | 13.1 |
+| assists | recommended | 0.0 | 0 | 1575 | 76.2 | 32.0 | 62.3 | 49.8 | -6.1 | 2.4 |
+| assists | recommended | 0.0 | 3 | 1359 | 65.7 | 29.0 | 63.5 | 49.9 | -5.7 | 2.6 |
+| assists | recommended | 0.0 | 6 | 1208 | 58.4 | 29.0 | 64.3 | 48.9 | -7.3 | 2.8 |
+| assists | recommended | 0.0 | 10 | 991 | 47.9 | 28.0 | 65.6 | 48.9 | -6.9 | 3.1 |
+| assists | recommended | 0.5 | 0 | 1149 | 55.6 | 28.0 | 56.8 | 49.3 | -6.3 | 2.8 |
+| assists | recommended | 0.5 | 3 | 830 | 40.2 | 26.0 | 57.5 | 48.2 | -7.6 | 3.4 |
+| assists | recommended | 0.5 | 6 | 576 | 27.9 | 23.0 | 58.5 | 49.1 | -5.4 | 4.1 |
+| assists | recommended | 0.5 | 10 | 332 | 16.1 | 21.0 | 59.7 | 47.0 | -8.1 | 5.4 |
+| assists | recommended | 0.75 | 0 | 506 | 24.5 | 22.0 | 53.6 | 49.2 | -4.9 | 4.3 |
+| assists | recommended | 0.75 | 3 | 223 | 10.8 | 21.0 | 54.4 | 48.0 | -6.5 | 6.6 |
+| assists | recommended | 0.75 | 6 | 84 | 4.1 | 23.0 | 53.9 | 59.5 | 20.1 | 10.9 |
+| threes | product normal | 0.0 | 0 | 1528 | 63.8 | 65.0 | 58.1 | 49.9 | -4.2 | 2.5 |
+| threes | product normal | 0.0 | 3 | 1234 | 51.5 | 66.0 | 58.8 | 49.3 | -4.5 | 2.8 |
+| threes | product normal | 0.0 | 6 | 966 | 40.4 | 66.0 | 59.3 | 48.2 | -5.2 | 3.2 |
+| threes | product normal | 0.0 | 10 | 677 | 28.3 | 68.0 | 59.9 | 48.2 | -3.2 | 3.9 |
+| threes | product normal | 0.5 | 0 | 851 | 35.5 | 68.0 | 53.3 | 48.4 | -4.0 | 3.5 |
+| threes | product normal | 0.5 | 3 | 482 | 20.1 | 71.0 | 53.2 | 45.6 | -6.9 | 4.7 |
+| threes | product normal | 0.5 | 6 | 271 | 11.3 | 72.0 | 53.3 | 43.9 | -7.9 | 6.4 |
+| threes | product normal | 0.5 | 10 | 133 | 5.6 | 69.0 | 54.0 | 41.4 | -11.4 | 9.2 |
+| threes | product normal | 0.75 | 0 | 209 | 8.7 | 69.0 | 49.6 | 44.0 | -8.7 | 7.2 |
+| threes | product normal | 0.75 | 3 | 71 | 3.0 | 62.0 | 50.7 | 39.4 | -18.3 | 12.1 |
+| threes | recommended | 0.0 | 0 | 1479 | 61.8 | 33.0 | 59.2 | 50.1 | -4.8 | 2.5 |
+| threes | recommended | 0.0 | 3 | 1197 | 50.0 | 31.0 | 60.1 | 50.0 | -4.3 | 2.8 |
+| threes | recommended | 0.0 | 6 | 973 | 40.6 | 30.0 | 61.0 | 49.4 | -4.8 | 3.2 |
+| threes | recommended | 0.0 | 10 | 692 | 28.9 | 28.0 | 62.4 | 48.8 | -5.4 | 3.8 |
+| threes | recommended | 0.5 | 0 | 873 | 36.5 | 29.0 | 54.7 | 48.9 | -5.5 | 3.3 |
+| threes | recommended | 0.5 | 3 | 519 | 21.7 | 27.0 | 55.5 | 48.2 | -5.8 | 4.4 |
+| threes | recommended | 0.5 | 6 | 298 | 12.4 | 24.0 | 55.3 | 45.6 | -8.7 | 5.9 |
+| threes | recommended | 0.5 | 10 | 129 | 5.4 | 25.0 | 56.3 | 41.9 | -15.5 | 8.9 |
+| threes | recommended | 0.75 | 0 | 229 | 9.6 | 25.0 | 51.1 | 45.9 | -8.6 | 6.6 |
+| threes | recommended | 0.75 | 3 | 68 | 2.8 | 24.0 | 51.9 | 42.6 | -15.5 | 12.0 |

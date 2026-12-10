@@ -1,4 +1,6 @@
-"""FastAPI app: team search, head-to-head stats, predictions, lineups, fantasy, odds."""
+"""FastAPI app. Soccer routes live here on top of data_store and model; every
+other league is served by the generic routes at the bottom from its own module
+(backend/sports.py is the registry)."""
 from __future__ import annotations
 
 import csv
@@ -23,6 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import analysis, bestbets, edge, sports
 from . import fpl as _fpl
 from .data_store import DIV_RANK, LEAGUE_NAMES, get_store, norm_key, season_start, slug
 from .fpl import club_squad as fpl_squad
@@ -34,7 +37,7 @@ UA = {"User-Agent": "Mozilla/5.0 (FootballAnalytics; personal research tool)"}
 # one pool for the per-request fan-out to upstream feeds (two teams at a time)
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="plus100-io")
 
-app = FastAPI(title="Plus100 Football Predictor")
+app = FastAPI(title="Plus100")
 
 # Read-only public API: allow browser clients (Expo web debugging, the PWA on
 # another origin) to call it. The native app is unaffected by CORS.
@@ -338,8 +341,84 @@ def predict_endpoint(request: Request, home: str, away: str, neutral: bool = Fal
                          "the effective numbers additionally discount players missing today.")
     except Exception:  # noqa: BLE001
         pass
+    p |= _soccer_read(p, home, away)
     _log_prediction(request, p, context, neutral)
     return p
+
+
+def _fixture_odds(home: str, away: str) -> dict | None:
+    """The sportsbooks' average 1X2 price for this pairing if it is on the fixture list."""
+    for _built, fixtures, _note in _fixtures_cache.values():
+        for f in fixtures:
+            if f["home_id"] == home and f["away_id"] == away and f.get("odds"):
+                return f["odds"]
+    return None
+
+
+def _soccer_read(p: dict, home: str, away: str) -> dict:
+    """The fields every sport's prediction carries (contract sections 3 and 8):
+    league, the market's view, the worked explanation and the analysis."""
+    hn, an = p["home"]["name"], p["away"]["name"]
+    ox, eg, md = p["markets"]["one_x_two"], p["expected_goals"], p["model_detail"]
+    le = store.live_eval or {}
+    odds = _fixture_odds(home, away)
+    market, views = None, []
+    if odds:
+        fair = dict(zip(("home", "draw", "away"), edge.devig([odds["home"], odds["draw"], odds["away"]], "power")))
+        market = {"line": None, "total": None, "probs": {k: round(v, 4) for k, v in fair.items()}, "odds": odds,
+                  "text": f"{odds['home']:.2f} / {odds['draw']:.2f} / {odds['away']:.2f}",
+                  "provider": "average sportsbook price, margin removed"}
+        if le.get("noise"):
+            k = max(fair, key=lambda o: abs(ox[o] - fair[o]))
+            label = {"home": f"{hn} win", "draw": "Draw", "away": f"{an} win"}[k]
+            views.append(analysis.market_view("result", f"{label} {ox[k]:.1%}", f"{fair[k]:.1%}", (ox[k] - fair[k]) * 100,
+                                              "points of chance", le["noise"] * 100, pick=label if ox[k] > fair[k] else None))
+    if not views:
+        views.append(analysis.market_view("result", f"{hn} {ox['home']:.1%}", None, None, "points of chance", 1.0))
+    gap = p["home"]["elo"] - p["away"]["elo"]
+    factors = [analysis.factor("rating", "Team ratings", f"{hn} {p['home']['elo']:.0f}, {an} {p['away']['elo']:.0f}",
+                               "home" if gap >= 0 else "away", analysis.sized(gap, 60, 150), "fitted", gap, "Elo"),
+               analysis.factor("home", "Home advantage", "Neutral venue: no home edge" if p["neutral_venue"] else
+                               "Home sides score more and concede less in this data; it is inside the expected goals",
+                               "neutral" if p["neutral_venue"] else "home", "medium", "fitted")]
+    dc, by_elo = md.get("dc"), md.get("elo")
+    if dc and by_elo:
+        shift = (dc[0] - dc[1]) - (by_elo[0] - by_elo[1])
+        factors.append(analysis.factor("form", "Scoring form", f"Goals and chances created make it {dc[0]:.2f} to {dc[1]:.2f}; ratings alone {by_elo[0]:.2f} to {by_elo[1]:.2f}",
+                                       "home" if shift >= 0 else "away", analysis.sized(shift, 0.2, 0.5), "fitted", shift, "goals"))
+    for side, other in (("home", "away"), ("away", "home")):
+        n = len(p["absences"][side])
+        if n:
+            factors.append(analysis.factor("absences", "Absences", f"{p[side]['name']}: {n} player{'s' if n != 1 else ''} flagged out and priced",
+                                           other, "medium" if n < 3 else "big", "reported"))
+    good, bad = [], []
+    for side in ("home", "away"):
+        (good if p[side].get("elo_basis") == "measured" else bad).append(
+            f"{p[side]['name']}'s rating is measured on their own results" if p[side].get("elo_basis") == "measured"
+            else f"{p[side]['name']}'s rating is an estimate carried across leagues")
+    (good if md.get("uses_xg") else bad).append("chance-quality data covers this league" if md.get("uses_xg") else "no chance-quality data for this league: goals only")
+    record = (f"On the last {le['matches']:,} matches with prices, the sportsbooks picked {le['book_accuracy']:.1%} of results and this model "
+              f"{le['model_accuracy']:.1%}.") if le else None
+    explain = [
+        {"title": "Ratings", "text": f"{hn} are rated {p['home']['elo']:.0f} and {an} {p['away']['elo']:.0f}, relearned from every result. "
+                                     + (f"On ratings alone the expected goals are {by_elo[0]:.2f} to {by_elo[1]:.2f}." if by_elo else "")},
+        {"title": "Scoring form", "text": (f"A second model fitted on goals scored and conceded" + (" and on chance quality" if md.get("uses_xg") else "")
+                                           + f" makes it {dc[0]:.2f} to {dc[1]:.2f}. " if dc else "")
+                                          + f"The blend used on this page is {eg['home']:.2f} to {eg['away']:.2f} expected goals"
+                                          + (f", {md['elo_weight']:.0%} of it from ratings." if md.get("elo_weight") is not None and dc else ".")},
+        {"title": "From goals to chances", "text": f"Each scoreline gets a probability from those two numbers, with the usual correction for low scores. Adding them up: "
+                                                   f"{hn} {ox['home']:.1%}, draw {ox['draw']:.1%}, {an} {ox['away']:.1%}. The single likeliest score is "
+                                                   f"{p['verdict']['predicted_score']}."},
+        {"title": "The market", "text": (f"The sportsbooks' average price is {market['text']}. With their margin removed that is {market['probs']['home']:.1%}, "
+                                         f"{market['probs']['draw']:.1%} and {market['probs']['away']:.1%}. " if market else "No sportsbook price is attached to this pairing. ")
+                                        + "In every league studied the closing price was the better forecast, so treat our number as a second opinion."},
+        {"title": "How good is this?", "text": (record + " Value comes from a price that beats the fair price, not from the model disagreeing with the books."
+                                                if record else "Too few recent matches with prices to grade the model right now.")},
+    ]
+    read = analysis.build(p["verdict"]["call"], factors,
+                          ["Line-ups are not known until an hour before kick-off.", "A red card or an early goal changes everything this is built on."],
+                          good, bad, views, record=record, model_beats_market=False)
+    return {"sport": "soccer", "league": p["home"].get("league") or "Soccer", "market": market, "explain": explain, "analysis": read}
 
 
 from pydantic import BaseModel
@@ -367,13 +446,10 @@ def parlay_suggest(home: str, away: str, neutral: bool = False, context: str = "
 
 
 @app.get("/api/bestbets")
-def bestbets_endpoint(key: str = "", home: str = "", away: str = ""):
+@app.get("/api/soccer/edges")
+def soccer_edges(key: str = "", home: str = "", away: str = ""):
     _require_store()
-    from .bestbets import best_bets
-    k = _resolve_key(key)
-    if not k:
-        return {"error": "no_key", "detail": "No API key configured."}
-    return best_bets(k, store, sel_home=home.strip(), sel_away=away.strip())
+    return bestbets.edges(key or None, store, home.strip(), away.strip())
 
 
 # football-data short names that TheSportsDB doesn't know under that spelling:
@@ -811,20 +887,6 @@ def lineup(home: str, away: str, neutral: bool = False):
     }
 
 
-KEY_FILE = ROOT / "data" / "oddsapi_key.txt"
-
-
-def _resolve_key(key: str = "") -> str:
-    if key.strip():
-        return key.strip()
-    env = os.environ.get("ODDS_API_KEY", "").strip()   # cloud deployments
-    if env:
-        return env
-    if KEY_FILE.exists():
-        return KEY_FILE.read_text().strip()
-    return ""
-
-
 @app.get("/api/fpl/squad")
 def fpl_model_squad():
     """The persistent model team: obeys real FPL rules, tracks its real score."""
@@ -861,6 +923,7 @@ def fpl_entry(entry_id: int):
 
 
 @app.get("/api/meta")
+@app.get("/api/soccer/meta")
 def meta():
     _require_store()
     m = store.matches
@@ -886,6 +949,30 @@ def meta():
             "refreshing": refresher_state["refreshing"],
             "last_error": refresher_state["last_error"],
         },
+    }
+
+
+@app.get("/api/soccer/report")
+def soccer_report():
+    _require_store()
+    le = store.live_eval
+    if not le:
+        raise HTTPException(503, "too few recent matches with prices to grade the model")
+    return {
+        "sport": "soccer", "window": f"{le['from']} to {le['to']}", "n": le["matches"],
+        "headline": [{"label": "Results picked", "value": f"{le['model_accuracy']:.1%}"},
+                     {"label": "Sportsbooks picked", "value": f"{le['book_accuracy']:.1%}"},
+                     {"label": "Our Brier score", "value": f"{le['model_brier']:.3f}"},
+                     {"label": "Sportsbooks' Brier score", "value": f"{le['book_brier']:.3f}"}],
+        "calibration": le["calibration"],
+        "vs_market": {"available": True,
+                      "note": "The sportsbooks' price is the better forecast. The model is a second opinion and prices the markets books do not quote.",
+                      "rows": [{"label": "Typical gap between our home-win chance and the books'", "value": f"{le['noise'] * 100:.1f} points"}]},
+        "method": "The ratings-driven core is replayed on the most recent six months of club matches that carry prices; each match is predicted "
+                  "from the ratings as they stood before it. The table grades the home-win chance.",
+        "notes": ["Sportsbook prices have their margin removed with the power method.",
+                  "A wider study on 33,306 matches found the closing price ahead of the model in all 32 leagues, which is why the Edge board "
+                  "grades prices against the market and not against the model."],
     }
 
 
@@ -1177,82 +1264,115 @@ def admin_stats(request: Request):
         }
 
 
-# ---------- basketball (NBA): same product, different sport ----------
-from . import nba as _nba  # noqa: E402
-
-
-@app.get("/api/nba/teams")
-def nba_teams():
+# ---------- every league but soccer: one set of routes, one module per league ----------
+def _league(league: str):
     try:
-        return _nba.teams()
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(503, f"basketball data unavailable: {str(e)[:80]}")
+        return sports.module(league)
+    except KeyError:
+        raise HTTPException(404, "unknown league")
 
 
-def _nba_call(fn, *args, **kw):
-    """Run a basketball model call; an unknown team id is a 404, like /api/nba/predict."""
+def _run(fn, *args, **kw):
+    """A league-module call. An unknown team or player is a 404; a data source
+    that cannot be read is a 503 with the reason, never a blank page."""
     try:
         return fn(*args, **kw)
     except KeyError:
-        raise HTTPException(404, "unknown team")
+        raise HTTPException(404, "unknown team or player")
+    except (OSError, RuntimeError, ValueError, requests.RequestException) as e:
+        raise HTTPException(503, f"data unavailable: {str(e)[:120]}")
 
 
-@app.get("/api/nba/predict")
-def nba_predict(request: Request, home: str, away: str, neutral: bool = False,
-                date: str | None = None):
-    """date: the fixture's kickoff date (ISO) so rest days are counted to the game, not to today."""
-    if home == away:
-        raise HTTPException(400, "pick two different teams")
-    p = _nba_call(_nba.predict, home, away, neutral, date=date)
+def _log_league(request: Request, league: str, a: str, b: str, neutral: bool = False) -> None:
     try:
-        _sb_log({"kind": "prediction", "path": "/api/nba/predict", "visitor": _visitor_id(request),
-                 "ip": _client_ip(request), "home": home, "away": away, "context": "nba",
-                 "neutral": bool(neutral)})
-    except Exception:  # noqa: BLE001
+        _sb_log({"kind": "prediction", "path": f"/api/{league}/predict", "visitor": _visitor_id(request),
+                 "ip": _client_ip(request), "home": a, "away": b, "context": league, "neutral": bool(neutral)})
+    except Exception:  # noqa: BLE001 (analytics must never fail a prediction)
         pass
-    p["h2h"] = _nba.h2h(home, away)
-    return p
 
 
-@app.get("/api/nba/fixtures")
-def nba_fixtures(days: int = 7):
-    return {"fixtures": _nba.upcoming(max(1, min(days, 14))),
-            "note": "Official schedule, refreshed every half hour. Lines shown are the books' current numbers."}
+@app.get("/api/sports")
+def sports_listing():
+    return {"sports": sports.listing()}
 
 
-@app.get("/api/nba/bestbets")
-def nba_bestbets(key: str = ""):
-    k = _resolve_key(key)
-    if not k:
-        return {"error": "no_key", "detail": "No odds API key configured on this server."}
-    return _nba.grade_odds(k)
+@app.get("/api/tennis/players")
+def tennis_players(q: str = Query("", max_length=60), tour: str = "atp"):
+    if tour not in ("atp", "wta"):
+        raise HTTPException(400, "tour is atp or wta")
+    return _run(_league("tennis").players, q, tour)
+
+
+@app.get("/api/tennis/fixtures")
+def tennis_fixtures(days: int = 7):
+    return _run(_league("tennis").upcoming, max(1, min(days, 14)))
+
+
+@app.get("/api/tennis/predict")
+def tennis_predict(request: Request, p1: str, p2: str, surface: str = "hard", best_of: int = 3,
+                   tour: str = "atp", date: str | None = None):
+    if p1 == p2:
+        raise HTTPException(400, "pick two different players")
+    if tour not in ("atp", "wta"):
+        raise HTTPException(400, "tour is atp or wta")
+    out = _run(_league("tennis").predict, p1, p2, surface, best_of, tour, date)
+    _log_league(request, "tennis", p1, p2)
+    return out
 
 
 @app.get("/api/nba/props")
 def nba_props(home: str, away: str, date: str | None = None):
-    """Model player props (points, rebounds, assists) for a matchup."""
     if home == away:
         raise HTTPException(400, "pick two different teams")
-    return _nba_call(_nba.player_props, home, away, date=date)
+    return _run(_league("nba").player_props, home, away, date=date)
 
 
 @app.get("/api/nba/props/market")
 def nba_props_market(home: str, away: str, key: str = ""):
-    """The model's props graded against the books' current prop lines."""
+    """The model's props against the sportsbooks' prop prices: 4 credits, shared by every visitor."""
     if home == away:
         raise HTTPException(400, "pick two different teams")
-    k = _resolve_key(key)
-    if not k:
-        return {"error": "no_key", "detail": "No odds API key configured on this server."}
-    return _nba_call(_nba.grade_props, home, away, k)
+    return _run(_league("nba").grade_props, home, away, key or None)
 
 
-@app.get("/api/nba/meta")
-def nba_meta():
-    return _nba.meta() | {
-        "note": ("Elo with a margin-of-victory multiplier, re-fitted on every refresh. The "
-                 "slope from rating gap to points and both spreads are measured on the stored "
-                 "games, not assumed. Walk-forward accuracy is on the most recent full season.")}
+@app.get("/api/{league}/meta")
+def league_meta(league: str):
+    return _run(_league(league).meta)
+
+
+@app.get("/api/{league}/teams")
+def league_teams(league: str):
+    mod = _league(league)
+    if not hasattr(mod, "teams"):
+        raise HTTPException(404, "this league has players, not teams")
+    return _run(mod.teams)
+
+
+@app.get("/api/{league}/fixtures")
+def league_fixtures(league: str, days: int = 7):
+    return {"fixtures": _run(_league(league).upcoming, max(1, min(days, 30))),
+            "note": "Official schedule, refreshed every half hour. Lines shown are the sportsbooks' current numbers."}
+
+
+@app.get("/api/{league}/predict")
+def league_predict(request: Request, league: str, home: str, away: str, neutral: bool = False, date: str | None = None):
+    """date: the fixture's start (ISO) so rest days are counted to the game, not to today."""
+    if home == away:
+        raise HTTPException(400, "pick two different teams")
+    out = _run(_league(league).predict, home, away, neutral, date=date)
+    _log_league(request, league, home, away, neutral)
+    return out
+
+
+@app.get("/api/nba/bestbets")          # the path older app builds call
+@app.get("/api/{league}/edges")
+def league_edges(league: str = "nba", key: str = ""):
+    return _run(_league(league).grade_odds, key or None)
+
+
+@app.get("/api/{league}/report")
+def league_report(league: str):
+    return _run(_league(league).report)
 
 
 @app.get("/admin")
@@ -1368,18 +1488,16 @@ def _build_fixtures(days: int) -> tuple[list[dict], str]:
     # continuously updated, and its events endpoint costs ZERO quota credits,
     # so the rail is genuinely live even when the historical feed is quiet/down.
     live_n = 0
-    odds_key = _resolve_key("")
+    odds_key = edge.api_key()
     if odds_key:
-        from .bestbets import LEAGUE_TO_SPORT, resolve_team
-        from .bestbets import BASE as ODDS_BASE
+        resolve_team = bestbets.resolve_team
         # the single league table: code -> (sport_key, league_name, country, rank)
-        for code, (sport, lgname, country, rank) in LEAGUE_TO_SPORT.items():
+        for code, (sport, lgname, country, rank) in bestbets.LEAGUE_TO_SPORT.items():
             try:
-                r2 = requests.get(f"{ODDS_BASE}/sports/{sport}/events",
-                                  params={"apiKey": odds_key}, timeout=8)
-                if r2.status_code != 200:
+                listed, err, _left = edge.odds_get(f"/sports/{sport}/events", {}, odds_key, timeout=8)
+                if err:
                     continue
-                for ev in r2.json() or []:
+                for ev in listed or []:
                     ct = ev.get("commence_time")
                     if not ct:
                         continue

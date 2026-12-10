@@ -1,0 +1,113 @@
+{
+ "measured": "2026-12-10",
+ "source": "ESPN game logs, product projection (backend/nba._blend_stats with the matchup scaling), walk-forward",
+ "sample": {
+  "2024-25": {
+   "player_games": 16074,
+   "players": 327
+  },
+  "2025-26": {
+   "player_games": 15461,
+   "players": 322
+  }
+ },
+ "stats": {
+  "points": {
+   "pooled": {
+    "nb_phi": 3.56,
+    "normal_var_intercept": 14.972,
+    "normal_var_slope": 2.158,
+    "skew": 0.543,
+    "level": 1.0212
+   },
+   "2024-25": {
+    "nb_phi": 3.58,
+    "normal_var_intercept": 13.629,
+    "normal_var_slope": 2.244,
+    "skew": 0.526,
+    "level": 1.0193
+   },
+   "2025-26": {
+    "nb_phi": 3.56,
+    "normal_var_intercept": 16.443,
+    "normal_var_slope": 2.064,
+    "skew": 0.559,
+    "level": 1.0231
+   }
+  },
+  "rebounds": {
+   "pooled": {
+    "nb_phi": 1.38,
+    "normal_var_intercept": 0.1,
+    "normal_var_slope": 1.386,
+    "skew": 0.783,
+    "level": 1.0078
+   },
+   "2024-25": {
+    "nb_phi": 1.38,
+    "normal_var_intercept": -0.075,
+    "normal_var_slope": 1.431,
+    "skew": 0.768,
+    "level": 1.0153
+   },
+   "2025-26": {
+    "nb_phi": 1.38,
+    "normal_var_intercept": 0.316,
+    "normal_var_slope": 1.333,
+    "skew": 0.808,
+    "level": 1.0001
+   }
+  },
+  "assists": {
+   "pooled": {
+    "nb_phi": 1.26,
+    "normal_var_intercept": 0.246,
+    "normal_var_slope": 1.233,
+    "skew": 0.871,
+    "level": 1.0258
+   },
+   "2024-25": {
+    "nb_phi": 1.26,
+    "normal_var_intercept": 0.278,
+    "normal_var_slope": 1.205,
+    "skew": 0.829,
+    "level": 1.0194
+   },
+   "2025-26": {
+    "nb_phi": 1.28,
+    "normal_var_intercept": 0.199,
+    "normal_var_slope": 1.268,
+    "skew": 0.914,
+    "level": 1.0325
+   }
+  },
+  "threes": {
+   "pooled": {
+    "nb_phi": 1.2,
+    "normal_var_intercept": 0.428,
+    "normal_var_slope": 0.98,
+    "skew": 0.959,
+    "level": 1.0225
+   },
+   "2024-25": {
+    "nb_phi": 1.2,
+    "normal_var_intercept": 0.477,
+    "normal_var_slope": 0.954,
+    "skew": 0.931,
+    "level": 1.0294
+   },
+   "2025-26": {
+    "nb_phi": 1.2,
+    "normal_var_intercept": 0.374,
+    "normal_var_slope": 1.009,
+    "skew": 0.989,
+    "level": 1.0151
+   }
+  }
+ },
+ "role_change_slope": {
+  "pooled": 0.476,
+  "2024-25": 0.486,
+  "2025-26": 0.465
+ }
+}

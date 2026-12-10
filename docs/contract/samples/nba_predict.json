@@ -1,0 +1,184 @@
+{
+ "sport": "basketball",
+ "market": null,
+ "home": {
+  "id": "Charlotte Hornets",
+  "name": "Charlotte Hornets",
+  "elo": 1371,
+  "rest_days": 3,
+  "injuries": [
+   {
+    "player": "Kon Knueppel",
+    "status": "Out",
+    "detail": "Hamstring",
+    "ppg": 3.0
+   }
+  ],
+  "injuries_unavailable": false
+ },
+ "away": {
+  "id": "New York Knicks",
+  "name": "New York Knicks",
+  "elo": 1549,
+  "rest_days": 5,
+  "injuries": [
+   {
+    "player": "Jordan Clarkson",
+    "status": "Out",
+    "detail": "Foot",
+    "ppg": 4.9
+   },
+   {
+    "player": "OG Anunoby",
+    "status": "Day-To-Day",
+    "detail": "Hamstring",
+    "ppg": 16.2
+   },
+   {
+    "player": "Dalton Knecht",
+    "status": "Day-To-Day",
+    "detail": "Knee",
+    "ppg": 3.2
+   }
+  ],
+  "injuries_unavailable": false
+ },
+ "neutral_venue": false,
+ "date": "2026-12-11",
+ "win_prob": {
+  "home": 0.4808,
+  "away": 0.5192,
+  "fair_odds": {
+   "home": 2.08,
+   "away": 1.93
+  }
+ },
+ "projected": {
+  "home": 106.6,
+  "away": 107.3,
+  "total": 213.8,
+  "margin": -0.7,
+  "spread": "New York Knicks -0.7"
+ },
+ "spreads": [
+  {
+   "line": -5.5,
+   "home_cover": 0.3311,
+   "away_cover": 0.6689
+  },
+  {
+   "line": -2.5,
+   "home_cover": 0.4111,
+   "away_cover": 0.5889
+  },
+  {
+   "line": 0.5,
+   "home_cover": 0.4949,
+   "away_cover": 0.5051
+  },
+  "... 2 more"
+ ],
+ "totals": [
+  {
+   "line": 206.0,
+   "over": 0.6531,
+   "under": 0.3469
+  },
+  {
+   "line": 210.0,
+   "over": 0.5763,
+   "under": 0.4237
+  },
+  {
+   "line": 214.0,
+   "over": 0.4965,
+   "under": 0.5035
+  },
+  "... 2 more"
+ ],
+ "margins": {
+  "home_by_11_plus": 0.2147,
+  "home_by_6_10": 0.1164,
+  "home_by_1_5": 0.1497,
+  "away_by_1_5": 0.1525,
+  "away_by_6_10": 0.1228,
+  "away_by_11_plus": 0.2439
+ },
+ "half_time": {
+  "home": 0.4834,
+  "away": 0.5166,
+  "proj_home": 53.5,
+  "proj_away": 53.8
+ },
+ "margin_note": "A New York Knicks lean by about 1; 30% of the time it stays within five.",
+ "inputs": {
+  "elo_gap": -178.1,
+  "points_per_elo": 0.034,
+  "rating_pts": -6.1,
+  "home_court_pts": 1.98,
+  "rest_adjust": 0.0,
+  "injury_adjust": 3.4,
+  "sd_margin": 14.2,
+  "sd_total": 19.9,
+  "half_share": 0.502,
+  "b2b_pts": 1.4,
+  "seasons": 6,
+  "games": 6917
+ },
+ "elo_history": {
+  "home": [
+   [
+    "2026-03-07",
+    1674
+   ],
+   [
+    "2026-03-09",
+    1638
+   ],
+   [
+    "2026-03-11",
+    1646
+   ],
+   "... 37 more"
+  ],
+  "away": [
+   [
+    "2026-04-23",
+    1655
+   ],
+   [
+    "2026-04-25",
+    1685
+   ],
+   [
+    "2026-04-29",
+    1703
+   ],
+   "... 37 more"
+  ]
+ },
+ "caveats": [
+  "Injury pricing is an assumption, not a fit: a player listed Out costs 55% of his scoring average, Doubtful or Questionable 25%, Day-To-Day 12%, capped at 10 points a side; 60% of that also comes off the side's projected total."
+ ],
+ "h2h": [
+  {
+   "date": "2026-04-12",
+   "home": "New York Knicks",
+   "away": "Charlotte Hornets",
+   "score": "96-110"
+  },
+  {
+   "date": "2026-03-26",
+   "home": "Charlotte Hornets",
+   "away": "New York Knicks",
+   "score": "114-103"
+  },
+  {
+   "date": "2025-12-04",
+   "home": "New York Knicks",
+   "away": "Charlotte Hornets",
+   "score": "119-104"
+  },
+  "... 5 more"
+ ]
+}

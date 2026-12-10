@@ -1,0 +1,93 @@
+file: data/nfl/games.csv
+games 7548, played 7469 (1999-09-12 to 2026-12-07)
+load 0.02s, full fit 2.96s (peak traced memory 43.6 MB), one rating pass 4 ms
+fitted on 6692 games (seasons 2002 on); sigma and key weights on 2687 games (seasons 2017-2026)
+rating passes run by the search: margin 79, totals 12
+margin rating parameters: {'k': 0.05, 'R': 0.4, 'kq': 0.03, 'Rq': 0.1, 'q0': -2.0, 'cap': 28.0, 'kh': 0.0005} | rest per day 0.218
+totals rating parameters: {'k': 0.04, 'R': 0.4, 'kmu': 0.002} | const +0.34 indoor +1.44 per mph over 10 -0.390
+sigma: margin around closing spread 12.73, around model 13.04; total around closing total 13.32, around model 13.65
+home field now 1.79 points
+key-number weights (margin: weight): {0: 0.12, 1: 0.77, 2: 0.84, 3: 2.75, 4: 0.87, 5: 0.83, 6: 1.29, 7: 1.66, 8: 0.94, 9: 0.35, 10: 1.11, 11: 0.47, 13: 0.53, 14: 1.47, 17: 1.43}
+
+key-number table (favourite's market line sits on the number):
+ number  push  fair_lay_k_minus_half  fair_lay_k_plus_half  fair_take_k_plus_half
+      1 0.024               -104.954               104.954               -104.954
+      2 0.026               -105.386               105.386               -105.386
+      3 0.086               -118.865               118.865               -118.865
+      4 0.027               -105.596               105.596               -105.596
+      5 0.026               -105.359               105.359               -105.359
+      6 0.040               -108.431               108.431               -108.431
+      7 0.052               -110.905               110.905               -110.905
+      8 0.029               -106.038               106.038               -106.038
+      9 0.011               -102.204               102.204               -102.204
+     10 0.035               -107.225               107.225               -107.225
+     11 0.015               -103.019               103.019               -103.019
+     12 0.016               -103.202               103.202               -103.202
+     13 0.017               -103.408               103.408               -103.408
+     14 0.046               -109.696               109.696               -109.696
+     15 0.015               -103.013               103.013               -103.013
+     16 0.024               -104.871               104.871               -104.871
+     17 0.045               -109.365               109.365               -109.365
+
+teaser legs, 6 points, from the fitted distribution (line at a fair 50/50):
+  favourite -8.5 to -2.5     win 0.740 push 0.000 -> win excluding pushes 0.740
+  favourite -8 to -2         win 0.729 push 0.022 -> win excluding pushes 0.745
+  favourite -7.5 to -1.5     win 0.739 push 0.000 -> win excluding pushes 0.739
+  underdog +1.5 to +7.5      win 0.746 push 0.000 -> win excluding pushes 0.746
+  underdog +2 to +8          win 0.735 push 0.026 -> win excluding pushes 0.754
+  underdog +2.5 to +8.5      win 0.750 push 0.000 -> win excluding pushes 0.750
+  favourite -3 to +3         win 0.644 push 0.077 -> win excluding pushes 0.697
+  underdog +3 to +9          win 0.713 push 0.010 -> win excluding pushes 0.720
+  favourite -5.5 to +0.5     win 0.687 push 0.000 -> win excluding pushes 0.687
+  underdog +5.5 to +11.5     win 0.680 push 0.000 -> win excluding pushes 0.680
+  favourite -10 to -4        win 0.667 push 0.023 -> win excluding pushes 0.684
+  break-even per leg, two legs: -110 0.7237, -120 0.7385, -130 0.7518
+
+next games (model beside the current market number in the file):
+           game          home_qb            away_qb  model_margin  market_spread  p_home_model  p_home_from_spread  p_home_moneyline  model_total  market_total
+ 2026_14_MIN_NE     Tommy DeVito       Kirk Cousins          -0.9           -4.5         0.473               0.338             0.332         40.1          39.5
+2026_14_ATL_CLE  Shedeur Sanders        Andy Dalton           4.1            3.0         0.620               0.595             0.614         40.8          35.5
+2026_14_CHI_MIA      Kyle McCord     Caleb Williams         -12.2          -15.5         0.178               0.125             0.107         44.8          40.5
+2026_14_DEN_NYJ       Geno Smith             Bo Nix          -5.1           -3.0         0.350               0.405             0.419         44.4          42.5
+2026_14_HOU_WAS   Jayden Daniels        C.J. Stroud          -2.7           -3.0         0.421               0.405             0.414         45.3          44.5
+2026_14_IND_PHI   Joe Milton III Anthony Richardson           0.2            2.5         0.506               0.552             0.562         47.5          41.5
+ 2026_14_KC_CIN       Joe Burrow    Patrick Mahomes          -3.6           -2.5         0.393               0.448             0.433         45.3          46.5
+ 2026_14_NO_CAR      Bryce Young    Spencer Rattler           6.3            5.5         0.682               0.686             0.684         47.0          45.5
+ 2026_14_TB_BAL  Jacoby Brissett     Baker Mayfield          -1.1            2.5         0.469               0.552             0.558         46.7          43.5
+2026_14_TEN_DET       Jared Goff           Cam Ward          13.6            9.5         0.848               0.790             0.812         52.9          54.5
+ 2026_14_LAC_LV Fernando Mendoza     Justin Herbert           4.2            3.0         0.624               0.595             0.591         46.6          43.5
+  2026_14_LA_SF      Brock Purdy   Matthew Stafford           2.7            5.5         0.581               0.686             0.695         48.5          46.5
+2026_14_NYG_SEA      Sam Darnold      J.J. McCarthy          10.1            7.5         0.776               0.761             0.754         43.2          40.5
+ 2026_14_BUF_GB      Jordan Love         Josh Allen          -4.9           -2.5         0.358               0.448             0.435         48.3          49.5
+2026_14_PIT_JAX  Trevor Lawrence      Mason Rudolph           7.4            6.5         0.711               0.720             0.720         43.3          38.5
+ 2026_15_SF_LAC   Justin Herbert        Brock Purdy         -11.7          -13.5         0.190               0.158             0.122         48.0          46.5
+
+== walk-forward evaluation, seasons 2015-2026 ==
+                               model    n  accuracy  brier  logloss     mae    rmse    bias
+model (ratings + quarterback + rest) 3221    0.6551 0.2199   0.6296 10.0904 12.9577 -0.2852
+                      closing spread 3221    0.6620 0.2118   0.6114  9.7782 12.6700  0.0023
+win probability from a plain normal instead of the key-number pmf: Brier model 0.2199, closing 0.2124
+margin = a*model + b*closing spread: a = 0.033 +-0.086, b = 1.012 +-0.084
+  model vs closing spread, |difference| in [1,2): 401-434-21  48.0% +-1.7  return at -110 -8.1%
+  model vs closing spread, |difference| in [2,3): 291-317-22  47.9% +-2.0  return at -110 -8.3%
+  model vs closing spread, |difference| in [3,99): 383-360-19  51.5% +-1.8  return at -110 -1.6%
+  model vs closing spread, |difference| in [0,99): 1545-1594-82  49.2% +-0.9  return at -110 -5.9%
+  totals rating + roof + wind  total MAE 10.772 RMSE 13.571 bias -0.260
+  totals rating + roof         total MAE 10.810 RMSE 13.615 bias -0.568
+  closing total                total MAE 10.446 RMSE 13.229 bias +0.438
+parameters chosen by season:
+           k    R    kq   Rq   q0   cap       kh  rest_coef   indoor     wind  sigma_model  sigma_market
+season                                                                                                  
+2015    0.06  0.4  0.02  0.0 -1.0  28.0  0.00025    0.19012  0.91145 -0.39795     13.81091      13.67681
+2016    0.05  0.4  0.03  0.1 -2.0  28.0  0.00025    0.22300  0.85072 -0.40704     13.77588      13.66967
+2017    0.05  0.4  0.03  0.1 -2.0  28.0  0.00025    0.22263  1.00582 -0.34438     13.61477      13.51123
+2018    0.05  0.4  0.03  0.1 -2.0  28.0  0.00025    0.21998  0.87975 -0.36232     13.62269      13.48985
+2019    0.05  0.5  0.03  0.0 -1.0  28.0  0.00025    0.20817  0.92887 -0.38810     13.52459      13.40283
+2020    0.05  0.4  0.03  0.1 -2.0  28.0  0.00050    0.18878  1.07962 -0.38057     13.42341      13.27366
+2021    0.06  0.4  0.03  0.0 -1.0  21.0  0.00050    0.18864  1.34662 -0.37487     13.28101      13.15151
+2022    0.06  0.3  0.03  0.0 -1.0  21.0  0.00050    0.17852  1.33308 -0.39752     13.31322      13.14090
+2023    0.06  0.4  0.02  0.0 -1.0  28.0  0.00100    0.17022  1.37039 -0.39180     13.08676      12.90285
+2024    0.06  0.5  0.02  0.0 -1.0  28.0  0.00050    0.18305  1.45885 -0.38733     13.16452      12.94547
+2025    0.05  0.4  0.03  0.1 -1.0  28.0  0.00050    0.18077  1.45139 -0.38998     13.01109      12.76916
+2026    0.05  0.4  0.03  0.1 -1.0  28.0  0.00050    0.19189  1.40902 -0.39214     12.98951      12.69723
+evaluation took 3.4s

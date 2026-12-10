@@ -1,13 +1,21 @@
 {
   "name": "Plus100",
   "short_name": "Plus100",
-  "description": "Football and NBA predictions with live odds comparison.",
+  "description": "Soccer, basketball, football and tennis: fair prices, the sportsbooks' best prices and where they differ.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F2F7F0",
-  "theme_color": "#F2F7F0",
+  "background_color": "#14161A",
+  "theme_color": "#14161A",
   "icons": [
-    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }

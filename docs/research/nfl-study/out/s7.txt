@@ -1,0 +1,75 @@
+QB id missing among played 2002+: 0 0
+
+===== 2002-2026: team margin residual when the QB is not the primary starter =====
+share of team-games started by a non-primary QB (ex post): 15.5% ; by walk-forward definition: 22.3%
+  ex-post backup starts, opp has primary                       vs model -3.97 +-0.31 (n=1743, t=-12.7)     | vs line -2.39 +-0.31 (n=1743, t=-7.7)
+  ex-post primary starts, opp has primary                      vs model -0.00 +-0.14 (n=9568, t=-0.0)      | vs line +0.00 +-0.13 (n=9568, t=+0.0)
+  ex-post backup, all                                          vs model -3.34 +-0.29 (n=2073, t=-11.4)     | vs line -2.01 +-0.28 (n=2073, t=-7.1)
+  walk-forward: starter is not the usual starter, opp usual    vs model -1.78 +-0.28 (n=2248, t=-6.3)      | vs line -0.31 +-0.27 (n=2248, t=-1.1)
+     ... first game of that change (switch)                    vs model -3.16 +-0.46 (n=873, t=-6.9)       | vs line -0.99 +-0.45 (n=873, t=-2.2)
+     ... 2nd-3rd consecutive start                             vs model -1.37 +-0.43 (n=926, t=-3.2)       | vs line -0.10 +-0.42 (n=926, t=-0.2)
+     ... 4th+ consecutive start                                vs model +0.07 +-0.62 (n=449, t=+0.1)       | vs line +0.55 +-0.60 (n=449, t=+0.9)
+  usual starter returns after missing >=1 game                 vs model -0.27 +-0.82 (n=297, t=-0.3)       | vs line -0.44 +-0.80 (n=297, t=-0.6)
+  week 1 new starter (differs from last season's usual)        vs model +0.16 +-0.87 (n=246, t=+0.2)       | vs line +0.46 +-0.86 (n=246, t=+0.5)
+  ATS record of teams starting a non-usual QB: 1102-1090 (50.3%)
+
+===== 2015-2026: team margin residual when the QB is not the primary starter =====
+share of team-games started by a non-primary QB (ex post): 15.4% ; by walk-forward definition: 23.1%
+  ex-post backup starts, opp has primary                       vs model -3.94 +-0.44 (n=815, t=-9.0)       | vs line -1.82 +-0.43 (n=815, t=-4.2)
+  ex-post primary starts, opp has primary                      vs model -0.00 +-0.19 (n=4634, t=-0.0)      | vs line +0.00 +-0.19 (n=4634, t=+0.0)
+  ex-post backup, all                                          vs model -3.24 +-0.41 (n=993, t=-7.8)       | vs line -1.49 +-0.40 (n=993, t=-3.8)
+  walk-forward: starter is not the usual starter, opp usual    vs model -2.12 +-0.39 (n=1090, t=-5.4)      | vs line -0.26 +-0.38 (n=1090, t=-0.7)
+     ... first game of that change (switch)                    vs model -3.47 +-0.63 (n=441, t=-5.5)       | vs line -0.86 +-0.61 (n=441, t=-1.4)
+     ... 2nd-3rd consecutive start                             vs model -1.43 +-0.62 (n=438, t=-2.3)       | vs line +0.20 +-0.60 (n=438, t=+0.3)
+     ... 4th+ consecutive start                                vs model -0.74 +-0.83 (n=211, t=-0.9)       | vs line +0.05 +-0.81 (n=211, t=+0.1)
+  usual starter returns after missing >=1 game                 vs model -0.49 +-1.16 (n=150, t=-0.4)       | vs line -0.62 +-1.15 (n=150, t=-0.5)
+  week 1 new starter (differs from last season's usual)        vs model +0.24 +-1.18 (n=128, t=+0.2)       | vs line +0.48 +-1.18 (n=128, t=+0.4)
+  ATS record of teams starting a non-usual QB: 541-520 (51.0%)
+
+===== 2002-2014: team margin residual when the QB is not the primary starter =====
+share of team-games started by a non-primary QB (ex post): 15.6% ; by walk-forward definition: 21.6%
+  ex-post backup starts, opp has primary                       vs model -4.00 +-0.45 (n=928, t=-9.0)       | vs line -2.89 +-0.44 (n=928, t=-6.6)
+  ex-post primary starts, opp has primary                      vs model +0.00 +-0.20 (n=4934, t=+0.0)      | vs line +0.00 +-0.19 (n=4934, t=+0.0)
+  ex-post backup, all                                          vs model -3.44 +-0.41 (n=1080, t=-8.3)      | vs line -2.48 +-0.41 (n=1080, t=-6.1)
+  walk-forward: starter is not the usual starter, opp usual    vs model -1.45 +-0.41 (n=1158, t=-3.6)      | vs line -0.37 +-0.40 (n=1158, t=-0.9)
+     ... first game of that change (switch)                    vs model -2.84 +-0.67 (n=432, t=-4.2)       | vs line -1.12 +-0.66 (n=432, t=-1.7)
+     ... 2nd-3rd consecutive start                             vs model -1.32 +-0.61 (n=488, t=-2.2)       | vs line -0.37 +-0.60 (n=488, t=-0.6)
+     ... 4th+ consecutive start                                vs model +0.79 +-0.90 (n=238, t=+0.9)       | vs line +1.00 +-0.89 (n=238, t=+1.1)
+  usual starter returns after missing >=1 game                 vs model -0.05 +-1.16 (n=147, t=-0.0)       | vs line -0.27 +-1.13 (n=147, t=-0.2)
+  week 1 new starter (differs from last season's usual)        vs model +0.07 +-1.29 (n=118, t=+0.1)       | vs line +0.44 +-1.25 (n=118, t=+0.4)
+  ATS record of teams starting a non-usual QB: 561-570 (49.6%)
+
+== game-level regression of model home residual on (home backup - away backup), walk-forward flags ==
+  2002-2026 vs model: effect per non-usual QB -1.78 +-0.28  (games with dq!=0: 2248)
+  2002-2026 vs line: effect per non-usual QB -0.31 +-0.28  (games with dq!=0: 2248)
+  2015-2026 vs model: effect per non-usual QB -2.12 +-0.39  (games with dq!=0: 1090)
+  2015-2026 vs line: effect per non-usual QB -0.26 +-0.38  (games with dq!=0: 1090)
+  2002-2014 vs model: effect per non-usual QB -1.45 +-0.41  (games with dq!=0: 1158)
+  2002-2014 vs line: effect per non-usual QB -0.37 +-0.40  (games with dq!=0: 1158)
+
+2015+: mean (closing line - model margin) from the backup team's side: -1.86 +-0.10 (n=1090, t=-19.0)
+  i.e. the market rates the team that many points below what the results-only model does
+  first game of the change: -2.61 +-0.18 (n=441, t=-14.7)
+
+QB-aware grid size 588
+2002-2014 best: [(13.7588, (0.05, 0.4, 0.03, 0.1, -2.0)), (13.7596, (0.05, 0.4, 0.03, 0.1, -3.0)), (13.76, (0.05, 0.4, 0.03, 0.1, -1.0)), (13.7603, (0.05, 0.5, 0.03, 0.1, -2.0)), (13.7606, (0.06, 0.4, 0.02, 0.0, -3.0))] | best without QB term: (13.8232, (0.08, 0.4, 0.0, 0.0, 0.0))
+2002-2026 best: [(13.3737, (0.05, 0.4, 0.03, 0.1, -1.0)), (13.3737, (0.05, 0.4, 0.03, 0.1, -2.0)), (13.3746, (0.05, 0.5, 0.03, 0.1, -2.0)), (13.3749, (0.05, 0.5, 0.03, 0.1, -1.0)), (13.3761, (0.05, 0.4, 0.03, 0.1, 0.0))] | best without QB term: (13.4461, (0.08, 0.4, 0.0, 0.0, 0.0))
+chosen per season: {2015: (0.05, 0.4, 0.03, 0.1, -2.0), 2016: (0.05, 0.4, 0.03, 0.1, -2.0), 2017: (0.05, 0.4, 0.03, 0.1, -2.0), 2018: (0.05, 0.4, 0.03, 0.1, -2.0), 2019: (0.06, 0.5, 0.02, 0.0, 0.0), 2020: (0.06, 0.5, 0.02, 0.0, -3.0), 2021: (0.06, 0.5, 0.02, 0.0, 0.0), 2022: (0.06, 0.4, 0.02, 0.0, 0.0), 2023: (0.05, 0.4, 0.03, 0.1, -1.0), 2024: (0.05, 0.4, 0.03, 0.1, -1.0), 2025: (0.05, 0.4, 0.03, 0.1, -1.0), 2026: (0.05, 0.4, 0.03, 0.1, -1.0)}
+                       label     n     acc   brier  logloss      mae     rmse    bias
+0  Points rating, online HFA  3221  0.6411  0.2218   0.6341  10.1295  13.0499 -0.2431
+1  Points rating + QB rating  3221  0.6573  0.2199   0.6298  10.0834  12.9508 -0.0881
+2   Mean of Elo/points/ridge  3221  0.6417  0.2212   0.6327  10.1039  13.0198 -0.2404
+3             Closing spread  3221  0.6620  0.2122   0.6123   9.7782  12.6700  0.0023
+margin ~ a*qb_model + b*spread (no intercept): a=0.054 +-0.086, b=0.995 +-0.083
+   QB model vs line |diff| in [0,1): 482-487-23  win% 0.497 (n=969, z vs 50% -0.16)  ROI@-110 -4.921%
+   QB model vs line |diff| in [1,2): 370-436-24  win% 0.459 (n=806, z vs 50% -2.32)  ROI@-110 -12.004%
+   QB model vs line |diff| in [2,3): 307-320-16  win% 0.490 (n=627, z vs 50% -0.52)  ROI@-110 -6.362%
+   QB model vs line |diff| in [3,99): 383-354-19  win% 0.520 (n=737, z vs 50% +1.07)  ROI@-110 -0.770%
+   QB model vs line |diff| in [2,99): 690-674-35  win% 0.506 (n=1364, z vs 50% +0.43)  ROI@-110 -3.340%
+   QB model vs line |diff| in [4,99): 217-203-9  win% 0.517 (n=420, z vs 50% +0.68)  ROI@-110 -1.335%
+mean |qb model - line| 2.11 vs |points model - line| 2.32
+  weeks 1-4: n=762 MAE points 10.05  QB-aware 10.14  line 9.85
+  weeks 5-14: n=1719 MAE points 10.03  QB-aware 10.01  line 9.72
+  weeks 15-18 REG: n=607 MAE points 10.59  QB-aware 10.31  line 9.89
+config (0.05, 0.4, 0.03, 0.1, -1.0) top current QB values: [('Patrick Mahomes', 5.81), ('Josh Allen', 5.37), ('Sam Darnold', 3.98), ('Jared Goff', 3.82), ('Brock Purdy', 3.42), ('Matthew Stafford', 3.32), ('Joe Burrow', 3.31), ('Lamar Jackson', 3.15)] bottom: [('Daniel Jones', -2.17), ('Cam Ward', -2.44), ('Jacoby Brissett', -2.45), ('Spencer Rattler', -3.44), ('Gardner Minshew', -3.59)]
+top team ratings: [(4.8, 'CHI'), (4.76, 'SF'), (4.73, 'SEA'), (3.97, 'JAX'), (3.22, 'LA'), (3.16, 'BUF')]

@@ -1,0 +1,34 @@
+ARG 6430 2012-08-03 2026-10-20 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+AUT 2692 2012-07-21 2026-10-18 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+BRA 5629 2012-05-19 2026-10-20 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+CHN 3032 2014-03-07 2026-10-18 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+DNK 3018 2012-07-13 2026-10-19 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+FIN 2710 2012-04-15 2026-10-21 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+IRL 2733 2012-03-02 2026-10-19 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+JPN 4633 2012-03-10 2026-10-21 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+MEX 4770 2012-07-21 2026-10-22 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+NOR 3566 2012-03-23 2026-10-18 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+POL 4179 2012-08-17 2026-10-19 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+ROU 4278 2012-07-20 2026-10-19 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+RUS 3416 2012-07-20 2026-08-02 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'd']
+SWE 3576 2012-03-31 2026-10-19 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+SWZ 2735 2012-07-13 2026-10-11 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+USA 6267 2012-03-10 2026-10-22 ['Country', 'League', 'Season', 'Date', 'Time', 'Home', 'Away', 'HG', 'AG', 'Res', 'PSCH', 'PSCD', 'PSCA', 'MaxCH', 'MaxCD', 'MaxCA', 'AvgCH', 'AvgCD', 'AvgCA', 'BFECH', 'BFECD', 'BFECA', 'B365CH', 'B365CD', 'B365CA', 'd']
+['AG', 'AvgCA', 'AvgCD', 'AvgCH', 'Away', 'B365CA', 'B365CD', 'B365CH', 'BFECA', 'BFECD', 'BFECH', 'Country', 'Date', 'HG', 'Home', 'League', 'MaxCA', 'MaxCD', 'MaxCH', 'PSCA', 'PSCD', 'PSCH', 'Res', 'Season', 'Time', 'd']
+      AvgCH  B365CH  BFECH  MaxCH  PSCH     n
+d                                            
+2012   2995       0      0   2995  2982  2995
+2013   4013       0      0   4013  4012  4013
+2014   4205       0      0   4205  4190  4205
+2015   4422       0      0   4422  4416  4422
+2016   4338       0      0   4338  4318  4338
+2017   4394       0      0   4394  4364  4394
+2018   4335       0      0   4335  4326  4335
+2019   4329       0      0   4329  4321  4329
+2020   3435       0      0   3435  3417  3440
+2021   4766       0      0   4766  4753  4766
+2022   4646       0      0   4646  4634  4650
+2023   4699       0      0   4699  4696  4699
+2024   4754       0   2215   4754  4749  4754
+2025   4633    1724   4471   4633  4221  4713
+2026   3611    3499   3090   3611     0  3611

@@ -11,81 +11,103 @@ import {
   Text, TextInput, View, useColorScheme,
 } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient as SvgGrad, Path, Polygon, Polyline, Rect,
+import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGrad, Path, Polyline, Rect,
   Stop, Text as SvgText } from "react-native-svg";
 
 const DEFAULT_SERVER = "https://plus100.onrender.com";
 
-/* Matchday, one standard mode: bright, airy, grass-green and alive, the feel of
-   a summer World Cup afternoon, not a studio at midnight.
-   Semantic slots (names stable across the codebase):
-     lime  = primary accent: our model, actions, active states (grass green)
-     sky   = the market / bookmakers / away side (kit blue)
-     pitch = positive value, wins, confirmed edge (deep green)
-     red   = losses, negative edge   amber = caution */
-const C_FOOTBALL = {
-  bg: "#F2F7F0", panel: "#FFFFFF", panel2: "#EAF2E6", line: "#D9E5D4",
-  chalk: "#16251A", dim: "#49604C", muted: "#7C917E",
-  lime: "#17A54B", limeDim: "rgba(23,165,75,0.12)", limeDeep: "#0C7A36",
-  red: "#E23A50", amber: "#D97E06", sky: "#2D7FF0",
-  pitch: "#0C8A3E", pitchDim: "rgba(12,138,62,0.10)", pitchDeep: "#0A5B33",
-  onAccent: "#FFFFFF", statusBar: "dark-content", sport: "football",
-  heroBg: "#0E713A", heroBorder: "#0F6B33", bannerKicker: "#CFF5D6", bannerSub: "#D9F4DF",
-  loaderShadow: "#1A2B1E", secIcon: "#7C917E",
-  // the two grass gradients: welcome banner + CTA, and the hero fallback
-  gradFrom: "#1CB258", gradTo: "#0B7A38", heroFrom: "#188F46", heroTo: "#0A6B31",
-  underBar: "rgba(22,37,26,0.28)", fav: "#0C7A36", track: "#D9E5D4", thumb: "#FFFFFF", onDark: false,
+/* One palette per sport, each with a day and a night version (contrast-checked
+   in docs/research/design-tokens-tables.md). Slots are semantic: accent = our
+   model, actions and active states; market = the sportsbooks; pos / neg = value
+   and loss; warn = caution. Screens never name a sport colour. */
+const THEMES = {
+  soccer: {
+    light: {  // Matchday
+      bg: "#F2F7F0", panel: "#FFFFFF", panel2: "#EAF2E6", sideBg: "#FFFFFF", heroBg: "#0E713A", heroInk: "#FFFFFF",
+      heroDim: "rgba(255,255,255,0.85)", heroLine: "#D9E5D4", track: "#EAF2E6", line: "#D9E5D4",
+      lineStrong: "#7D8D7D", ink: "#16251A", dim: "#49604C", muted: "#5B715E", accent: "#0C9D45",
+      accentInk: "#007632", accentFill: "#007632", onAccent: "#FFFFFF", accentSoft: "rgba(12,157,69,0.12)",
+      fav: "#007632", market: "#49604C", pos: "#007632", neg: "#C8204F", warn: "#85630A",
+      overlay: "rgba(22,37,26,0.5)", thumb: "#FFFFFF", r: 16, rCtl: 12, rScale: 1.0, statusBar: "dark-content",
+      onDark: false, glow: false,
+    },
+    dark: {  // Floodlights
+      bg: "#090F0A", panel: "#121913", panel2: "#18221A", sideBg: "#0C120D", heroBg: "#0F3B22", heroInk: "#FFFFFF",
+      heroDim: "rgba(255,255,255,0.78)", heroLine: "rgba(255,255,255,0.1)", track: "#1F2A21",
+      line: "rgba(255,255,255,0.08)", lineStrong: "#6B736C", ink: "#EDF2ED", dim: "#AAB2AB", muted: "#818B83",
+      accent: "#40D872", accentInk: "#88E79E", accentFill: "#40D872", onAccent: "#04160A",
+      accentSoft: "rgba(64,216,114,0.14)", fav: "#40D872", market: "#AAB2AB", pos: "#40D872", neg: "#FF637E",
+      warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)", thumb: "#EDF2ED", r: 16, rCtl: 12, rScale: 1.0,
+      statusBar: "light-content", onDark: true, glow: true,
+    },
+  },
+  basketball: {
+    light: {  // Hardwood
+      bg: "#FBF4EC", panel: "#FFFFFF", panel2: "#F6E8DA", sideBg: "#FFFFFF", heroBg: "#FFFFFF", heroInk: "#2A1A10",
+      heroDim: "#7E6350", heroLine: "#EAD5BF", track: "#F1E6DA", line: "#EAD5BF", lineStrong: "#93816E",
+      ink: "#2A1A10", dim: "#5A4636", muted: "#7E6350", accent: "#DE5A00", accentInk: "#AE420C",
+      accentFill: "#DE5A00", onAccent: "#140A04", accentSoft: "rgba(222,90,0,0.13)", fav: "#AE420C",
+      market: "#5A4636", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(42,26,16,0.5)",
+      thumb: "#FFFFFF", r: 12, rCtl: 8, rScale: 0.62, statusBar: "dark-content", onDark: false, glow: false,
+    },
+    dark: {  // Arena
+      bg: "#0C0D11", panel: "#15171D", panel2: "#1C1F26", sideBg: "#0F1014", heroBg: "#111318", heroInk: "#F4F1EC",
+      heroDim: "#8C877F", heroLine: "rgba(255,255,255,0.1)", track: "#22262E", line: "rgba(255,255,255,0.08)",
+      lineStrong: "#6C7077", ink: "#F4F1EC", dim: "#B5AFA6", muted: "#8C877F", accent: "#FF7A1A",
+      accentInk: "#FF9A4D", accentFill: "#FF7A1A", onAccent: "#140A04", accentSoft: "rgba(255,122,26,0.14)",
+      fav: "#FF7A1A", market: "#B5AFA6", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
+      thumb: "#F4F1EC", r: 12, rCtl: 8, rScale: 0.62, statusBar: "light-content", onDark: true, glow: true,
+    },
+  },
+  football: {
+    light: {  // Gridiron
+      bg: "#F2F5FB", panel: "#FFFFFF", panel2: "#E8EDF6", sideBg: "#FFFFFF", heroBg: "#FFFFFF", heroInk: "#142036",
+      heroDim: "#626A79", heroLine: "#D6DDE8", track: "#E1E6F0", line: "#D6DDE8", lineStrong: "#7C838F",
+      ink: "#142036", dim: "#4E5664", muted: "#626A79", accent: "#245FD4", accentInk: "#245FD4",
+      accentFill: "#245FD4", onAccent: "#FFFFFF", accentSoft: "rgba(36,95,212,0.1)", fav: "#245FD4",
+      market: "#4E5664", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(20,32,54,0.5)",
+      thumb: "#FFFFFF", r: 6, rCtl: 4, rScale: 0.38, statusBar: "dark-content", onDark: false, glow: false,
+    },
+    dark: {  // Primetime
+      bg: "#070D17", panel: "#0F1724", panel2: "#16202E", sideBg: "#0A111A", heroBg: "#0C141F", heroInk: "#EDF0F6",
+      heroDim: "#838992", heroLine: "rgba(255,255,255,0.1)", track: "#1C2738", line: "rgba(255,255,255,0.08)",
+      lineStrong: "#6C7179", ink: "#EDF0F6", dim: "#AAB0B9", muted: "#838992", accent: "#5E9EFD",
+      accentInk: "#87B6FB", accentFill: "#5E9EFD", onAccent: "#06101F", accentSoft: "rgba(94,158,253,0.16)",
+      fav: "#5E9EFD", market: "#AAB0B9", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
+      thumb: "#EDF0F6", r: 6, rCtl: 4, rScale: 0.38, statusBar: "light-content", onDark: true, glow: true,
+    },
+  },
+  tennis: {
+    light: {  // Centre court
+      bg: "#F6F4FA", panel: "#FFFFFF", panel2: "#EFEBF4", sideBg: "#FFFFFF", heroBg: "#FFFFFF", heroInk: "#251B32",
+      heroDim: "#6E6777", heroLine: "#DFDAE6", track: "#E8E4EE", line: "#DFDAE6", lineStrong: "#85808C",
+      ink: "#251B32", dim: "#5A5362", muted: "#6E6777", accent: "#8A44C1", accentInk: "#8A44C1",
+      accentFill: "#8A44C1", onAccent: "#FFFFFF", accentSoft: "rgba(138,68,193,0.1)", fav: "#8A44C1",
+      market: "#5A5362", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(37,27,50,0.5)",
+      thumb: "#FFFFFF", r: 16, rCtl: 12, rScale: 1.0, statusBar: "dark-content", onDark: false, glow: false,
+    },
+    dark: {  // Night session
+      bg: "#0F0C13", panel: "#19151F", panel2: "#221D28", sideBg: "#120F16", heroBg: "#15111A", heroInk: "#F1EFF5",
+      heroDim: "#8A8690", heroLine: "rgba(255,255,255,0.1)", track: "#292331", line: "rgba(255,255,255,0.08)",
+      lineStrong: "#716E76", ink: "#F1EFF5", dim: "#B1ADB7", muted: "#8A8690", accent: "#BF8FF4",
+      accentInk: "#CFAEF8", accentFill: "#BF8FF4", onAccent: "#170B2B", accentSoft: "rgba(191,143,244,0.16)",
+      fav: "#BF8FF4", market: "#B1ADB7", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
+      thumb: "#F1EFF5", r: 16, rCtl: 12, rScale: 1.0, statusBar: "light-content", onDark: true, glow: true,
+    },
+  },
 };
-/* Basketball: an arena scoreboard after the lights go down. Near-black hardwood
-   charcoal, warm off-white ink, ONE orange accent, hairline structure. Every slot
-   is remapped so no grass green reaches a basketball screen. */
-let C = C_FOOTBALL;
-/* Basketball, light: a cream hardwood court, warm ink, the same single orange accent.
-   The default; the dark arena below is chosen in Settings or by the system. */
-const CB_LIGHT = { ...C_FOOTBALL, sport: "basketball",
-  bg: "#FBF4EC", panel: "#FFFFFF", panel2: "#F6E8DA", line: "#EAD5BF",
-  chalk: "#2A1A10", dim: "#5A4636", muted: "#7E6350",
-  lime: "#F2691D", limeDim: "rgba(242,105,29,0.13)", limeDeep: "#B9470E",
-  red: "#E23A50", amber: "#D97E06", sky: "#2D7FF0",
-  pitch: "#B9470E", pitchDim: "rgba(185,71,14,0.10)", pitchDeep: "#5A2808",
-  onAccent: "#140A04", statusBar: "dark-content",
-  heroBg: "#FFFFFF", heroBorder: "#EAD5BF", bannerKicker: "#B9470E", bannerSub: "#5A4636",
-  loaderShadow: "#2A1A10", secIcon: "#F2691D",
-  underBar: "rgba(42,26,16,0.28)", fav: "#B9470E", track: "#D9C7B4", thumb: "#FFFFFF", onDark: false,
-};
-const CB_DARK = { ...C_FOOTBALL, sport: "basketball",
-  bg: "#0C0D11", panel: "#15171D", panel2: "#1C1F26", line: "rgba(255,255,255,0.08)",
-  chalk: "#F4F1EC", dim: "#B5AFA6", muted: "#8A857D",
-  lime: "#FF7A1A", limeDim: "rgba(255,122,26,0.16)", limeDeep: "#FF9A4D",
-  red: "#FF5C6C", amber: "#FFC46B", sky: "#6FB1FF",
-  pitch: "#FF7A1A", pitchDim: "rgba(255,122,26,0.10)", pitchDeep: "#FF9A4D",
-  onAccent: "#140A04", statusBar: "light-content",
-  heroBg: "#111318", heroBorder: "rgba(255,255,255,0.10)", bannerKicker: "#FF9A4D", bannerSub: "#B5AFA6",
-  loaderShadow: "#F4F1EC", secIcon: "#FF7A1A",
-  underBar: "rgba(255,255,255,0.28)", fav: "#FF7A1A", track: "#2A2E37", thumb: "#F4F1EC", onDark: true,
-};
+for (const [sport, modes] of Object.entries(THEMES))
+  for (const [mode, t] of Object.entries(modes)) Object.assign(t, { sport, key: sport + mode, board: sport !== "soccer" });
+let C = THEMES.soccer.light;      // the live theme: set by Root on every render
 
-/* the brand mark: one ball, football on the left, basketball on the right, a white plus.
-   Fixed colours on every screen so the logo never changes with the sport. */
+/* the brand mark: a plus inside a ring with one segment per sport. Fixed colours on every screen. */
+const MARK = [["M12.67 10.01A18 18 0 0 1 35.33 10.01", "#40D872"], ["M37.99 12.67A18 18 0 0 1 37.99 35.33", "#FF7A1A"], ["M35.33 37.99A18 18 0 0 1 12.67 37.99", "#5E9EFD"], ["M10.01 35.33A18 18 0 0 1 10.01 12.67", "#BF8FF4"]];
 function LogoMark({ size = 34 }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48" accessibilityLabel="Plus100">
-      <Defs>
-        <ClipPath id="lmL"><Rect x="0" y="0" width="24" height="48" /></ClipPath>
-        <ClipPath id="lmR"><Rect x="24" y="0" width="24" height="48" /></ClipPath>
-      </Defs>
-      <G clipPath="url(#lmL)">
-        <Circle cx="24" cy="24" r="23" fill="#17A54B" />
-        <Polygon points="14,21 20,17 25,22 22,29 15,28" fill="#0B5E2F" />
-        <Path d="M14 21L7 17M20 17l1-8M25 22l7-2M22 29l3 7M15 28l-7 4" stroke="#0B5E2F" strokeWidth="2" fill="none" strokeLinecap="round" />
-      </G>
-      <G clipPath="url(#lmR)">
-        <Circle cx="24" cy="24" r="23" fill="#F2691D" />
-        <Path d="M24 1v46M24 24h23M33 2c-5 8-5 36 0 44" stroke="#5A2808" strokeWidth="2" fill="none" />
-      </G>
-      <Circle cx="24" cy="24" r="23" fill="none" stroke="#FFFFFF" strokeOpacity="0.9" strokeWidth="1.5" />
-      <Path d="M24 13v22M13 24h22" stroke="#140A04" strokeOpacity="0.35" strokeWidth="9" strokeLinecap="round" />
-      <Path d="M24 13v22M13 24h22" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
+      <Circle cx="24" cy="24" r="24" fill="#14161A" />
+      {MARK.map(([d, c]) => <Path key={c} d={d} stroke={c} strokeWidth="6" fill="none" />)}
+      <Path d="M24 17v14M17 24h14" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
     </Svg>
   );
 }
@@ -122,17 +144,17 @@ const colorDist = (a, b) => {
   return x && y ? Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) : 999;
 };
 function matchColors(home, away, onDark) {
-  const fbH = onDark ? HERO.home : C.lime;
-  const fbA = onDark ? HERO.away : C.sky;
+  const fbH = onDark ? HERO.home : C.accent;
+  const fbA = onDark ? HERO.away : C.market;
   const h = kitColor(home?.colors?.[0], onDark) || fbH;
   let a = kitColor(away?.colors?.[0], onDark);
   if (!a || colorDist(h, a) < 95) a = kitColor(away?.colors?.[1], onDark);
-  if (!a || colorDist(h, a) < 95) a = colorDist(h, fbA) < 95 ? C.amber : fbA;
+  if (!a || colorDist(h, a) < 95) a = colorDist(h, fbA) < 95 ? C.warn : fbA;
   return [h, a];
 }
 
 /* rating pills: green = strong, amber = decent, grey = background */
-const rateColor = (v, good, ok) => (v >= good ? C.pitch : v >= ok ? C.amber : C.muted);
+const rateColor = (v, good, ok) => (v >= good ? C.pos : v >= ok ? C.warn : C.muted);
 
 // Read once at startup and follow the switch while the app is open. The module
 // flag is read at animation time, so no re-render is needed when it flips.
@@ -202,6 +224,8 @@ export default function App() {
 }
 
 const SETTINGS_KEY = "plus100.settings.v1";
+const SPORTS = [["soccer", "Soccer"], ["basketball", "Basketball"], ["football", "Football"], ["tennis", "Tennis"]];
+const NO_GAME = { home: null, away: null, neutral: false, date: null, prediction: null, props: null, propsMarket: null };
 
 function Root() {
   const insets = useSafeAreaInsets();
@@ -209,8 +233,10 @@ function Root() {
   const [oddsFormat, setOddsFormat] = useState("decimal");
   const [bankroll, setBankroll] = useState("");
   const [fplId, setFplId] = useState("");
-  const [sport, setSport] = useState("football");
-  const [appearance, setAppearance] = useState("auto");   // basketball: auto | light | dark
+  const [sport, setSport] = useState("soccer");           // soccer | basketball | football | tennis
+  const [footballLeague, setFootballLeague] = useState("nfl");
+  const [kelly, setKelly] = useState("0.25");             // share of full Kelly behind every stake shown
+  const [appearance, setAppearance] = useState("auto");   // auto | light | dark, for every sport
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState("predict");
   const [home, setHome] = useState(null);
@@ -220,12 +246,12 @@ function Root() {
   const [h2h, setH2h] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
   const [meta, setMeta] = useState(null);
-  const [nbaMeta, setNbaMeta] = useState(null);
-  // Basketball pick and results live here so switching tabs (which remounts the
-  // screen) never loses them. date = the fixture's kickoff when loaded from the rail.
-  const [nba, setNba] = useState({ home: null, away: null, neutral: false, date: null,
-    prediction: null, props: null, propsMarket: null });
-  const patchNba = (patch) => setNba((cur) => ({ ...cur, ...patch }));
+  // Each league's pick and results live here so switching tabs (which remounts the
+  // screen) never loses them. date = the fixture's start when loaded from the rail.
+  const league = { soccer: "soccer", basketball: "nba", football: footballLeague, tennis: "tennis" }[sport];
+  const [games, setGames] = useState({});
+  const game = games[league] || NO_GAME;
+  const patchGame = (patch) => setGames((cur) => ({ ...cur, [league]: { ...(cur[league] || NO_GAME), ...patch } }));
   // Fetched payloads that should survive a tab switch: fixtures rails, NBA teams,
   // parlays, Vs Market scans, fantasy. Keyed by string; cleared when the server changes.
   const [cache, setCache] = useState({});
@@ -277,8 +303,6 @@ function Root() {
           setSrv("ok");
           fetchT(base + "/api/meta", 30000).then((m) => m.json())
             .then((m) => { if (alive) setMeta(m); }).catch(() => {});
-          fetchT(base + "/api/nba/meta", 30000).then((m) => m.json())
-            .then((m) => { if (alive) setNbaMeta(m); }).catch(() => {});
         } else {
           setSrv("warming");
           setTimeout(() => loop(attempt + 1), 8000);
@@ -317,7 +341,10 @@ function Root() {
           if (sv.oddsFormat) setOddsFormat(sv.oddsFormat);
           if (sv.bankroll != null) setBankroll(String(sv.bankroll));
           if (sv.fplId != null) setFplId(String(sv.fplId));
-          if (sv.sport === "basketball" || sv.sport === "football") setSport(sv.sport);
+          // before four sports the stored value "football" meant soccer
+          if (sv.v === 2 ? THEMES[sv.sport] : sv.sport === "basketball") setSport(sv.sport);
+          if (sv.footballLeague === "cfb") setFootballLeague("cfb");
+          if (["0.125", "0.25", "0.5"].includes(sv.kelly)) setKelly(sv.kelly);
           if (["auto", "light", "dark"].includes(sv.appearance)) setAppearance(sv.appearance);
         } catch { /* corrupt settings: fall back to defaults */ }
       }
@@ -332,13 +359,15 @@ function Root() {
   }, []);
 
   const saveSettings = (patch) => {
-    const merged = { server, oddsFormat, bankroll, fplId, sport, appearance, ...patch };
+    const merged = { v: 2, server, oddsFormat, bankroll, fplId, sport, footballLeague, kelly, appearance, ...patch };
     AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(merged)).catch(() => {});
     if (patch.server != null) setServer(patch.server);
     if (patch.oddsFormat != null) setOddsFormat(patch.oddsFormat);
     if (patch.bankroll != null) setBankroll(patch.bankroll);
     if (patch.fplId != null) setFplId(patch.fplId);
     if (patch.sport != null) setSport(patch.sport);
+    if (patch.footballLeague != null) setFootballLeague(patch.footballLeague);
+    if (patch.kelly != null) setKelly(patch.kelly);
     if (patch.appearance != null) setAppearance(patch.appearance);
   };
   // Wipe the stored key and return every setting to its default, sport included.
@@ -346,32 +375,33 @@ function Root() {
   const resetSettings = () => {
     AsyncStorage.removeItem(SETTINGS_KEY).catch(() => {});
     setServer(DEFAULT_SERVER); setOddsFormat("decimal"); setBankroll(""); setFplId("");
-    setSport("football"); setAppearance("auto");
+    setSport("soccer"); setFootballLeague("nfl"); setKelly("0.25"); setAppearance("auto");
   };
 
   const shared = {
     api, home, away, setHome, setAway, neutral, setNeutral,
-    prediction, setPrediction, h2h, setH2h, meta, nbaMeta, nba, patchNba, cache, cacheSet,
-    server, srv, oddsFormat, bankroll, fplId, saveSettings, resetSettings, sport, appearance,
+    prediction, setPrediction, h2h, setH2h, meta, game, patchGame, cache, cacheSet,
+    server, srv, oddsFormat, bankroll, kelly, fplId, saveSettings, resetSettings, sport, league, appearance,
+    setLeague: (lg) => { springy(); saveSettings({ footballLeague: lg }); },
     openDetails: () => setShowDetails(true),
   };
 
   const TABS = [
     ["predict", "crosshair", "Predict"],
-    ["bets", "bar-chart-2", "Vs Market"],
-    ...(sport === "basketball" ? [] : [["parlays", "layers", "Parlays"], ["fpl", "award", "Fantasy"]]),
+    ["bets", "bar-chart-2", "Edge"],
+    ...(sport === "soccer" ? [["parlays", "layers", "Parlays"], ["fpl", "award", "Fantasy"]] : []),
     ["settings", "settings", "Settings"],
   ];
   const switchSport = (sp) => {
     if (sp === sport) return;
     springy(); saveSettings({ sport: sp });
-    if (sp === "basketball" && (tab === "parlays" || tab === "fpl")) setTab("predict");
+    if (sp !== "soccer" && (tab === "parlays" || tab === "fpl")) setTab("predict");
   };
 
   const sysScheme = useColorScheme();
-  const darkCourt = sport === "basketball" && (appearance === "dark" || (appearance === "auto" && sysScheme === "dark"));
-  C = sport === "basketball" ? (darkCourt ? CB_DARK : CB_LIGHT) : C_FOOTBALL;   // live theme for every screen below
-  s = sport === "basketball" ? (darkCourt ? sbDark : sbLight) : s0;
+  const dark = appearance === "dark" || (appearance === "auto" && sysScheme === "dark");
+  C = THEMES[sport][dark ? "dark" : "light"];   // live theme for every screen below
+  s = sheetFor(C);
   ODDS_FMT = oddsFormat;
   if (!ready) return <View style={s.root} />;
   return (
@@ -382,22 +412,22 @@ function Root() {
           <LogoMark size={34} />
           <Text style={[s.wordmark, { marginLeft: 10 }]}>Plus100</Text>
         </View>
-        <View style={s.sportSw} accessibilityRole="tablist">
-          {[["football", "Football"], ["basketball", "Basketball"]].map(([k, label]) => (
-            <Pressable key={k} onPress={() => switchSport(k)} accessibilityRole="tab" hitSlop={8}
-              accessibilityState={{ selected: sport === k }}
-              style={[s.sportBtn, sport === k && s.sportBtnOn]}>
-              <Text style={[s.sportTxt, sport === k && s.sportTxtOn]}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
+      </View>
+      <View style={s.sportSw} accessibilityRole="tablist">
+        {SPORTS.map(([k, label]) => (
+          <Pressable key={k} onPress={() => switchSport(k)} accessibilityRole="tab" hitSlop={6}
+            accessibilityState={{ selected: sport === k }}
+            style={[s.sportBtn, sport === k && s.sportBtnOn]}>
+            <Text style={[s.sportTxt, sport === k && s.sportTxtOn]} numberOfLines={1}>{label}</Text>
+          </Pressable>
+        ))}
       </View>
 
       {srv !== "ok" && (
         <View style={s.srvBanner}>
           {srv === "down"
-            ? <Feather name="wifi-off" size={14} color={C.amber} />
-            : <ActivityIndicator size="small" color={C.lime} />}
+            ? <Feather name="wifi-off" size={14} color={C.warn} />
+            : <ActivityIndicator size="small" color={C.accent} />}
           <Text style={s.srvBannerTxt}>
             {srv === "checking" && "Connecting to the prediction server…"}
             {srv === "waking" && "Waking the cloud server. After a quiet spell this takes about a minute."}
@@ -408,8 +438,9 @@ function Root() {
       )}
 
       <TabFade key={tab} style={{ flex: 1 }}>
-        {tab === "predict" && (sport === "basketball" ? <NbaPredictScreen {...shared} /> : <PredictScreen {...shared} />)}
-        {tab === "bets" && <BestBetsScreen {...shared} />}
+        {tab === "predict" && (sport === "soccer" ? <PredictScreen {...shared} />
+          : sport === "tennis" ? <TennisScreen {...shared} /> : <LeagueScreen key={league} {...shared} />)}
+        {tab === "bets" && <EdgeScreen {...shared} />}
         {tab === "parlays" && <ParlaysScreen {...shared} />}
         {tab === "fpl" && <FPLScreen {...shared} />}
         {tab === "settings" && <SettingsScreen {...shared} />}
@@ -419,14 +450,14 @@ function Root() {
         {TABS.map(([k, icon, label]) => (
           <Pressable key={k} style={[s.navBtn, tab === k && s.navBtnOn]} onPress={() => setTab(k)}
             accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }}>
-            <Feather name={icon} size={19} color={tab === k ? C.lime : C.muted} />
-            <Text style={[s.navTxt, tab === k && { color: C.lime, fontWeight: "700" }]}>{label}</Text>
+            <Feather name={icon} size={19} color={tab === k ? C.accent : C.muted} />
+            <Text style={[s.navTxt, tab === k && { color: C.accent, fontWeight: "700" }]}>{label}</Text>
           </Pressable>
         ))}
       </View>
 
-      <DetailsModal visible={showDetails} onClose={() => setShowDetails(false)}
-        prediction={prediction} meta={meta} />
+      <ExplainModal visible={showDetails} onClose={() => setShowDetails(false)} p={prediction}
+        title={prediction ? `${prediction.home.name} v ${prediction.away.name}` : ""} />
     </View>
   );
 }
@@ -443,24 +474,6 @@ function TabFade({ children, style }) {
     <Animated.View style={[style, { opacity: a,
       transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
       {children}</Animated.View>
-  );
-}
-
-function GradientBG({ id, from, to, style, rounded = 18 }) {
-  return (
-    <View pointerEvents="none"
-      style={[{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0,
-        borderRadius: rounded, overflow: "hidden" }, style]}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <SvgGrad id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={from} />
-            <Stop offset="1" stopColor={to} />
-          </SvgGrad>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
   );
 }
 
@@ -516,8 +529,8 @@ function StackBar({ segs, height = 12 }) {
 function SectionTitle({ icon, children, note, accent }) {
   return (
     <View style={s.secTitleRow}>
-      <Feather name={icon} size={accent ? 16 : 14} color={accent ? C.lime : C.secIcon} />
-      <Text style={[s.h3, accent && { color: C.lime, fontSize: 16 }]}>  {children}</Text>
+      <Feather name={icon} size={accent ? 16 : 14} color={accent ? C.accent : C.accent} />
+      <Text style={[s.h3, accent && { color: C.accent, fontSize: 16 }]}>  {children}</Text>
       {note ? <Text style={s.secNote}>{note}</Text> : null}
     </View>
   );
@@ -583,9 +596,9 @@ function BallLoader({ label }) {
       <Animated.View style={{ transform: [
         { translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) },
         { rotate: y.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "140deg"] }) }] }}>
-        <Ionicons name={C.sport === "basketball" ? "basketball" : "football"} size={36} color={C.sport === "basketball" ? C.lime : C.chalk} />
+        <Ionicons name={{ soccer: "football", basketball: "basketball", football: "american-football", tennis: "tennisball" }[C.sport]} size={36} color={C.board ? C.accent : C.ink} />
       </Animated.View>
-      <Animated.View style={{ width: 28, height: 5, borderRadius: 3, backgroundColor: C.loaderShadow,
+      <Animated.View style={{ width: 28, height: 5, borderRadius: 3, backgroundColor: C.ink,
         marginTop: 5,
         transform: [{ scaleX: y.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1.15] }) }],
         opacity: y.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.4] }) }} />
@@ -654,64 +667,6 @@ function MarketRow({ label, prob, color, max = 1, fair, height = 6 }) {
   );
 }
 
-function PairedBars({ market, model, blend }) {
-  return (
-    <View style={{ marginTop: 10 }}>
-      {blend != null && (
-        <Text style={[s.smallLabel, TNUM, { color: C.lime, textAlign: "right" }]}>
-          {(blend * 100).toFixed(0)}% combined
-        </Text>
-      )}
-      <View style={s.pairRow}>
-        <Text style={s.pairTag}>books say</Text>
-        <HBar frac={market} color={C.sky} />
-        <Text style={[s.pairVal, TNUM, { color: C.sky }]}>{(market * 100).toFixed(0)}%</Text>
-      </View>
-      <View style={s.pairRow}>
-        <Text style={s.pairTag}>we say</Text>
-        <HBar frac={model} color={C.lime} />
-        <Text style={[s.pairVal, TNUM, { color: C.lime }]}>{(model * 100).toFixed(0)}%</Text>
-      </View>
-    </View>
-  );
-}
-
-function EMTrack({ pos, color }) {
-  const [w, setW] = useState(0);
-  const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (w > 0) {
-      Animated.spring(a, { toValue: (pos / 100) * w, friction: 6, tension: 60,
-        useNativeDriver: true }).start();
-    }
-  }, [w, pos]);
-  return (
-    <View style={s.emTrack} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <View style={s.emZero} />
-      <Animated.View style={[s.emDot, { backgroundColor: color,
-        transform: [{ translateX: a }] }]} />
-    </View>
-  );
-}
-
-function EdgeMeter({ edgePct }) {
-  const span = 15;
-  const clamped = Math.max(-span, Math.min(span, edgePct));
-  const pos = 50 + (clamped / span) * 50;
-  const color = edgePct > 1 ? C.pitch : edgePct < -1 ? C.red : C.muted;
-  return (
-    <View style={{ marginTop: 10 }}>
-      <Text style={[s.emVal, TNUM, { color }]}>{edgePct > 0 ? "+" : ""}{edgePct.toFixed(1)}%</Text>
-      <EMTrack pos={pos} color={color} />
-      <View style={s.rowBetween}>
-        <Text style={s.emScale}>-{span}</Text>
-        <Text style={s.emScale}>EDGE</Text>
-        <Text style={s.emScale}>+{span}</Text>
-      </View>
-    </View>
-  );
-}
-
 function Heatmap({ matrix, homeName, awayName }) {
   const N = 6;
   let maxP = 0;   // normalize over the visible 6x6 so shading matches the web
@@ -731,7 +686,7 @@ function Heatmap({ matrix, homeName, awayName }) {
             const t = Math.pow(v / maxP, 0.7);
             return (
               <View key={j} style={[s.heatCell,
-                { backgroundColor: `${C.lime}${Math.round(t * 0.82 * 255).toString(16).padStart(2, "0")}` }]}>
+                { backgroundColor: `${C.accent}${Math.round(t * 0.82 * 255).toString(16).padStart(2, "0")}` }]}>
                 <Text style={[s.heatTxt, TNUM, { color: t > 0.55 ? C.onAccent : C.dim }]}>
                   {(v * 100).toFixed(1)}
                 </Text>
@@ -774,15 +729,15 @@ function EloLineChart({ histHome, histAway, nameHome, nameAway, h = 130 }) {
             </G>
           );
         })}
-        <Polyline points={pts(histHome)} fill="none" stroke={C.lime} strokeWidth="2" />
-        <Polyline points={pts(histAway)} fill="none" stroke={C.sky} strokeWidth="2" />
+        <Polyline points={pts(histHome)} fill="none" stroke={C.accent} strokeWidth="2" />
+        <Polyline points={pts(histAway)} fill="none" stroke={C.market} strokeWidth="2" />
       </Svg>
       )}
       <View style={s.rowBetween}>
         <Text style={s.axisNote}>{String(firstDate).slice(0, 7)}</Text>
         <View style={s.row}>
-          <View style={[s.dot, { backgroundColor: C.lime }]} /><Text style={s.legendTxt}> {nameHome}   </Text>
-          <View style={[s.dot, { backgroundColor: C.sky }]} /><Text style={s.legendTxt}> {nameAway}</Text>
+          <View style={[s.dot, { backgroundColor: C.accent }]} /><Text style={s.legendTxt}> {nameHome}   </Text>
+          <View style={[s.dot, { backgroundColor: C.market }]} /><Text style={s.legendTxt}> {nameAway}</Text>
         </View>
         <Text style={s.axisNote}>{String(lastDate).slice(0, 7)}</Text>
       </View>
@@ -790,7 +745,7 @@ function EloLineChart({ histHome, histAway, nameHome, nameAway, h = 130 }) {
   );
 }
 function FormChips({ form }) {
-  const col = { W: C.pitch, D: C.muted, L: C.red };
+  const col = { W: C.pos, D: C.muted, L: C.neg };
   return (
     <View style={s.rowWrap}>
       {form.map((f, i) => (
@@ -816,7 +771,7 @@ function TeamSlot({ label, team, active, onPress }) {
       {team && team.badge
         ? <Image source={{ uri: team.badge }} style={s.slotBadge} />
         : <View style={s.slotBadgePh}>
-            <Feather name={team ? "shield" : "plus"} size={20} color={active ? C.lime : C.muted} />
+            <Feather name={team ? "shield" : "plus"} size={20} color={active ? C.accent : C.muted} />
           </View>}
       <Text style={s.slotName} numberOfLines={2} adjustsFontSizeToFit>{team ? team.name : `Pick ${label.toLowerCase()}`}</Text>
       <Text style={[s.slotSub, TNUM]} numberOfLines={1}>
@@ -1014,8 +969,8 @@ function PitchXI({ data, colors }) {
             <Text style={s.optSub}>{sel.p.pos} · {data[sel.side].name}</Text>
             {sel.p.p_score != null && (
               <View style={[s.row, { marginTop: 6, gap: 8 }]}>
-                <View style={{ flex: 1 }}><HBar frac={sel.p.p_score} color={C.pitch} height={6} /></View>
-                <Text style={[s.optSub, TNUM, { color: C.pitch }]}>
+                <View style={{ flex: 1 }}><HBar frac={sel.p.p_score} color={C.pos} height={6} /></View>
+                <Text style={[s.optSub, TNUM, { color: C.pos }]}>
                   scores {(sel.p.p_score * 100).toFixed(0)}% of the time
                 </Text>
               </View>
@@ -1025,7 +980,7 @@ function PitchXI({ data, colors }) {
       )}
       {((data.home.outs || []).length > 0 || (data.away.outs || []).length > 0) && (
         <View style={s.caveatRow}>
-          <Feather name="user-x" size={13} color={C.amber} />
+          <Feather name="user-x" size={13} color={C.warn} />
           <Text style={s.caveat}> Likely missing per team news: {[
             ...(data.home.outs || []).map((n) => `${n} (${data.home.name})`),
             ...(data.away.outs || []).map((n) => `${n} (${data.away.name})`),
@@ -1198,9 +1153,9 @@ function PredictScreen(props) {
   const m = p?.markets?.one_x_two;
   const [kitH, kitA] = matchColors(home, away, true);     // dark surfaces: hero, turf
   const outcomes = p ? [
-    { label: p.home.name, prob: m.home, color: C.lime, fair: m.fair_odds.home },
+    { label: p.home.name, prob: m.home, color: C.accent, fair: m.fair_odds.home },
     { label: "Draw", prob: m.draw, color: C.muted, fair: m.fair_odds.draw },
-    { label: p.away.name, prob: m.away, color: C.sky, fair: m.fair_odds.away },
+    { label: p.away.name, prob: m.away, color: C.market, fair: m.fair_odds.away },
   ] : [];
   const top = p ? [...outcomes].sort((a, b) => b.prob - a.prob)[0] : null;
 
@@ -1208,8 +1163,7 @@ function PredictScreen(props) {
     <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
       {!p && !busy && (
         <View style={s.banner}>
-          <GradientBG id="welcome" from={C.gradFrom} to={C.gradTo} rounded={20}
-            style={{ left: -18, right: -18, top: -18, bottom: -18 }} />
+          <View pointerEvents="none" style={{ position: "absolute", left: -18, right: -18, top: -18, bottom: -18, borderRadius: 20, backgroundColor: C.heroBg }} />
           <View style={{ flex: 1, paddingRight: 10 }}>
             {!!meta?.season && <Text style={s.bannerKicker}>SEASON {meta.season}</Text>}
             <Text style={s.bannerTitle}>Call any match on the planet</Text>
@@ -1245,14 +1199,13 @@ function PredictScreen(props) {
 
       <PressScale disabled={!home || !away || busy} onPress={() => run()}
         style={[s.cta, (!home || !away || busy) && s.btnOff]}>
-        <GradientBG id="cta" from={C.gradFrom} to={C.gradTo} rounded={16} />
         <Feather name="zap" size={17} color={C.onAccent} />
         <Text style={s.ctaTxt}>{busy ? "Computing…" : "Predict this match"}</Text>
       </PressScale>
 
       <View style={[s.row, { marginTop: 14, justifyContent: "center" }]}>
         <Switch value={neutral} onValueChange={setNeutral}
-          trackColor={{ true: C.lime, false: C.line }} thumbColor="#FFFFFF" />
+          trackColor={{ true: C.accent, false: C.line }} thumbColor="#FFFFFF" />
         <Text style={s.dimTxt}>  neutral venue</Text>
       </View>
 
@@ -1283,8 +1236,7 @@ function PredictScreen(props) {
                   <Image source={{ uri: art }} style={s.heroPhoto} blurRadius={1} />
                   <View style={s.heroShade} />
                 </>
-              ) : <GradientBG id="hero" from={C.heroFrom} to={C.heroTo} rounded={18}
-                    style={{ left: -20, right: -20, top: -20, bottom: -20 }} />;
+              ) : null;
             })()}
             <View style={s.heroRow}>
               <View style={s.heroCol}>
@@ -1342,24 +1294,25 @@ function PredictScreen(props) {
             <Pressable style={({ pressed }) => [s.heroDetailsBtn, pressed && { opacity: 0.8 }]}
               onPress={openDetails}>
               <Feather name="divide-circle" size={14} color={HERO.txt} />
-              <Text style={s.heroDetailsTxt}>  The math, with this match's numbers</Text>
+              <Text style={s.heroDetailsTxt}>  How these numbers were made</Text>
             </Pressable>
           </Card>
+          <AnalysisCard p={p} names={{ home: p.home.name, away: p.away.name }} delay={10} />
 
           {/* -------- how the game opens: first goal + half-time -------- */}
           {p.markets.first_goal && p.markets.half_time && (
             <Card delay={20}>
               <SectionTitle icon="play-circle">How the game opens</SectionTitle>
               {[
-                [`${p.home.name} scores first`, p.markets.first_goal.home, C.lime],
-                [`${p.away.name} scores first`, p.markets.first_goal.away, C.sky],
+                [`${p.home.name} scores first`, p.markets.first_goal.home, C.accent],
+                [`${p.away.name} scores first`, p.markets.first_goal.away, C.market],
                 ["Neither (0-0)", p.markets.first_goal.none, C.muted],
               ].map(([label, prob, col]) => <MarketRow key={label} label={label} prob={prob} color={col} />)}
               <View style={{ height: 10 }} />
               {[
-                [`${p.home.name} ahead at half-time`, p.markets.half_time.home, C.lime],
+                [`${p.home.name} ahead at half-time`, p.markets.half_time.home, C.accent],
                 ["Level at half-time", p.markets.half_time.draw, C.muted],
-                [`${p.away.name} ahead at half-time`, p.markets.half_time.away, C.sky],
+                [`${p.away.name} ahead at half-time`, p.markets.half_time.away, C.market],
               ].map(([label, prob, col]) => <MarketRow key={label} label={label} prob={prob} color={col} />)}
               <Text style={s.axisNote}>
                 Likeliest half-time score {p.markets.half_time.score} ({(p.markets.half_time.score_prob * 100).toFixed(0)}%),
@@ -1385,11 +1338,11 @@ function PredictScreen(props) {
             {p.markets.margins ? (() => {
               const mg = p.markets.margins;
               const rows = [
-                [`${p.home.name} by 2+`, mg.home_by_2_plus, C.lime],
-                [`${p.home.name} by 1`, mg.home_by_1, C.lime],
+                [`${p.home.name} by 2+`, mg.home_by_2_plus, C.accent],
+                [`${p.home.name} by 1`, mg.home_by_1, C.accent],
                 ["Level", mg.draw, C.muted],
-                [`${p.away.name} by 1`, mg.away_by_1, C.sky],
-                [`${p.away.name} by 2+`, mg.away_by_2_plus, C.sky],
+                [`${p.away.name} by 1`, mg.away_by_1, C.market],
+                [`${p.away.name} by 2+`, mg.away_by_2_plus, C.market],
               ];
               const max = Math.max(...rows.map((r) => r[1]), 0.01);
               return (
@@ -1418,7 +1371,7 @@ function PredictScreen(props) {
               [`${p.home.name} clean sheet`, mk.clean_sheet.home, mk.clean_sheet.fair_odds?.home ?? null],
               [`${p.away.name} clean sheet`, mk.clean_sheet.away, mk.clean_sheet.fair_odds?.away ?? null],
             ]; })().map(([label, prob, fair]) =>
-              <MarketRow key={label} label={label} prob={prob} color={C.sky} fair={fair} height={5} />)}
+              <MarketRow key={label} label={label} prob={prob} color={C.market} fair={fair} height={5} />)}
             <Text style={s.axisNote}>bet any of these only when a book offers MORE than the fair price</Text>
           </Card>
 
@@ -1451,9 +1404,9 @@ function PredictScreen(props) {
               {h2h.summary.played > 0 ? (
                 <>
                   <View style={s.tileRow}>
-                    <StatTile label={h2h.teams.home.name} color={C.lime} value={h2h.summary.wins_home} sub="wins" />
+                    <StatTile label={h2h.teams.home.name} color={C.accent} value={h2h.summary.wins_home} sub="wins" />
                     <StatTile label="draws" value={h2h.summary.draws} sub={`${h2h.summary.played} met`} />
-                    <StatTile label={h2h.teams.away.name} color={C.sky} value={h2h.summary.wins_away} sub="wins" />
+                    <StatTile label={h2h.teams.away.name} color={C.market} value={h2h.summary.wins_away} sub="wins" />
                   </View>
                   {h2h.meetings.slice(0, 5).map((mt, i) => (
                     <View key={i} style={s.meetRow}>
@@ -1479,7 +1432,7 @@ function PredictScreen(props) {
 
           {(p.caveats || []).map((c, i) => (
             <View key={i} style={s.caveatRow}>
-              <Feather name="alert-triangle" size={13} color={C.amber} />
+              <Feather name="alert-triangle" size={13} color={C.warn} />
               <Text style={s.caveat}> {c}</Text>
             </View>
           ))}
@@ -1500,7 +1453,7 @@ function PlayerProbRow({ name, prob }) {
   return (
     <View style={s.scorerRow}>
       <Text style={s.scorerName} numberOfLines={1}>{name}</Text>
-      <View style={{ flex: 1 }}><HBar frac={prob} color={C.lime} /></View>
+      <View style={{ flex: 1 }}><HBar frac={prob} color={C.accent} /></View>
       <Text style={[s.scorerP, TNUM, { color: rateColor(prob, 0.25, 0.12), fontWeight: "700" }]}>
         {(prob * 100).toFixed(0)}%</Text>
     </View>
@@ -1509,13 +1462,13 @@ function PlayerProbRow({ name, prob }) {
 
 /* ================= basketball: NBA predict screen ================= */
 
-function NbaFixtureCard({ f, onPress }) {
+function SbFixtureCard({ f, onPress }) {
   const when = fmtKickoff(f.kickoff);
   return (
     <PressScale style={s.mqCard} onPress={onPress}
       accessibilityLabel={`${f.away_team?.name} at ${f.home_team?.name}, ${when}`}>
       <Text style={[s.mqTag, TNUM, { color: C.muted, letterSpacing: 1.2 }]} numberOfLines={1}>
-        {f.live ? <Text style={{ color: C.lime }}>LIVE · </Text> : null}{when}</Text>
+        {f.live ? <Text style={{ color: C.accent }}>LIVE · </Text> : null}{when}</Text>
       {[[f.away_team, "AWAY"], [f.home_team, "HOME"]].map(([t, tag]) => (
         <View key={tag} style={[s.rowBetween, { gap: 8, marginTop: tag === "AWAY" ? 8 : 2 }]}>
           <Text style={[s.optName, { fontSize: 14, flexShrink: 1 }]} numberOfLines={1}>{t?.name}</Text>
@@ -1527,23 +1480,23 @@ function NbaFixtureCard({ f, onPress }) {
   );
 }
 
-function NbaSlot({ slot, team, active, onPress }) {
+function SbSlot({ slot, label, team, active, onPress }) {
   return (
     <PressScale style={[s.slotCard, active && s.slotCardOn]} containerStyle={{ flex: 1 }}
       onPress={onPress} accessibilityLabel={`${slot} team`}>
-      <View style={[s.slotSideTag, s.slotSideTagNba]}><Text style={s.slotSideTxt}>{slot.toUpperCase()}</Text></View>
+      <View style={[s.slotSideTag, s.slotSideTagNba]}><Text style={s.slotSideTxt}>{label || slot.toUpperCase()}</Text></View>
       {team?.logo ? <Image source={{ uri: team.logo }} style={s.slotBadge} />
         : <View style={s.slotBadgePh}><Feather name="plus" size={20} color={C.muted} /></View>}
       <Text style={[s.slotName, { fontSize: 14, lineHeight: 18 }]} numberOfLines={2} adjustsFontSizeToFit>
-        {team ? team.name : `Pick ${slot}`}</Text>
-      <Text style={[s.slotSub, TNUM]}>{team ? `Elo ${team.elo}` : "tap to search"}</Text>
+        {team ? team.name : label ? "Pick a player" : `Pick ${slot}`}</Text>
+      <Text style={[s.slotSub, TNUM]} numberOfLines={1}>{team ? ratingOf(team) : "tap to search"}</Text>
     </PressScale>
   );
 }
 
 // one scoreboard line: logo, name and side, win chance, projected points
-function NbaTeamLine({ p, side, team, color, tag }) {
-  const t = p[side];
+function SbTeamLine({ p, side, color, tag }) {
+  const t = p[side], team = t;
   const fav = p.win_prob[side] >= p.win_prob[side === "home" ? "away" : "home"];
   return (
     <View style={s.sbRow}>
@@ -1552,7 +1505,7 @@ function NbaTeamLine({ p, side, team, color, tag }) {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={s.sbName} numberOfLines={2} adjustsFontSizeToFit>{t.name}</Text>
         <Text style={s.sbSide}>{p.neutral_venue ? "NEUTRAL" : tag}
-          <Text style={[TNUM, { color: C.dim, letterSpacing: 0 }]}>  · Elo {t.elo}</Text></Text>
+          <Text style={[TNUM, { color: C.dim, letterSpacing: 0 }]}>  · {[t.rank ? `ranked ${t.rank}` : null, t.record, ratingOf(t)].filter(Boolean).join(" · ")}</Text></Text>
       </View>
       <View style={{ alignItems: "flex-end" }}>
         <Text style={[s.sbPts, NUM, TNUM, fav && { color: C.fav }]}>{p.projected[side].toFixed(0)}</Text>
@@ -1565,7 +1518,7 @@ function NbaTeamLine({ p, side, team, color, tag }) {
   );
 }
 
-function NbaCell({ value, label, on, last }) {
+function SbCell({ value, label, on, last }) {
   return (
     <View style={[s.sbCell, last && { borderRightWidth: 0 }]}>
       <Text style={[s.sbCellVal, NUM, TNUM, on && { color: C.fav }]}>{value}</Text>
@@ -1575,7 +1528,7 @@ function NbaCell({ value, label, on, last }) {
 }
 
 // a two-sided line: the line, left-cover bar + %, right-cover bar + %
-function NbaLineRow({ line, left, right, lc, rc }) {
+function SbLineRow({ line, left, right, lc, rc }) {
   return (
     <View style={s.lineRow}>
       <Text style={[s.lineNum, NUM, TNUM]}>{line}</Text>
@@ -1586,7 +1539,7 @@ function NbaLineRow({ line, left, right, lc, rc }) {
     </View>
   );
 }
-function NbaLineHd({ l, r }) {
+function SbLineHd({ l, r }) {
   return (
     <View style={[s.lineRow, { borderBottomWidth: 0, paddingVertical: 2 }]}>
       <Text style={[s.lineHd, { width: 54 }]}>LINE</Text>
@@ -1596,11 +1549,11 @@ function NbaLineHd({ l, r }) {
   );
 }
 
-const restCopy = (t) => t.rest_days == null ? "rest unknown"
-  : t.rest_days <= 1 ? "back-to-back, second night"
+const restCopy = (t) => t.rest_days == null ? ""
+  : t.rest_days <= 1 ? "played yesterday"
   : t.rest_days > 10 ? `${t.rest_days} days since their last game` : `${t.rest_days} days' rest`;
 
-function NbaInjuries({ t }) {
+function SbInjuries({ t }) {
   const inj = t.injuries || [];
   return (
     <View>
@@ -1608,13 +1561,15 @@ function NbaInjuries({ t }) {
         <Text style={s.sbTeamName}>{t.name.toUpperCase()}</Text>
         <Text style={s.sbTeamNote} numberOfLines={2}>{restCopy(t)}</Text>
       </View>
-      {t.injuries_unavailable ? <Text style={s.axisNote}>Injury report unavailable right now.</Text>
+      {!!t.starter && <Text style={[s.dimTxt, { fontSize: 13.5, color: C.ink }]}>{t.starter.name} <Text style={{ color: t.starter.is_backup ? C.neg : C.muted }}>{t.starter.pos} · {t.starter.is_backup ? "not the regular starter" : t.starter.status}</Text></Text>}
+      {t.injuries_note ? <Text style={s.axisNote}>{t.injuries_note}</Text>
+        : t.injuries_unavailable ? <Text style={s.axisNote}>Injury report unavailable right now.</Text>
         : inj.length === 0 ? <Text style={s.axisNote}>No one on the injury report.</Text>
-        : inj.map((i, k) => (
+        : inj.slice(0, 12).map((i, k) => (
           <View key={k} style={[s.rowBetween, { paddingVertical: 6, borderTopWidth: k ? 1 : 0, borderTopColor: C.line, gap: 10 }]}>
-            <Text style={[s.dimTxt, { fontSize: 13.5, lineHeight: 18, color: C.chalk, flexShrink: 1 }]} numberOfLines={1}>
+            <Text style={[s.dimTxt, { fontSize: 13.5, lineHeight: 18, color: C.ink, flexShrink: 1 }]} numberOfLines={1}>
               {i.player}{i.ppg ? <Text style={{ color: C.muted }}>  {i.ppg} ppg</Text> : null}</Text>
-            <Text style={[s.smallLabel, { color: C.muted, fontSize: 12.5 }, /out/i.test(i.status) && { color: C.red, fontWeight: "700" }]}
+            <Text style={[s.smallLabel, { color: C.muted, fontSize: 12.5 }, /^out/i.test(i.status || "") && { color: C.neg, fontWeight: "700" }]}
               numberOfLines={1}>{i.status}{i.detail ? ` · ${i.detail}` : ""}</Text>
           </View>))}
     </View>
@@ -1641,7 +1596,7 @@ function PropsTeam({ team, color }) {
           <View key={pl.name} style={s.propRow}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={s.propName} numberOfLines={1}>{pl.name}
-                {flag ? <Text style={{ color: C.amber, fontSize: 12 }}>  {pl.status}</Text> : null}</Text>
+                {flag ? <Text style={{ color: C.warn, fontSize: 12 }}>  {pl.status}</Text> : null}</Text>
               <Text style={[s.optSub, TNUM, { marginTop: 1 }]} numberOfLines={1}>
                 {pl.pos}{pl.minutes != null ? ` · ${Math.round(pl.minutes)} min` : ""}{pl.games_this_season != null ? ` · ${pl.games_this_season} gp` : ""}</Text>
             </View>
@@ -1650,7 +1605,7 @@ function PropsTeam({ team, color }) {
               const over = st?.over;
               return (
                 <View key={lbl} style={s.propCell}>
-                  <Text style={[s.propLine, NUM, TNUM]}>{st?.line ?? "–"}</Text>
+                  <Text style={[s.propLine, NUM, TNUM, st?.line_source === "book" && { color: C.accentInk }]}>{st?.line ?? "–"}</Text>
                   <Text style={[s.propOver, NUM, TNUM, over != null && over >= 0.5 && { color }]}>
                     {over != null ? `${Math.round(over * 100)}%` : "–"}</Text>
                 </View>
@@ -1663,7 +1618,7 @@ function PropsTeam({ team, color }) {
   );
 }
 
-function NbaPropsCard({ api, nba, patchNba, kitH, kitA, bankroll }) {
+function NbaPropsCard({ api, nba, patchNba, kitH, kitA, bankroll, kelly }) {
   const [busy, setBusy] = useState(false);
   const d = nba.props, mk = nba.propsMarket;
   const compare = async () => {
@@ -1687,19 +1642,19 @@ function NbaPropsCard({ api, nba, patchNba, kitH, kitA, bankroll }) {
             {!!d.note && <Text style={[s.axisNote, { marginTop: 12 }]}>{d.note}</Text>}
             {(d.caveats || []).map((c, i) => (
               <View key={i} style={s.caveatRow}>
-                <Feather name="alert-triangle" size={13} color={C.amber} /><Text style={s.caveat}> {c}</Text>
+                <Feather name="alert-triangle" size={13} color={C.warn} /><Text style={s.caveat}> {c}</Text>
               </View>
             ))}
             {!mk && !busy && (
               <Pressable style={({ pressed }) => [s.detailsBtn, pressed && { opacity: 0.8 }]} onPress={compare}>
-                <Feather name="bar-chart-2" size={14} color={C.lime} />
-                <Text style={s.detailsBtnTxt}>  Compare with the books (4 odds credits)</Text>
+                <Feather name="bar-chart-2" size={14} color={C.accent} />
+                <Text style={s.detailsBtnTxt}>  Compare with the sportsbooks</Text>
               </Pressable>
             )}
-            {busy && <BallLoader label="Shopping live US sportsbooks for prop prices…" />}
+            {busy && <BallLoader label="Shopping the sportsbooks for prop prices…" />}
             {mk && !busy && (
-              <BetResults data={mk} bankroll={bankroll} showMatch={false}
-                empty={<Text style={[s.dimTxt, { marginTop: 12 }]}>The books have no prop prices for this game yet.</Text>} />
+              <EdgeResults data={mk} bankroll={bankroll} kelly={kelly} onLog={() => {}}
+                emptyNote="The sportsbooks have no prop prices for this game yet." />
             )}
           </>
         )}
@@ -1707,38 +1662,243 @@ function NbaPropsCard({ api, nba, patchNba, kitH, kitA, bankroll }) {
   );
 }
 
-function NbaPredictScreen({ api, nba, patchNba, nbaMeta, cache, cacheSet, bankroll }) {
+/* ================= every league but soccer ================= */
+
+const LEAGUES = {
+  nba: { title: "CALL ANY NBA GAME", icon: "basketball-outline", rail: "Tipping off soon", neutral: "neutral court", days: 7,
+    sub: "Win chance, projected score, spread and total, priced from the sportsbooks' line when one is posted and from our ratings when not." },
+  nfl: { title: "CALL ANY NFL GAME", icon: "american-football-outline", rail: "Kicking off soon", neutral: "neutral site", days: 8,
+    sub: "The sportsbooks' line and our team and quarterback ratings, with the key numbers 3 and 7 built in, teasers, injuries and weather." },
+  cfb: { title: "CALL ANY COLLEGE GAME", icon: "american-football-outline", rail: "Kicking off soon", neutral: "neutral site", days: 30,
+    sub: "Opponent-adjusted ratings refitted each week, priced from the sportsbooks' line when one is posted." },
+};
+const ratingOf = (t) => t.rating_text || `Elo ${t.elo}`;
+const pctTxt = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
+const signed = (v) => `${v > 0 ? "+" : ""}${v}`;
+
+function Caveats({ list }) {
+  return (list || []).map((c, i) => (
+    <View key={i} style={s.caveatRow}><Feather name="alert-triangle" size={13} color={C.warn} /><Text style={s.caveat}> {c}</Text></View>
+  ));
+}
+
+/* the read: verdict, our number beside the books', what moves it, how far to trust it */
+function AnalysisCard({ p, names, delay = 40 }) {
+  const a = p.analysis;
+  if (!a) return null;
+  const v = a.verdict, views = (a.market_views || [a.market_view]).filter((x) => x && x.available);
+  const lean = v.action === "lean";
+  return (
+    <Card delay={delay}>
+      <SectionTitle icon="crosshair" note={p.basis ? (p.basis === "market" ? "priced from the market" : "priced from our model") : null}>The read</SectionTitle>
+      <View style={[s.verdict, lean && { borderLeftColor: C.accent }]}>
+        <Text style={[s.lineHd, lean && { color: C.accentInk }]}>{lean ? "LEAN" : "PASS"}{v.pick ? ` · ${v.pick.toUpperCase()}` : ""}</Text>
+        <Text style={s.verdictHead}>{v.headline}</Text>
+        <Text style={s.dimTxt}>{v.why}</Text>
+        {!!v.call && <Text style={[s.axisNote, { marginTop: 6 }]}>Our model's own call: {v.call}</Text>}
+      </View>
+      {views.map((x) => (
+        <View key={x.market} style={s.viewBox}>
+          <Text style={s.lineHd}>{x.market.toUpperCase()} · OURS AND THE BOOKS'</Text>
+          <View style={s.rowBetween}>
+            <Text style={[s.viewNum, NUM, TNUM]}>{x.ours}</Text><Text style={[s.viewNum, NUM, TNUM, { color: C.market }]}>{x.books}</Text>
+          </View>
+          <Text style={s.axisNote}>{x.stance === "agree" ? "inside the usual noise" : x.stance === "lean" ? "a modest gap" : "a wide gap"}</Text>
+        </View>
+      ))}
+      {a.factors.map((f, i) => (
+        <View key={i} style={s.factor}>
+          <View style={s.rowBetween}>
+            <Text style={s.propName}>{f.label}</Text>
+            <Text style={[s.lineHd, f.favours !== "neutral" && { color: C.accentInk }]}>
+              {f.favours === "neutral" ? "CONTEXT" : `${String(names[f.favours] || f.favours).toUpperCase()} · ${f.size.toUpperCase()}`}</Text>
+          </View>
+          <Text style={[s.dimTxt, { fontSize: 13, lineHeight: 18 }]}>{f.detail} <Text style={{ color: C.muted }}>({f.basis})</Text></Text>
+        </View>
+      ))}
+      <Text style={[s.dimTxt, { marginTop: 12 }]}>Confidence in the inputs: <Text style={{ color: C.ink, fontWeight: "700" }}>{a.confidence.level}</Text></Text>
+      {a.confidence.reasons.map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}
+      {a.risks.length > 0 && <Text style={[s.dimTxt, { marginTop: 10, color: C.muted }]}>What this cannot see</Text>}
+      {a.risks.map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}
+    </Card>
+  );
+}
+
+/* the worked explanation is written by the server with this game's numbers; the app only lays it out */
+function ExplainModal({ visible, onClose, p, title }) {
+  const insets = useSafeAreaInsets();
+  if (!p) return null;
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <View style={[s.root, { paddingTop: Math.max(insets.top, 24) + 6, paddingBottom: insets.bottom }]}>
+        <View style={s.rowBetween}>
+          <Text style={[s.h2, { padding: 20, marginBottom: 0, flexShrink: 1 }]}>How these numbers were made</Text>
+          <Pressable onPress={onClose} style={{ padding: 20 }} accessibilityLabel="Close"><Feather name="x" size={22} color={C.ink} /></Pressable>
+        </View>
+        <ScrollView contentContainerStyle={s.scroll}>
+          <Text style={s.dimTxt}>{title}, step by step with the real values.</Text>
+          {(p.explain || []).map((st, i) => (
+            <View key={i}>
+              <Text style={s.h3}><Text style={[NUM, { color: C.accentInk }]}>STEP {i + 1}  </Text>{st.title}</Text>
+              <Text style={s.aboutTxt}>{st.text}</Text>
+            </View>
+          ))}
+          <Caveats list={p.caveats} />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+function MarginResult({ p, league, api, game, patchGame, onExplain, bankroll, kelly }) {
+  const L = LEAGUES[league];
+  const kitH = kitColor(p.home.color, C.onDark) || C.ink;
+  let kitA = kitColor(p.away.color, C.onDark) || C.lineStrong;
+  if (colorDist(kitH, kitA) < 95) kitA = kitColor(p.away.alt, C.onDark) || C.lineStrong;
+  const w = p.win_prob, pr = p.projected;
+  const ab = (key) => p[key].abbr || p[key].name.toUpperCase();
+  const spreadTxt = Math.abs(pr.margin) < 0.05 ? "PICK 'EM" : `${ab(pr.margin >= 0 ? "home" : "away")} -${Math.abs(pr.margin).toFixed(1)}`;
+  const cells = p.adjustments.filter((a) => a.applies_to === "margin").slice(0, 3);
+  const bmax = Math.max(...p.margin_bands.map((b) => b.prob), 0.01);
+  const kmax = p.key_numbers ? Math.max(...p.key_numbers.map((k) => k.prob)) : 1;
+  const wx = p.weather ? [p.weather.temperature != null && `${p.weather.temperature}°F`, p.weather.gust != null && `gusts ${p.weather.gust} mph`,
+    p.weather.precipitation != null && `${p.weather.precipitation}% chance of rain or snow`].filter(Boolean).join(", ") : "";
+  const ts = p.teaser;
+  return (
+    <>
+      <Card delay={0} style={s.heroCard}>
+        <View style={s.sbTop}>
+          <Text style={[s.sbTopTxt, { color: C.accentInk, flexShrink: 0 }]} numberOfLines={1}>PROJECTED FINAL{p.neutral_venue ? <Text style={{ color: C.muted }}> · NEUTRAL</Text> : null}</Text>
+          <View style={{ flex: 1, alignItems: "flex-end" }}>
+            <Text style={[s.sbTopTxt, TNUM, { color: C.dim }]} numberOfLines={1} adjustsFontSizeToFit>{spreadTxt} · O/U {pr.total.toFixed(1)}</Text>
+            {p.market ? <Text style={[s.sbTopTxt, TNUM, { color: C.muted, fontSize: 10.5 }]} numberOfLines={1}>BOOKS {p.market.text || ""}{p.market.total != null ? ` · O/U ${p.market.total}` : ""}</Text> : null}
+          </View>
+        </View>
+        <SbTeamLine p={p} side="home" color={kitH} tag="HOME" />
+        <SbTeamLine p={p} side="away" color={kitA} tag="AWAY" />
+        <View style={{ marginTop: 14 }}>
+          <StackBar segs={[{ frac: w.home, color: kitH }, { frac: w.away, color: kitA }]} height={6} />
+          <View style={s.sbCap}>
+            <Text style={[s.sbCapTxt, TNUM, { color: kitH }]}>{ab("home")} {pctTxt(w.home)}</Text>
+            <Text style={s.sbCapTxt}>WIN PROBABILITY</Text>
+            <Text style={[s.sbCapTxt, TNUM, { color: kitA }]}>{pctTxt(w.away)} {ab("away")}</Text>
+          </View>
+        </View>
+        <View style={s.sbCells}>
+          {cells.map((a, i) => <SbCell key={a.key} value={signed(a.value)} label={`${a.label.toLowerCase()}, pts`} on={!!a.value} last={i === cells.length - 1} />)}
+        </View>
+        <Text style={s.sbNote}>{p.margin_note}{p.model_view && p.basis === "market" ? ` Our ratings alone: ${p.model_view.spread}, total ${p.model_view.total}.` : ""}</Text>
+        <Pressable style={({ pressed }) => [s.detailsBtn, pressed && { opacity: 0.8 }]} onPress={onExplain} accessibilityRole="button">
+          <Feather name="divide" size={15} color={C.accent} />
+          <Text style={s.detailsBtnTxt}>  How these numbers were made</Text>
+        </Pressable>
+      </Card>
+      <AnalysisCard p={p} names={{ home: ab("home"), away: ab("away") }} />
+      <Card delay={70}>
+        <SectionTitle icon="grid" note="how far apart they finish">Winning margin</SectionTitle>
+        {p.margin_bands.map((b) => <MarketRow key={b.key} label={b.label} prob={b.prob} color={b.side === "home" ? kitH : b.side === "away" ? kitA : C.lineStrong} max={bmax} />)}
+        <Text style={s.axisNote}>each band is the chance the final margin lands there; bars scale to the likeliest band</Text>
+      </Card>
+      {!!p.key_numbers && (
+        <Card delay={85}>
+          <SectionTitle icon="star" note="ends exactly this far apart">Key numbers</SectionTitle>
+          {p.key_numbers.map((k) => <MarketRow key={k.margin} label={`by exactly ${k.margin}`} prob={k.prob} color={C.accent} max={kmax} />)}
+          <Text style={s.axisNote}>scoring comes in threes and sevens, so half a point through 3 or 7 is worth far more than half a point anywhere else; every spread here already counts that</Text>
+        </Card>
+      )}
+      <Card delay={100}>
+        <SectionTitle icon="bar-chart-2" note="chance each side covers">Spread lines</SectionTitle>
+        <SbLineHd l={ab("home")} r={ab("away")} />
+        {p.spreads.map((x) => <SbLineRow key={x.line} line={`${x.line > 0 ? "+" : ""}${x.line}`} left={x.home_cover} right={x.away_cover} lc={kitH} rc={kitA} />)}
+        <Text style={s.axisNote}>lines are from {p.home.name}'s side: a negative number means they are giving points; on a whole number the rest is a push</Text>
+      </Card>
+      <Card delay={130}>
+        <SectionTitle icon="list" note="over / under">Total points</SectionTitle>
+        <SbLineHd l="OVER" r="UNDER" />
+        {p.totals.map((x) => <SbLineRow key={x.line} line={`${x.line}`} left={x.over} right={x.under} lc={C.accent} rc={C.lineStrong} />)}
+        <Text style={s.axisNote}>centred on {pr.total.toFixed(1)}; totals scatter by about {p.inputs.sd_total} points from game to game</Text>
+      </Card>
+      {!!p.half_time && (
+        <Card delay={160}>
+          <SectionTitle icon="clock" note={`projected ${p.half_time.proj_home}–${p.half_time.proj_away}`}>At half-time</SectionTitle>
+          <MarketRow label={`${p.home.name} ahead`} prob={p.half_time.home} color={kitH} />
+          <MarketRow label={`${p.away.name} ahead`} prob={p.half_time.away} color={kitA} />
+          <Text style={s.axisNote}>half-time leads carry only part of the full-game margin, so the underdog is closer here than at the final buzzer</Text>
+        </Card>
+      )}
+      {!!ts && (
+        <Card delay={170}>
+          <SectionTitle icon="divide" note="each leg alone">Six-point teaser legs</SectionTitle>
+          {ts.legs.map((l) => (
+            <View key={l.side} style={s.meetRow}>
+              <Text style={[s.meetMatch, { flex: 1 }]} numberOfLines={2}>{l.team} {signed(l.from)} to {signed(l.to)}{l.crosses_3_and_7 ? "  · crosses 3 and 7" : ""}</Text>
+              <Text style={[s.meetScore, NUM, TNUM, { width: 82, fontSize: 15 }]}>{pctTxt(l.win, 1)}</Text>
+            </View>))}
+          <Text style={s.axisNote}>a two-leg teaser needs each leg to win {Object.entries(ts.break_even).map(([px, v]) => `${pctTxt(v, 1)} at ${px}`).join(", ")}. Since 2002, legs crossing both 3 and 7 won {pctTxt(ts.record.crossing_3_and_7.wins / ts.record.crossing_3_and_7.n, 1)} of {ts.record.crossing_3_and_7.n.toLocaleString()}; all other legs {pctTxt(ts.record.other_legs.wins / ts.record.other_legs.n, 1)}.</Text>
+        </Card>
+      )}
+      <Card delay={190}>
+        <SectionTitle icon="users">{league === "cfb" ? "Availability" : "Injuries and rest"}</SectionTitle>
+        <SbInjuries t={p.home} /><SbInjuries t={p.away} />
+        {!!wx && <Text style={[s.axisNote, { marginTop: 10 }]}>Forecast at kick-off: {wx}.</Text>}
+      </Card>
+      {league === "nba" && <NbaPropsCard api={api} nba={game} patchNba={patchGame} kitH={kitH} kitA={kitA} bankroll={bankroll} kelly={kelly} />}
+      {(p.h2h || []).length > 0 && (
+        <Card delay={220}>
+          <SectionTitle icon="repeat" note="most recent first">Head to head</SectionTitle>
+          {p.h2h.map((g, i) => (
+            <View key={i} style={s.meetRow}>
+              <Text style={[s.meetDate, TNUM]}>{g.date.slice(0, 7)}</Text>
+              <Text style={s.meetMatch} numberOfLines={1}>{g.away} @ {g.home}</Text>
+              <Text style={[s.meetScore, NUM, TNUM, { width: 82, fontSize: 15 }]}>{g.score}</Text>
+            </View>))}
+          {(p.elo_history?.home || []).length > 1 && (
+            <>
+              <SectionTitle icon="trending-up">Rating over time</SectionTitle>
+              <EloLineChart histHome={p.elo_history.home} histAway={p.elo_history.away} nameHome={p.home.name} nameAway={p.away.name} />
+            </>
+          )}
+        </Card>
+      )}
+      <Caveats list={p.caveats} />
+    </>
+  );
+}
+
+function LeagueScreen({ api, sport, league, setLeague, game, patchGame, cache, cacheSet, bankroll, kelly }) {
+  const L = LEAGUES[league];
   const [showMath, setShowMath] = useState(false);
-  const { home, away, neutral, date, prediction: p } = nba;
+  const { home, away, neutral, date, prediction: p } = game;
   const [active, setActive] = useState(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const runId = useRef(0);
-  const teams = useCached(cache, cacheSet, "nbaTeams", () => api("/api/nba/teams"));
-  const fixtures = useCached(cache, cacheSet, "nbaFixtures",
-    () => api("/api/nba/fixtures", { days: 7 }).then((d) => d.fixtures || []));
+  const teams = useCached(cache, cacheSet, `teams:${league}`, () => api(`/api/${league}/teams`));
+  const fixtures = useCached(cache, cacheSet, `fixtures:${league}`,
+    () => api(`/api/${league}/fixtures`, { days: L.days }).then((d) => d.fixtures || []));
   const teamList = Array.isArray(teams) ? teams : [];
 
   const pick = (slot, t) => {
-    springy(); patchNba({ [slot]: t, date: null });
+    springy(); patchGame({ [slot]: t, date: null });
     setActive(slot === "home" && !away ? "away" : null); setQ("");
   };
-  // `when` is the fixture kickoff (ISO) when the game came off the rail, so the
-  // server prices that night's rest and injury report rather than today's
+  // `when` is the fixture's start (ISO) when the game came off the rail, so the
+  // server prices that day's rest and injury report rather than today's
   const run = async (h = home, a = away, n = neutral, when = date) => {
     if (!h || !a) return;
     const id = ++runId.current;
     setBusy(true); setErr(""); setActive(null);
     const dateQ = when ? { date: when } : {};
-    patchNba({ props: null, propsMarket: null });
-    api("/api/nba/props", { home: h.id, away: a.id, ...dateQ })
-      .then((d) => { if (runId.current === id) patchNba({ props: d }); })
-      .catch((e) => { if (runId.current === id) patchNba({ props: { error: String(e.message) } }); });
+    patchGame({ props: null, propsMarket: null });
+    if (league === "nba")
+      api("/api/nba/props", { home: h.id, away: a.id, ...dateQ })
+        .then((d) => { if (runId.current === id) patchGame({ props: d }); })
+        .catch((e) => { if (runId.current === id) patchGame({ props: { error: String(e.message) } }); });
     try {
-      const d = await api("/api/nba/predict", { home: h.id, away: a.id, neutral: n, ...dateQ });
+      const d = await api(`/api/${league}/predict`, { home: h.id, away: a.id, neutral: n, ...dateQ });
       if (runId.current !== id) return;
-      patchNba({ prediction: d });
+      patchGame({ prediction: d });
     } catch (e) { if (runId.current === id) setErr(String(e.message)); }
     if (runId.current === id) setBusy(false);
   };
@@ -1746,60 +1906,57 @@ function NbaPredictScreen({ api, nba, patchNba, nbaMeta, cache, cacheSet, bankro
     const h = f.home_team, a = f.away_team;
     if (!h?.id || !a?.id) return;
     springy();
-    patchNba({ home: h, away: a, neutral: !!f.neutral, date: f.kickoff || null });
+    patchGame({ home: h, away: a, neutral: !!f.neutral, date: f.kickoff || null });
     run(h, a, !!f.neutral, f.kickoff || null);
   };
   const swap = () => {
     if (!home || !away) return;
-    springy(); patchNba({ home: away, away: home });
+    springy(); patchGame({ home: away, away: home });
     if (p) run(away, home, neutral);
   };
   const opts = teamList.filter((t) => q.trim().length >= 1
     && (t.name.toLowerCase().includes(q.toLowerCase()) || (t.abbr || "").toLowerCase() === q.toLowerCase())).slice(0, 6);
-  const kitH = kitColor(home?.color, C.onDark) || C.chalk;
-  let kitA = kitColor(away?.color, C.onDark) || C.sky;
-  if (colorDist(kitH, kitA) < 95) kitA = kitColor(away?.alt, C.onDark) || C.sky;
-  const sgn = (v) => `${v > 0 ? "+" : ""}${v || 0}`;
-  const nSeasons = nbaMeta?.fit?.seasons?.length;
-  const nGames = nbaMeta?.fit?.games ?? nbaMeta?.games;
-  const historyCopy = nSeasons
-    ? `${nSeasons} seasons of results${nGames ? ` (${Number(nGames).toLocaleString()} games)` : ""}`
-    : "past seasons of results";
+  const rail = <FixturesRail title={L.rail} note={`official schedule, next ${L.days} days`} rows={fixtures}
+    renderCard={(f, i) => <SbFixtureCard key={i} f={f} onPress={() => loadPair(f)} />} />;
 
   return (
     <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+      {sport === "football" && (
+        <View style={{ marginBottom: 12 }}>
+          <Seg options={[["nfl", "NFL"], ["cfb", "College"]]} value={league} onPick={setLeague} />
+        </View>
+      )}
       {!p && !busy && (
         <View style={s.nbBanner}>
           <View style={{ flex: 1, paddingRight: 12 }}>
-            {!!nbaMeta?.season && <Text style={s.nbKicker}>NBA · {nbaMeta.season} SEASON</Text>}
-            <Text style={[s.nbTitle, NUM]}>CALL ANY NBA GAME</Text>
-            <Text style={s.nbSub}>Win probability, projected score, spread and total from {historyCopy}, tonight's injury report and each side's rest.</Text>
+            <Text style={[s.nbTitle, NUM]}>{L.title}</Text>
+            <Text style={s.nbSub}>{L.sub}</Text>
           </View>
-          <Ionicons name="basketball-outline" size={58} color={C.lime} />
+          <Ionicons name={L.icon} size={58} color={C.accent} />
         </View>
       )}
       <View style={s.slotRow}>
-        <NbaSlot slot="home" team={home} active={active === "home"}
+        <SbSlot slot="home" team={home} active={active === "home"}
           onPress={() => { springy(); setActive(active === "home" ? null : "home"); }} />
         <View style={s.vsWrap}>
           <Text style={s.vsTxt}>VS</Text>
           <Pressable disabled={!home || !away} onPress={swap} hitSlop={10} accessibilityLabel="Switch home and away"
             style={[s.swapBtn, (!home || !away) && { opacity: 0.35 }]}><Feather name="repeat" size={15} color={C.dim} /></Pressable>
         </View>
-        <NbaSlot slot="away" team={away} active={active === "away"}
+        <SbSlot slot="away" team={away} active={active === "away"}
           onPress={() => { springy(); setActive(active === "away" ? null : "away"); }} />
       </View>
       {active && (
         <View style={{ marginTop: 10 }}>
           <TextInput style={s.input} value={q} onChangeText={setQ} autoFocus placeholder={`Search the ${active} team…`}
-            placeholderTextColor={C.muted} autoCorrect={false} keyboardAppearance="dark" />
+            placeholderTextColor={C.muted} autoCorrect={false} keyboardAppearance={C.onDark ? "dark" : "light"} />
           {opts.length > 0 && (
             <View style={s.dropdown}>
               {opts.map((t) => (
                 <Pressable key={t.id} style={({ pressed }) => [s.opt, pressed && { backgroundColor: C.panel2 }]} onPress={() => pick(active, t)}>
                   <View style={[s.row, { gap: 10 }]}>
                     {t.logo ? <Image source={{ uri: t.logo }} style={{ width: 26, height: 26 }} /> : null}
-                    <View><Text style={s.optName}>{t.name}</Text><Text style={[s.optSub, TNUM]}>Elo {t.elo}</Text></View>
+                    <View><Text style={s.optName}>{t.name}</Text><Text style={[s.optSub, TNUM]}>{[t.conference, t.record, ratingOf(t)].filter(Boolean).join(" · ")}</Text></View>
                   </View>
                 </Pressable>
               ))}
@@ -1814,106 +1971,211 @@ function NbaPredictScreen({ api, nba, patchNba, nbaMeta, cache, cacheSet, bankro
         <Text style={s.ctaTxt}>{busy ? "Computing…" : "Predict this game"}</Text>
       </PressScale>
       <View style={[s.row, { marginTop: 14, justifyContent: "center" }]}>
-        <Switch value={neutral} onValueChange={(v) => patchNba({ neutral: v })}
-          trackColor={{ true: C.lime, false: C.track }} thumbColor={C.thumb} />
-        <Text style={s.dimTxt}>  neutral court</Text>
+        <Switch value={neutral} onValueChange={(v) => patchGame({ neutral: v })}
+          trackColor={{ true: C.accent, false: C.track }} thumbColor={C.thumb} />
+        <Text style={s.dimTxt}>  {L.neutral}</Text>
       </View>
       {!!err && <Text style={s.errTxt}>{err}. If this keeps happening, check the server address in Settings.</Text>}
-      {busy && <BallLoader label={nSeasons ? `Replaying ${nSeasons} seasons of NBA results…` : "Replaying the NBA results history…"} />}
-      {!p && !busy && <FixturesRail title="Tipping off soon" note="official schedule, next 7 days" rows={fixtures}
-        renderCard={(f, i) => <NbaFixtureCard key={i} f={f} onPress={() => loadPair(f)} />} />}
+      {busy && <BallLoader label="Running the numbers…" />}
+      {!p && !busy && rail}
+      {p && !busy && (
+        <>
+          <MarginResult p={p} league={league} api={api} game={game} patchGame={patchGame} bankroll={bankroll} kelly={kelly}
+            onExplain={() => setShowMath(true)} />
+          <ExplainModal visible={showMath} onClose={() => setShowMath(false)} p={p} title={`${p.away.name} at ${p.home.name}`} />
+          {rail}
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+/* ================= tennis ================= */
+
+const lastWord = (name) => String(name || "").split(" ").slice(-1)[0];
+
+function TennisScreen({ api, game, patchGame, cache, cacheSet }) {
+  const { home: p1, away: p2, prediction: p } = game;
+  const tour = game.tour || "atp", surface = game.surface || "hard", bestOf = game.best_of || 3;
+  const [showMath, setShowMath] = useState(false);
+  const [active, setActive] = useState(null);
+  const [q, setQ] = useState("");
+  const [opts, setOpts] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const runId = useRef(0);
+  const sched = useCached(cache, cacheSet, "fixtures:tennis", () => api("/api/tennis/fixtures", { days: 7 }));
+
+  useEffect(() => {                       // player search runs on the server: there are thousands of players
+    if (!active || q.trim().length < 2) { setOpts([]); return; }
+    let alive = true;
+    const t = setTimeout(() => api("/api/tennis/players", { q: q.trim(), tour })
+      .then((d) => { if (alive) setOpts(d.slice(0, 6)); }).catch(() => { if (alive) setOpts([]); }), 220);
+    return () => { alive = false; clearTimeout(t); };
+  }, [q, active, tour]);
+
+  const run = async (a = p1, b = p2, o = {}) => {
+    if (!a || !b) return;
+    const id = ++runId.current;
+    setBusy(true); setErr(""); setActive(null);
+    try {
+      const d = await api("/api/tennis/predict", { p1: a.id, p2: b.id, surface: o.surface || surface, best_of: o.best_of || bestOf, tour: o.tour || tour });
+      if (runId.current === id) patchGame({ prediction: d });
+    } catch (e) { if (runId.current === id) setErr(String(e.message)); }
+    if (runId.current === id) setBusy(false);
+  };
+  const pick = (slot, t) => { springy(); patchGame({ [slot]: t }); setActive(slot === "home" && !p2 ? "away" : null); setQ(""); };
+  const setOpt = (patch) => {
+    springy();
+    if (patch.tour) { patchGame({ ...patch, home: null, away: null, prediction: null }); return; }   // players belong to one tour
+    patchGame(patch);
+    if (p) run(p1, p2, patch);
+  };
+  const loadPair = (f) => {
+    springy();
+    const o = { tour: f.tour, surface: f.surface || surface, best_of: f.best_of };
+    patchGame({ home: f.p1, away: f.p2, ...o });
+    run(f.p1, f.p2, o);
+  };
+  const sub = (t) => [t.country, t.rank ? `rank ${t.rank}` : null, `Elo ${t.elo}`].filter(Boolean).join(" · ");
+  const fixtures = sched?.fixtures || [];
+
+  return (
+    <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+      {!p && !busy && (
+        <View style={s.nbBanner}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={[s.nbTitle, NUM]}>CALL ANY TENNIS MATCH</Text>
+            <Text style={s.nbSub}>Surface ratings for who wins, and a point-by-point model for sets and games, on any ATP or WTA pairing.</Text>
+          </View>
+          <Ionicons name="tennisball-outline" size={58} color={C.accent} />
+        </View>
+      )}
+      <Seg options={[["atp", "ATP"], ["wta", "WTA"]]} value={tour} onPick={(v) => v !== tour && setOpt({ tour: v })} />
+      <View style={[s.slotRow, { marginTop: 10 }]}>
+        <SbSlot slot="home" label="PLAYER 1" team={p1 && { ...p1, rating_text: sub(p1) }} active={active === "home"}
+          onPress={() => { springy(); setActive(active === "home" ? null : "home"); }} />
+        <View style={s.vsWrap}><Text style={s.vsTxt}>VS</Text></View>
+        <SbSlot slot="away" label="PLAYER 2" team={p2 && { ...p2, rating_text: sub(p2) }} active={active === "away"}
+          onPress={() => { springy(); setActive(active === "away" ? null : "away"); }} />
+      </View>
+      {active && (
+        <View style={{ marginTop: 10 }}>
+          <TextInput style={s.input} value={q} onChangeText={setQ} autoFocus placeholder="Search a player…"
+            placeholderTextColor={C.muted} autoCorrect={false} keyboardAppearance={C.onDark ? "dark" : "light"} />
+          {opts.length > 0 && (
+            <View style={s.dropdown}>
+              {opts.map((t) => (
+                <Pressable key={t.id} style={({ pressed }) => [s.opt, pressed && { backgroundColor: C.panel2 }]} onPress={() => pick(active, t)}>
+                  <Text style={s.optName}>{t.name}</Text><Text style={[s.optSub, TNUM]}>{sub(t)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+      <View style={{ marginTop: 10, gap: 8 }}>
+        <Seg options={[["hard", "Hard"], ["clay", "Clay"], ["grass", "Grass"]]} value={surface} onPick={(v) => setOpt({ surface: v })} />
+        <Seg options={[[3, "Best of 3"], [5, "Best of 5"]]} value={bestOf} onPick={(v) => setOpt({ best_of: v })} />
+      </View>
+      <PressScale disabled={!p1 || !p2 || busy} onPress={() => run()} style={[s.cta, s.ctaNba, (!p1 || !p2 || busy) && s.btnOff]}>
+        <Feather name="zap" size={17} color={C.onAccent} />
+        <Text style={s.ctaTxt}>{busy ? "Computing…" : "Predict this match"}</Text>
+      </PressScale>
+      {!!err && <Text style={s.errTxt}>{err}.</Text>}
+      {busy && <BallLoader label="Playing the match out point by point…" />}
+      {!p && !busy && fixtures.length === 0 && !!sched && (
+        <Text style={[s.axisNote, { marginTop: 18 }]}>{[sched.note, sched.next_event ? `Next on the calendar: ${sched.next_event.name}, from ${sched.next_event.start}.` : null].filter(Boolean).join(" ")}</Text>
+      )}
+      {!busy && <FixturesRail title="On court soon" note="next 7 days" rows={fixtures}
+        renderCard={(f, i) => (
+          <PressScale key={i} style={s.mqCard} onPress={() => loadPair(f)} accessibilityLabel={`${f.p1.name} against ${f.p2.name}`}>
+            <Text style={[s.mqTag, TNUM, { color: C.muted, letterSpacing: 1.2 }]} numberOfLines={1}>{f.tour.toUpperCase()} · {fmtKickoff(f.kickoff)}</Text>
+            <Text style={[s.optName, { fontSize: 14, marginTop: 8 }]} numberOfLines={1}>{f.p1.name}</Text>
+            <Text style={[s.optName, { fontSize: 14, marginTop: 2 }]} numberOfLines={1}>{f.p2.name}</Text>
+            <Text style={[s.mqNames, { fontSize: 12, color: C.dim }]} numberOfLines={1}>{[f.tournament, f.surface].filter(Boolean).join(" · ")}</Text>
+          </PressScale>
+        )} />}
 
       {p && !busy && (() => {
-        const w = p.win_prob, pr = p.projected, inp = p.inputs, mg = p.margins;
-        const mrows = [[`${p.home.name} by 11+`, mg.home_by_11_plus, kitH], [`${p.home.name} by 6-10`, mg.home_by_6_10, kitH], [`${p.home.name} by 1-5`, mg.home_by_1_5, kitH],
-          [`${p.away.name} by 1-5`, mg.away_by_1_5, kitA], [`${p.away.name} by 6-10`, mg.away_by_6_10, kitA], [`${p.away.name} by 11+`, mg.away_by_11_plus, kitA]];
-        const mmax = Math.max(...mrows.map((r) => r[1]), 0.01);
-        const under = C.underBar;
-        const ab = (key) => ((key === "home" ? home : away)?.abbr) || p[key].name.toUpperCase();
-        const favKey = pr.margin >= 0 ? "home" : "away";
-        const spreadTxt = Math.abs(pr.margin) < 0.05 ? "PICK 'EM" : `${ab(favKey)} -${Math.abs(pr.margin).toFixed(1)}`;
-        const slope = inp.points_per_elo != null && inp.rating_pts != null;
+        const w = p.win_prob, g = p.games, fav = w.p1 >= w.p2 ? "p1" : "p2";
+        const k1 = C.accent, k2 = C.lineStrong;
+        const smax = Math.max(...p.sets.map((x) => x.prob));
+        const line = (key, col) => (
+          <View style={s.sbRow}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.panel2, alignItems: "center", justifyContent: "center" }}>
+              <Text style={[NUM, TNUM, { color: C.dim, fontSize: 14 }]}>{p[key].rank ?? "–"}</Text></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.sbName} numberOfLines={2} adjustsFontSizeToFit>{p[key].name}</Text>
+              <Text style={[s.sbSide, { letterSpacing: 0 }]} numberOfLines={1}>{p.surface} {p[key].elo_surface} · overall {p[key].elo}</Text>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <CountUp value={w[key] * 100} decimals={0} suffix="%" style={[s.sbPts, NUM, { color: fav === key ? col : C.dim }]} />
+              <Text style={[s.sbFair, TNUM]}>fair {fmtOdds(w.fair_odds[key])}</Text>
+            </View>
+          </View>);
         return (
           <>
             <Card delay={0} style={s.heroCard}>
               <View style={s.sbTop}>
-                <Text style={[s.sbTopTxt, { color: C.lime, flexShrink: 0 }]} numberOfLines={1}>PROJECTED FINAL{p.neutral_venue ? <Text style={{ color: C.muted }}> · NEUTRAL</Text> : null}</Text>
-                <View style={{ flex: 1, alignItems: "flex-end" }}>
-                  <Text style={[s.sbTopTxt, TNUM, { color: C.dim }]} numberOfLines={1} adjustsFontSizeToFit>{spreadTxt} · O/U {pr.total.toFixed(1)}</Text>
-                  {p.market ? <Text style={[s.sbTopTxt, TNUM, { color: C.muted, fontSize: 10.5 }]} numberOfLines={1}>BOOKS {p.market.text || ""}{p.market.total != null ? ` · O/U ${p.market.total}` : ""}</Text> : null}
-                </View>
+                <Text style={[s.sbTopTxt, { color: C.accentInk }]} numberOfLines={1}>MATCH WINNER</Text>
+                <Text style={[s.sbTopTxt, { color: C.dim }]} numberOfLines={1}>{p.tour.toUpperCase()} · {p.surface.toUpperCase()} · BEST OF {p.best_of}</Text>
               </View>
-              <NbaTeamLine p={p} side="home" team={home} color={kitH} tag="HOME" />
-              <NbaTeamLine p={p} side="away" team={away} color={kitA} tag="AWAY" />
+              {line("p1", k1)}{line("p2", k1)}
               <View style={{ marginTop: 14 }}>
-                <StackBar segs={[{ frac: w.home, color: kitH }, { frac: w.away, color: kitA }]} height={6} />
-                <View style={s.sbCap}>
-                  <Text style={[s.sbCapTxt, TNUM, { color: kitH }]}>{ab("home")} {(w.home * 100).toFixed(0)}%</Text>
-                  <Text style={s.sbCapTxt}>WIN PROBABILITY</Text>
-                  <Text style={[s.sbCapTxt, TNUM, { color: kitA }]}>{(w.away * 100).toFixed(0)}% {ab("away")}</Text>
-                </View>
+                <StackBar segs={[{ frac: w.p1, color: k1 }, { frac: w.p2, color: k2 }]} height={6} />
               </View>
               <View style={s.sbCells}>
-                <NbaCell value={inp.home_court_pts > 0 ? `+${inp.home_court_pts}` : "0"} label="home court, pts" on={!!inp.home_court_pts} />
-                <NbaCell value={sgn(inp.rest_adjust)} label="rest edge, pts" on={!!inp.rest_adjust} />
-                <NbaCell value={sgn(inp.injury_adjust)} label="injury edge, pts" on={!!inp.injury_adjust} last />
+                <SbCell value={`${g.expected_total}`} label="games expected" on />
+                <SbCell value={pctTxt(p.first_set[fav])} label={`${lastWord(p[fav].name)} takes set one`} />
+                <SbCell value={pctTxt(g.tiebreak_any)} label="at least one tiebreak" last />
               </View>
-              <Text style={s.sbNote}>{p.margin_note}</Text>
-              <Pressable style={({ pressed }) => [s.detailsBtn, pressed && { opacity: 0.8 }]} onPress={() => setShowMath(true)}
-                accessibilityRole="button">
-                <Feather name="divide" size={15} color={C.lime} />
-                <Text style={s.detailsBtnTxt}>  The math, with this game's numbers</Text>
+              <Text style={s.sbNote}>{lastWord(p[fav].name)} wins in straight sets {pctTxt(p.straight_sets[fav])} of the time.</Text>
+              <Pressable style={({ pressed }) => [s.detailsBtn, pressed && { opacity: 0.8 }]} onPress={() => setShowMath(true)} accessibilityRole="button">
+                <Feather name="divide" size={15} color={C.accent} />
+                <Text style={s.detailsBtnTxt}>  How these numbers were made</Text>
               </Pressable>
-              <NbaDetailsModal visible={showMath} onClose={() => setShowMath(false)} p={p} nbaMeta={nbaMeta} />
+              <ExplainModal visible={showMath} onClose={() => setShowMath(false)} p={p} title={`${p.p1.name} against ${p.p2.name}`} />
             </Card>
+            <AnalysisCard p={p} names={{ p1: lastWord(p.p1.name), p2: lastWord(p.p2.name) }} />
             <Card delay={70}>
-              <SectionTitle icon="grid" note="how far apart they finish">Winning margin</SectionTitle>
-              {mrows.map(([l, v, c]) => <MarketRow key={l} label={l} prob={v} color={c} max={mmax} />)}
-              <Text style={s.axisNote}>each band is the chance the final margin lands there; bars scale to the likeliest band</Text>
+              <SectionTitle icon="grid" note={`${lastWord(p.p1.name)} first`}>Set score</SectionTitle>
+              {p.sets.map((x) => <MarketRow key={x.score} label={x.score} prob={x.prob} color={x.winner === "p1" ? k1 : k2} max={smax} />)}
+              <Text style={s.axisNote}>sets are not independent in real results: a player on form tends to stay on form, so straight sets are likelier than a coin-flip model says</Text>
             </Card>
             <Card delay={100}>
-              <SectionTitle icon="bar-chart-2" note="chance each side covers">Spread lines</SectionTitle>
-              <NbaLineHd l={p.home.name.toUpperCase()} r={p.away.name.toUpperCase()} />
-              {p.spreads.map((x) => <NbaLineRow key={x.line} line={`${x.line > 0 ? "+" : ""}${x.line}`} left={x.home_cover} right={x.away_cover} lc={kitH} rc={kitA} />)}
-              <Text style={s.axisNote}>lines are from {p.home.name}'s side: a negative number means they are giving points</Text>
+              <SectionTitle icon="list" note="over / under">Total games</SectionTitle>
+              <SbLineHd l="OVER" r="UNDER" />
+              {g.totals.map((x) => <SbLineRow key={x.line} line={`${x.line}`} left={x.over} right={x.under} lc={C.accent} rc={C.lineStrong} />)}
             </Card>
             <Card delay={130}>
-              <SectionTitle icon="list" note="over / under">Total points</SectionTitle>
-              <NbaLineHd l="OVER" r="UNDER" />
-              {p.totals.map((x) => <NbaLineRow key={x.line} line={`${x.line}`} left={x.over} right={x.under} lc={C.lime} rc={under} />)}
-              <Text style={s.axisNote}>projected total {pr.total.toFixed(1)}; game-to-game totals scatter by about {inp.sd_total} points</Text>
+              <SectionTitle icon="bar-chart-2" note={`${lastWord(p.p1.name)}'s line`}>Games handicap</SectionTitle>
+              <SbLineHd l={lastWord(p.p1.name).toUpperCase()} r={lastWord(p.p2.name).toUpperCase()} />
+              {g.handicaps.map((x) => <SbLineRow key={x.line} line={`${x.line > 0 ? "+" : ""}${x.line}`} left={x.p1_cover} right={x.p2_cover} lc={k1} rc={k2} />)}
             </Card>
-            <Card delay={160}>
-              <SectionTitle icon="clock" note={`projected ${p.half_time.proj_home}–${p.half_time.proj_away}`}>At half-time</SectionTitle>
-              <MarketRow label={`${p.home.name} ahead`} prob={p.half_time.home} color={kitH} />
-              <MarketRow label={`${p.away.name} ahead`} prob={p.half_time.away} color={kitA} />
-              {inp.half_share != null && (
-                <Text style={s.axisNote}>first halves carry about {Math.round(inp.half_share * 100)}% of the points, so half-time leads run smaller than final margins</Text>
-              )}
-            </Card>
-            <Card delay={190}>
-              <SectionTitle icon="users">Injuries and rest</SectionTitle>
-              <NbaInjuries t={p.home} /><NbaInjuries t={p.away} />
-            </Card>
-            <NbaPropsCard api={api} nba={nba} patchNba={patchNba} kitH={kitH} kitA={kitA} bankroll={bankroll} />
             {(p.h2h || []).length > 0 && (
-              <Card delay={220}>
-                <SectionTitle icon="repeat" note="most recent first">Head to head</SectionTitle>
-                {p.h2h.map((g, i) => (
+              <Card delay={160}>
+                <SectionTitle icon="repeat" note="most recent first">Past meetings</SectionTitle>
+                {p.h2h.map((m, i) => (
                   <View key={i} style={s.meetRow}>
-                    <Text style={[s.meetDate, TNUM]}>{g.date.slice(0, 7)}</Text>
-                    <Text style={s.meetMatch} numberOfLines={1}>{g.away} @ {g.home}</Text>
-                    <Text style={[s.meetScore, NUM, TNUM, { width: 82, fontSize: 15 }]}>{g.score}</Text>
+                    <Text style={[s.meetDate, TNUM]}>{m.date.slice(0, 7)}</Text>
+                    <Text style={s.meetMatch} numberOfLines={1}>{lastWord(p[m.winner].name)} · {m.tournament}</Text>
+                    <Text style={[s.meetScore, TNUM, { width: 110, fontSize: 12 }]} numberOfLines={1}>{m.score}</Text>
                   </View>))}
-                <SectionTitle icon="trending-up">Strength over time (Elo)</SectionTitle>
-                <EloLineChart histHome={p.elo_history.home} histAway={p.elo_history.away} nameHome={p.home.name} nameAway={p.away.name} />
               </Card>
             )}
-            {(p.caveats || []).map((c, i) => (
-              <View key={i} style={s.caveatRow}><Feather name="alert-triangle" size={13} color={C.amber} /><Text style={s.caveat}> {c}</Text></View>
+            {["p1", "p2"].map((key) => (
+              <Card key={key} delay={190}>
+                <SectionTitle icon="clock">{p[key].name}, last matches</SectionTitle>
+                {(p[key].form || []).map((f, i) => (
+                  <View key={i} style={s.meetRow}>
+                    <Text style={[s.meetDate, TNUM]}>{f.date.slice(5)}</Text>
+                    <Text style={s.meetMatch} numberOfLines={1}>{f.won ? "beat" : "lost to"} {f.opp}</Text>
+                    <Text style={[s.meetScore, TNUM, { width: 110, fontSize: 12 }]} numberOfLines={1}>{f.score}</Text>
+                  </View>))}
+              </Card>
             ))}
-            <FixturesRail title="Tipping off soon" note="official schedule, next 7 days" rows={fixtures}
-              renderCard={(f, i) => <NbaFixtureCard key={i} f={f} onPress={() => loadPair(f)} />} />
+            <Caveats list={p.caveats} />
           </>
         );
       })()}
@@ -1921,132 +2183,183 @@ function NbaPredictScreen({ api, nba, patchNba, nbaMeta, cache, cacheSet, bankro
   );
 }
 
-/* ================= bet cards: Vs Market and player props share them ================= */
+/* ================= Edge board and bet journal ================= */
 
-const ODDS_ERR = {
-  quota: "The odds allowance for this month is used up; it resets on the 1st.",
-  invalid_key: "The server has no working Odds API key configured, so live prices can't be fetched.",
-  no_key: "The server has no working Odds API key configured, so live prices can't be fetched.",
-  network: "The odds feed didn't answer. Try again in a minute.",
+const JOURNAL_KEY = "plus100.journal.v1";
+const stakeOf = (b, bankroll, kelly) => {
+  const pct = Math.min(2, (b.stake_pct || 0) * Number(kelly) / 0.25);
+  return { pct, amount: Number(bankroll) > 0 ? Number(bankroll) * pct / 100 : null };
 };
 
-function OddsErrorCard({ data }) {
+function EdgeRow({ b, bankroll, kelly, onLog }) {
+  const [logged, setLogged] = useState(false);
+  const st = stakeOf(b, bankroll, kelly);
+  const vs = b.price_vs_fair_pct;
   return (
-    <Card>
-      <SectionTitle icon="alert-circle">The odds feed isn't available</SectionTitle>
-      <Text style={s.dimTxt}>{ODDS_ERR[data.error] || data.detail || "The odds feed returned an error."}</Text>
-      {(data.errors || []).slice(0, 3).map((e, i) => (
-        <Text key={i} style={[s.axisNote, { marginTop: 6 }]}>{String(e)}</Text>
-      ))}
-    </Card>
-  );
-}
-
-function BetCard({ b, bankroll, showMatch }) {
-  const good = !!b.value;
-  return (
-    <Card style={good ? s.cardGood : null}>
-      <View style={s.rowBetween}>
-        <Text style={s.betOutcome}>{b.outcome}</Text>
-        {good ? (
-          <View style={s.edgeChip}>
-            <Feather name="trending-up" size={12} color={C.onAccent} />
-            <Text style={[s.edgeChipTxt, TNUM]}> +{b.edge_pct}%</Text>
-          </View>
-        ) : <Text style={s.noValTxt}>no value</Text>}
+    <Card style={b.value ? s.cardGood : null}>
+      <View style={[s.row, { gap: 12, alignItems: "flex-start" }]}>
+        <View style={[s.gradeBox, !b.grade && { backgroundColor: C.panel2 }]}>
+          <Text style={[NUM, { fontSize: b.grade ? 20 : 10, color: b.grade ? C.accentInk : C.muted, letterSpacing: b.grade ? 0 : 1 }]}>{b.grade || "WATCH"}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.betOutcome}>{b.outcome}</Text>
+          {!!b.match && <Text style={[s.axisNote, { marginTop: 2 }]} numberOfLines={1}>{b.match}</Text>}
+        </View>
+        <View style={{ alignItems: "flex-end" }}>
+          <Text style={[NUM, TNUM, { fontSize: 24, color: C.ink }]}>{fmtOdds(b.odds)}</Text>
+          <Text style={[s.axisNote, { marginTop: 0 }]} numberOfLines={1}>{b.book}</Text>
+        </View>
       </View>
-      {showMatch && !!b.match && <Text style={s.dimTxt}>{b.match}</Text>}
-      <PairedBars market={b.p_market} model={b.p_model} blend={b.p_blend} />
-      <EdgeMeter edgePct={b.edge_pct} />
-      <Text style={[s.betLine, TNUM]}>
-        best price {fmtOdds(b.odds)} at {b.book} · implies {(100 / b.odds).toFixed(0)}%
-      </Text>
-      {good && (
-        <Text style={[s.betLine, TNUM, { color: C.pitch }]}>
-          {Number(bankroll) > 0
-            ? `stake about $${(Number(bankroll) * b.quarter_kelly_pct / 100).toFixed(0)} (${b.quarter_kelly_pct}% of your $${Number(bankroll).toLocaleString()} bankroll)`
-            : `stake ${b.quarter_kelly_pct}% of bankroll (set yours in Settings for dollar amounts)`}
+      {vs != null && b.p_market > 0 && (
+        <Text style={[s.betLine, TNUM, { color: vs >= 0 ? C.pos : C.neg }]}>{signed(vs)}% against the fair price {fmtOdds(1 / b.p_market)}</Text>
+      )}
+      {(b.reasons || []).map((r, i) => <Text key={i} style={s.axisNote}>· {r}</Text>)}
+      {(b.flags || []).length > 0 && <Text style={[s.axisNote, { color: C.warn }]}>{b.flags.map((f) => String(f).replace(/_/g, " ")).join(" · ")}</Text>}
+      {b.value && (
+        <Text style={[s.betLine, TNUM]}>
+          {st.amount != null ? `stake about $${st.amount.toFixed(0)} (${st.pct.toFixed(2)}% of bankroll)` : `stake ${st.pct.toFixed(2)}% of bankroll (set yours in Settings for amounts)`}
+          {b.playable_to ? ` · still a bet down to ${fmtOdds(b.playable_to)}` : ""}
         </Text>
       )}
+      <Pressable disabled={logged} style={[s.detailsBtn, { marginTop: 10 }, logged && { opacity: 0.5 }]}
+        onPress={() => { onLog(b, st.amount || 0); setLogged(true); }}>
+        <Feather name={logged ? "check" : "plus"} size={14} color={C.accent} />
+        <Text style={s.detailsBtnTxt}>  {logged ? "In your journal" : "Add to journal"}</Text>
+      </Pressable>
     </Card>
   );
 }
 
-// Everything under a scan: the error card when the feed failed, the rows, or
-// the caller's empty note; then books scanned and credits left.
-function BetResults({ data, bankroll, showMatch, empty }) {
+// Everything under a scan: the tiles, the rows that clear the bar, the near misses, then what the scan cost.
+function EdgeResults({ data, bankroll, kelly, onLog, emptyNote }) {
   const rows = data.selected?.bets || data.bets || [];
-  const failed = !!data.error || ((data.errors || []).length > 0 && rows.length === 0);
+  const watch = data.selected ? [] : data.watch || [];
+  if (data.error && rows.length === 0) {
+    return (
+      <Card>
+        <SectionTitle icon="alert-circle">The odds feed isn't available</SectionTitle>
+        <Text style={s.dimTxt}>{data.detail || data.error}</Text>
+      </Card>
+    );
+  }
   return (
     <>
-      {failed ? <OddsErrorCard data={data} />
-        : rows.length === 0 ? empty
-        : rows.map((b, i) => <BetCard key={i} b={b} bankroll={bankroll} showMatch={showMatch} />)}
-      {!failed && (data.n_books != null || data.remaining_credits != null) && (
-        <Text style={[s.axisNote, { marginTop: 10 }]}>
-          {[data.n_books != null && `${data.n_books} books scanned`,
-            data.remaining_credits != null && `odds credits left: ${data.remaining_credits}`,
-            "edges are long-run advantages, not sure things"].filter(Boolean).join(" · ")}
-        </Text>
+      <View style={s.tileRow}>
+        <StatTile label="games priced" value={`${data.fixtures ?? 0}`} />
+        <StatTile label="prices checked" value={`${data.all_evaluated ?? 0}`} />
+        <StatTile label="clear the bar" value={`${(data.bets || []).length}`} color={C.accent} />
+      </View>
+      {rows.length === 0 && (
+        <Card>
+          <SectionTitle icon="info">Nothing to bet right now</SectionTitle>
+          <Text style={s.dimTxt}>{data.note || (data.fixtures
+            ? "No price beats the fair price by enough to bet. That is the normal state, and passing costs nothing."
+            : emptyNote)}</Text>
+        </Card>
       )}
+      {rows.map((b, i) => <EdgeRow key={i} b={b} bankroll={bankroll} kelly={kelly} onLog={onLog} />)}
+      {watch.length > 0 && <Text style={s.h3}>Close, but not a bet</Text>}
+      {watch.map((b, i) => <EdgeRow key={`w${i}`} b={b} bankroll={bankroll} kelly={kelly} onLog={onLog} />)}
+      <Text style={[s.axisNote, { marginTop: 10 }]}>
+        {[data.n_books != null && `${data.n_books} books${data.n_sharp_books ? ", one of them sharp" : ""}`,
+          data.cached ? `prices from ${Math.round((data.cache_age_s || 0) / 60)} minutes ago, shared by every user` : "fresh prices",
+          data.remaining_credits != null && `odds credits left this month: ${data.remaining_credits}`,
+          "an edge is a long-run advantage, never a sure thing"].filter(Boolean).join(" · ")}
+      </Text>
+      {!!data.method && <Text style={s.axisNote}>{data.method}</Text>}
     </>
   );
 }
 
-/* ================= vs market ================= */
-function BestBetsScreen({ api, home, away, bankroll, sport, cache, cacheSet }) {
-  const nba = sport === "basketball";
+function Journal({ list, save }) {
+  const settled = list.filter((x) => ["won", "lost", "push"].includes(x.status));
+  const staked = settled.reduce((t, x) => t + x.stake, 0);
+  const profit = settled.reduce((t, x) => t + (x.status === "won" ? x.stake * (x.odds - 1) : x.status === "lost" ? -x.stake : 0), 0);
+  const clv = list.filter((x) => x.clv_pct != null);
+  const patch = (id, p) => save(list.map((x) => (x.id === id ? { ...x, ...p } : x)));
+  return (
+    <>
+      <View style={s.tileRow}>
+        <StatTile label="bets logged" value={`${list.length}`} />
+        <StatTile label="return on stakes" value={staked ? `${(profit / staked * 100).toFixed(1)}%` : "–"} color={profit > 0 ? C.pos : profit < 0 ? C.neg : undefined} />
+        <StatTile label="average CLV" value={clv.length ? `${(clv.reduce((t, x) => t + x.clv_pct, 0) / clv.length).toFixed(1)}%` : "–"} />
+      </View>
+      <Text style={s.axisNote}>Closing line value is your price against the last price before the start. Bettors who beat the close win over time; results alone need thousands of bets to say anything. Stored on this phone only.</Text>
+      {list.length === 0 && <Text style={[s.dimTxt, { marginTop: 16 }]}>Nothing logged yet. Use "Add to journal" on a price to track it here.</Text>}
+      {list.map((x) => (
+        <Card key={x.id}>
+          <View style={s.rowBetween}>
+            <Text style={[s.betOutcome, { flexShrink: 1 }]}>{x.selection}</Text>
+            <Text style={[NUM, TNUM, { fontSize: 20, color: C.ink }]}>{fmtOdds(x.odds)}</Text>
+          </View>
+          <Text style={s.axisNote} numberOfLines={1}>{[x.event, x.book, x.stake ? `$${x.stake.toFixed(0)}` : null, new Date(x.ts * 1000).toLocaleDateString()].filter(Boolean).join(" · ")}</Text>
+          <View style={[s.row, { marginTop: 10, gap: 10 }]}>
+            <TextInput style={[s.input, { flex: 1, fontSize: 14, paddingVertical: 8 }]} keyboardType="decimal-pad" placeholder="closing price, decimal"
+              placeholderTextColor={C.muted} defaultValue={x.closing_odds ? String(x.closing_odds) : ""} accessibilityLabel="Closing price, decimal"
+              onEndEditing={(e) => { const c = Number(e.nativeEvent.text); patch(x.id, { closing_odds: c > 1 ? c : null, clv_pct: c > 1 ? (x.odds / c - 1) * 100 : null }); }} />
+            <Text style={[NUM, TNUM, { fontSize: 18, width: 74, textAlign: "right", color: x.clv_pct > 0 ? C.pos : x.clv_pct < 0 ? C.neg : C.muted }]}>
+              {x.clv_pct != null ? `${signed(Number(x.clv_pct.toFixed(1)))}%` : "CLV –"}</Text>
+          </View>
+          <Seg options={[["open", "Open"], ["won", "Won"], ["lost", "Lost"], ["push", "Push"]]} value={x.status}
+            onPick={(v) => patch(x.id, { status: v, settled_ts: v === "open" ? null : Math.floor(Date.now() / 1000) })} />
+          <Pressable style={[s.detailsBtn, { marginTop: 10 }]} onPress={() => save(list.filter((y) => y.id !== x.id))}>
+            <Feather name="trash-2" size={14} color={C.dim} /><Text style={[s.detailsBtnTxt, { color: C.dim }]}>  Remove</Text>
+          </Pressable>
+        </Card>
+      ))}
+    </>
+  );
+}
+
+function EdgeScreen({ api, home, away, bankroll, kelly, sport, league, cache, cacheSet }) {
+  const soccer = league === "soccer";
+  const [view, setView] = useState("board");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  // a scan spends odds credits, so the last result is kept until the next explicit scan
-  const key = `bets:${sport}:${!nba && home && away ? `${home.id}:${away.id}` : "all"}`;
+  const [journal, setJournal] = useState([]);
+  useEffect(() => { AsyncStorage.getItem(JOURNAL_KEY).then((raw) => { if (raw) setJournal(JSON.parse(raw)); }).catch(() => {}); }, []);
+  const saveJournal = (list) => { setJournal(list); AsyncStorage.setItem(JOURNAL_KEY, JSON.stringify(list)).catch(() => {}); };
+  const log = (b, stake) => {
+    const ts = Math.floor(Date.now() / 1000);
+    saveJournal([{ id: `j_${ts}_${Math.random().toString(36).slice(2, 6)}`, ts, sport: b.sport || league, event: b.match || "", commence: b.commence || null,
+      market: b.market, selection: b.outcome, line: b.line ?? null, odds: b.odds, book: b.book || "", stake: Math.round(stake * 100) / 100,
+      fair_prob: b.p_market ?? null, model_prob: b.p_model ?? null, edge_pct: b.edge_pct ?? null, grade: b.grade || null,
+      status: "open", closing_odds: null, clv_pct: null, settled_ts: null, note: "" }, ...journal]);
+  };
+  // a scan can spend odds credits, so the last result is kept until the next explicit scan
+  const pair = soccer && home && away;
+  const key = `edge:${league}:${pair ? `${home.id}:${away.id}` : "all"}`;
   const data = cache[key];
-
   const run = async () => {
     setBusy(true); setErr(""); cacheSet(key, undefined);
     try {
-      const params = !nba && home && away ? { home: home.id, away: away.id } : undefined;
-      cacheSet(key, await api(nba ? "/api/nba/bestbets" : "/api/bestbets", params));
+      cacheSet(key, await api(soccer ? "/api/soccer/edges" : `/api/${league}/edges`, pair ? { home: home.id, away: away.id } : undefined));
     } catch (e) { setErr(String(e.message)); }
     setBusy(false);
   };
-
-  const emptyCopy = (d) => (!nba && home && !d.selected)
-    ? (d.fixtures === 1
-        ? "The books list this match, but none of its markets can be graded right now."
-        : "The sportsbooks aren't listing this match yet. Books usually price games one or two days before kickoff, so check back then.")
-    : d.fixtures === 0
-      ? (nba ? "The sportsbooks aren't listing NBA games in the next two days yet. Lines usually appear the day before tip-off."
-          : "The sportsbooks aren't listing any football in the next two days. This happens between rounds and in the offseason. Check back on a match week.")
-      : `Checked ${d.fixtures} listed game${d.fixtures === 1 ? "" : "s"}. No price beats the combined estimate right now, which is the normal state. Not betting today costs you nothing.`;
-
+  const name = { soccer: "soccer", nba: "NBA", nfl: "NFL", cfb: "college football", tennis: "tennis" }[league];
   return (
-    <ScrollView contentContainerStyle={s.scroll}>
-      <Text style={s.h2}>Bookmakers vs our model</Text>
-      <Text style={s.dimTxt}>
-        {`This page answers one question: is any sportsbook price actually worth taking? It pulls prices from live US sportsbooks, strips out their built-in margin to reveal the probability THEY believe, and puts it next to OURS. For every bet you get two bars: blue is the bookmakers' probability, ${nba ? "orange" : "green"} is our model's. When the best available price pays more than the combined estimate justifies, the card lights up ${nba ? "orange" : "green"} with a stake suggestion. No ${nba ? "orange" : "green"} card means no good bet exists, and skipping is the right move.`}
-      </Text>
-      <Pressable style={({ pressed }) => [s.btn, busy && s.btnOff,
-        { marginTop: 14, alignItems: "center" }, pressed && { opacity: 0.8 }]}
-        disabled={busy} onPress={run}>
-        <Text style={s.btnTxt}>{busy ? "Checking prices…" : nba ? "Scan NBA games, next two days" : home && away ? `Grade ${home.name} v ${away.name}` : "Scan the next two days"}</Text>
-      </Pressable>
-      {!!err && <Text style={s.errTxt}>{err}</Text>}
-      {busy && <BallLoader label="Shopping live US sportsbooks for prices…" />}
-
-      {data && !busy && (
+    <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+      <Text style={s.h2}>Edge board</Text>
+      <Seg options={[["board", "Prices"], ["journal", `My bets${journal.length ? ` (${journal.length})` : ""}`]]} value={view} onPick={setView} />
+      {view === "journal" ? <View style={{ marginTop: 14 }}><Journal list={journal} save={saveJournal} /></View> : (
         <>
-          {data.selected && <Text style={s.h3}>{data.selected.match}</Text>}
-          <BetResults data={data} bankroll={bankroll} showMatch={!data.selected}
-            empty={(
-              <Card>
-                <SectionTitle icon="info">Nothing to grade right now</SectionTitle>
-                <Text style={s.dimTxt}>{emptyCopy(data)}</Text>
-                {data.skipped?.length > 0 && (
-                  <Text style={[s.axisNote, { marginTop: 8 }]}>skipped: {data.skipped.slice(0, 3).join(", ")}</Text>
-                )}
-              </Card>
-            )} />
+          <Text style={[s.dimTxt, { marginTop: 12 }]}>
+            Every posted price has the sportsbook's margin removed, then the fair price is a weighted median across books with the sharpest book carrying the most weight. A bet is listed only when the best price you can take beats that fair price by enough to matter. Most days most prices do not, and passing is the right move.
+          </Text>
+          <Pressable style={({ pressed }) => [s.btn, busy && s.btnOff, { marginTop: 14, alignItems: "center" }, pressed && { opacity: 0.8 }]} disabled={busy} onPress={run}>
+            <Text style={s.btnTxt}>{busy ? "Checking prices…" : pair ? `Price ${home.name} v ${away.name}` : `Scan ${name} prices`}</Text>
+          </Pressable>
+          {!!err && <Text style={s.errTxt}>{err}</Text>}
+          {busy && <BallLoader label="Shopping the sportsbooks for prices…" />}
+          {data && !busy && (
+            <>
+              {data.selected && <Text style={s.h3}>{data.selected.match}</Text>}
+              <EdgeResults data={data} bankroll={bankroll} kelly={kelly} onLog={log}
+                emptyNote={pair ? "No sportsbook lists this one yet. Prices usually appear a day or two before the start."
+                  : `No sportsbook is listing ${name} in this window yet. Lines usually appear a day or two before the start.`} />
+            </>
+          )}
         </>
       )}
     </ScrollView>
@@ -2090,14 +2403,14 @@ function ParlaysScreen({ api, home, away, neutral, cache, cacheSet }) {
               <Text style={s.suggName}>{pl.name}
                 {pl.n_legs >= 4 ? "  ·  Boost eligible" : ""}</Text>
               <Text style={s.betOutcome}>{pl.labels.join("  +  ")}</Text>
-              <View style={{ marginTop: 10 }}><HBar frac={pl.joint_prob} color={C.lime} /></View>
+              <View style={{ marginTop: 10 }}><HBar frac={pl.joint_prob} color={C.accent} /></View>
               <View style={s.tileRow}>
-                <StatTile label="hits" value={`${(pl.joint_prob * 100).toFixed(1)}%`} color={C.lime} />
+                <StatTile label="hits" value={`${(pl.joint_prob * 100).toFixed(1)}%`} color={C.accent} />
                 <StatTile label="fair odds" value={fmtOdds(pl.fair_odds)} />
-                <StatTile label="take if ≥" value={fmtOdds(pl.min_quote)} color={C.amber} />
+                <StatTile label="take if ≥" value={fmtOdds(pl.min_quote)} color={C.warn} />
               </View>
               {pl.correlation_boost > 1.15 && (
-                <Text style={[s.axisNote, { color: C.sky }]}>
+                <Text style={[s.axisNote, { color: C.market }]}>
                   legs reinforce each other ×{pl.correlation_boost} vs independent, and books often underpay these
                 </Text>
               )}
@@ -2133,13 +2446,13 @@ function ModelTeam({ api, cache, cacheSet }) {
   return (
     <View>
       <View style={s.tileRow}>
-        <StatTile label="actual points" value={t.season_points} color={C.pitch} />
-        <StatTile label="live this round" value={t.live_gw_points} color={C.lime} />
+        <StatTile label="actual points" value={t.season_points} color={C.pos} />
+        <StatTile label="live this round" value={t.live_gw_points} color={C.accent} />
         <StatTile label="projected next" value={t.projected_points} />
       </View>
       <View style={[s.rowBetween, { marginTop: 10 }]}>
         <Text style={[s.smallLabel, TNUM]}>£{t.bank.toFixed(1)}m banked · {t.banked_transfers} free transfer{t.banked_transfers === 1 ? "" : "s"}</Text>
-        <Text style={[s.smallLabel, { color: C.lime, fontWeight: "700" }]}>C: {capName}</Text>
+        <Text style={[s.smallLabel, { color: C.accent, fontWeight: "700" }]}>C: {capName}</Text>
       </View>
       <Text style={[s.dimTxt, { marginTop: 8 }]}>This week: {move}.</Text>
       <View style={{ marginTop: 12 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
@@ -2207,12 +2520,12 @@ return (
         {Object.entries(p.breakdown || {}).map(([k, v]) => (
           <View key={k} style={s.rowBetween}>
             <Text style={s.smallLabel}>{k.replace("_", " ")}</Text>
-            <Text style={[s.smallLabel, TNUM, { color: v >= 0 ? C.dim : C.red }]}>
+            <Text style={[s.smallLabel, TNUM, { color: v >= 0 ? C.dim : C.neg }]}>
               {v >= 0 ? "+" : ""}{v}
             </Text>
           </View>
         ))}
-        {!!p.news && <Text style={[s.axisNote, { color: C.amber }]}>{p.news}</Text>}
+        {!!p.news && <Text style={[s.axisNote, { color: C.warn }]}>{p.news}</Text>}
       </View>
     )}
   </Pressable>
@@ -2298,18 +2611,18 @@ function FPLScreen({ api, fplId, cache, cacheSet }) {
         ) : (
           <>
             <View style={s.tileRow}>
-              <StatTile label={team.entry_name} value={team.projected_points} sub="projected pts" color={C.lime} />
+              <StatTile label={team.entry_name} value={team.projected_points} sub="projected pts" color={C.accent} />
               <StatTile label="best captain" value={team.best_captain ?? "–"} />
-              <StatTile label="weakest starter" value={team.weakest_starter ?? "–"} color={C.amber} />
+              <StatTile label="weakest starter" value={team.weakest_starter ?? "–"} color={C.warn} />
             </View>
             {team.transfer_advice && (
               <View style={[s.ctxNote, { marginTop: 12 }]}>
                 <Feather name={team.transfer_advice.action === "transfer" ? "repeat" : "pause-circle"}
-                  size={14} color={team.transfer_advice.action === "transfer" ? C.lime : C.muted} />
+                  size={14} color={team.transfer_advice.action === "transfer" ? C.accent : C.muted} />
                 <Text style={s.ctxNoteTxt}>
                   {"  "}
                   {team.transfer_advice.action === "transfer" && (
-                    <Text style={{ fontWeight: "800", color: C.chalk }}>
+                    <Text style={{ fontWeight: "800", color: C.ink }}>
                       {team.transfer_advice.out} → {team.transfer_advice.in}.{" "}
                     </Text>
                   )}
@@ -2358,7 +2671,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function SettingsScreen({ server, srv, oddsFormat, bankroll, fplId, saveSettings, resetSettings, meta, nbaMeta, appearance }) {
+function SettingsScreen({ api, server, srv, oddsFormat, bankroll, kelly, fplId, saveSettings, resetSettings, meta, appearance, league, cache, cacheSet }) {
   const [showAbout, setShowAbout] = useState(false);
   const [fplDraft, setFplDraft] = useState(fplId);
   const [serverDraft, setServerDraft] = useState(server);
@@ -2378,8 +2691,8 @@ function SettingsScreen({ server, srv, oddsFormat, bankroll, fplId, saveSettings
       </Card>
 
       <Card>
-        <SectionTitle icon="sun">Basketball appearance</SectionTitle>
-        <Text style={s.dimTxt}>The light court or the dark arena. Auto follows your phone. Football keeps its one daylight look.</Text>
+        <SectionTitle icon="sun">Appearance</SectionTitle>
+        <Text style={s.dimTxt}>Every sport has a day and a night palette. Auto follows your phone.</Text>
         <Seg options={[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]]}
           value={appearance} onPick={(v) => saveSettings({ appearance: v })} />
       </Card>
@@ -2398,6 +2711,15 @@ function SettingsScreen({ server, srv, oddsFormat, bankroll, fplId, saveSettings
             <Text style={s.btnTxt}>Save</Text>
           </Pressable>
         </View>
+      </Card>
+
+      <Card>
+        <SectionTitle icon="percent">Stake size</SectionTitle>
+        <Text style={s.dimTxt}>
+          Stakes on the Edge board are a share of the Kelly stake on the fair price, never more than 2% of bankroll on one bet.
+          A quarter keeps most of the growth with far smaller swings, and survives an edge that is overstated.
+        </Text>
+        <Seg options={[["0.125", "Eighth"], ["0.25", "Quarter"], ["0.5", "Half"]]} value={kelly} onPick={(v) => saveSettings({ kelly: v })} />
       </Card>
 
       <Card>
@@ -2420,11 +2742,8 @@ function SettingsScreen({ server, srv, oddsFormat, bankroll, fplId, saveSettings
 
       <Card>
         <SectionTitle icon="database">Data &amp; model</SectionTitle>
-        <InfoRow label="results through" value={meta ? meta.data_to : "–"} />
-        <InfoRow label="matches in database" value={meta ? meta.matches.toLocaleString() : "–"} />
-        <InfoRow label="model accuracy (latest test)"
-          value={meta?.live_eval ? `${(meta.live_eval.model_accuracy * 100).toFixed(1)}%` : "–"} />
-        <InfoRow label="NBA results through" value={nbaMeta?.data_to || "–"} />
+        <InfoRow label="soccer results through" value={meta ? meta.data_to : "–"} />
+        <InfoRow label="soccer matches stored" value={meta ? meta.matches.toLocaleString() : "–"} />
         <InfoRow label="data refresh" value={meta?.refresh?.auto ? `automatic, ${meta.refresh.auto}` : "automatic"} />
       </Card>
 
@@ -2457,14 +2776,14 @@ function SettingsScreen({ server, srv, oddsFormat, bankroll, fplId, saveSettings
       <Card>
         <SectionTitle icon="shield">About &amp; honesty page</SectionTitle>
         <Text style={s.dimTxt}>
-          What this app is, its measured accuracy, its limits, and the no-liability terms.
+          What this app is, the current sport's report card, its limits, and the no-liability terms.
         </Text>
         <Pressable style={[s.detailsBtn, { marginTop: 12 }]} onPress={() => setShowAbout(true)}>
-          <Feather name="external-link" size={14} color={C.lime} />
+          <Feather name="external-link" size={14} color={C.accent} />
           <Text style={s.detailsBtnTxt}>  Open</Text>
         </Pressable>
         <Modal visible={showAbout} animationType="slide" onRequestClose={() => setShowAbout(false)}>
-          <AboutModalBody onClose={() => setShowAbout(false)} meta={meta} nbaMeta={nbaMeta} />
+          <AboutModalBody onClose={() => setShowAbout(false)} api={api} meta={meta} league={league} cache={cache} cacheSet={cacheSet} />
         </Modal>
       </Card>
 
@@ -2481,17 +2800,17 @@ function SettingsScreen({ server, srv, oddsFormat, bankroll, fplId, saveSettings
   );
 }
 
-function AboutModalBody({ onClose, meta, nbaMeta }) {
+function AboutModalBody({ onClose, ...about }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.root, { paddingTop: Math.max(insets.top, 24) + 6, paddingBottom: insets.bottom }]}>
       <View style={s.rowBetween}>
         <Text style={[s.h2, { padding: 20, marginBottom: 0 }]}>About Plus100</Text>
         <Pressable onPress={onClose} style={{ padding: 20 }} accessibilityLabel="Close">
-          <Feather name="x" size={22} color={C.chalk} />
+          <Feather name="x" size={22} color={C.ink} />
         </Pressable>
       </View>
-      <AboutScreen meta={meta} nbaMeta={nbaMeta} />
+      <AboutScreen {...about} />
     </View>
   );
 }
@@ -2507,62 +2826,52 @@ function AboutSection({ title, children }) {
   );
 }
 
-function AboutScreen({ meta, nbaMeta }) {
-  const live = meta?.live_eval;
-  const nm = nbaMeta?.eval && nbaMeta?.fit ? nbaMeta : null;
+function AboutScreen({ api, meta, league, cache, cacheSet }) {
+  const report = useCached(cache, cacheSet, `report:${league}`, () => api(league === "soccer" ? "/api/soccer/report" : `/api/${league}/report`));
   const fe = meta?.fantasy_eval;
   return (
     <ScrollView contentContainerStyle={s.scroll}>
-      <Text style={s.h2}>What Plus100 is (and isn't)</Text>
+      <Text style={s.h2}>What Plus100 is, and how it has done</Text>
       <Text style={s.aboutTxt}>
-        Plus100 is a statistics tool. It estimates the probability of football and NBA outcomes from
-        historical data and compares them against sportsbook prices. It is not a sportsbook,
-        does not accept bets, and has no connection to any gambling operator.
+        Plus100 is a statistics tool. It estimates the chance of soccer, basketball, football and tennis outcomes from
+        historical results and compares them with sportsbook prices. It is not a sportsbook, does not accept bets, and
+        has no connection to any gambling operator.
       </Text>
-      {live && (
-        <View style={s.tileRow}>
-          <StatTile label="matches tested" value={(live.matches ?? 0).toLocaleString()} />
-          <StatTile label="model accuracy" value={`${(live.model_accuracy * 100).toFixed(1)}%`} color={C.lime} />
-          <StatTile label="bookmakers" value={`${(live.book_accuracy * 100).toFixed(1)}%`} color={C.sky} />
-        </View>
-      )}
-      {nm && (
-        <AboutSection title="Basketball (NBA)">
-          Replayed on the most recent full season without peeking ({nm.eval.games} games), the model picked
-          the winner {(nm.eval.accuracy * 100).toFixed(1)}% of the time and missed the spread by {nm.eval.spread_mae} points
-          on average.{nm.fit.points_per_elo ? ` One point of margin per ${(1 / nm.fit.points_per_elo).toFixed(0)} rating points,` : ""}
-          {" "}home court worth {nm.fit.home_court_pts}, margin spread {nm.fit.sd_margin}, total spread {nm.fit.sd_total}
-          {nm.fit.seasons?.length ? `, fitted on ${nm.fit.seasons.length} seasons` : ""}.
-          Results {nm.data_from} to {nm.data_to}, refreshed daily; injuries and rest priced from the live report.
+      <AboutSection title="Where an edge really comes from">
+        In every sport we measured, the closing price was a better forecast than our model, and betting the model against
+        it lost money. So the model here is a second opinion, and it prices games and markets that have no line yet. A bet
+        is only ever flagged when a sportsbook's price is better than the fair price worked out from all the books
+        together. That, shopping for the best price, and passing most of the time is how consistent bettors operate.
+      </AboutSection>
+      <AboutSection title="Chances are not certainty">
+        A 60% chance fails 4 times out of 10. Even the strongest flagged bet loses regularly; an edge only shows across
+        many bets. There is no 100% win rate, here or anywhere.
+      </AboutSection>
+      <Text style={s.h3}>Report card</Text>
+      {!report ? <BallLoader label="Grading the model…" />
+        : report.error || !report.headline ? <Text style={s.aboutTxt}>The report card could not be loaded right now.</Text>
+        : (
+          <>
+            <Text style={s.axisNote}>{report.window} · {Number(report.n).toLocaleString()} games</Text>
+            <View style={[s.tileRow, { flexWrap: "wrap" }]}>
+              {report.headline.slice(0, 4).map((t) => <StatTile key={t.label} label={t.label.toLowerCase()} value={t.value} />)}
+            </View>
+            <View style={s.infoRow}><Text style={s.lineHd}>WHEN WE SAID</Text><Text style={s.lineHd}>GAMES · WE SAID · IT HAPPENED</Text></View>
+            {report.calibration.map((b) => (
+              <InfoRow key={b.bucket} label={b.bucket} value={`${Number(b.n).toLocaleString()} · ${(b.predicted * 100).toFixed(1)}% · ${(b.actual * 100).toFixed(1)}%`} />
+            ))}
+            <Text style={s.axisNote}>a calibrated model's last two numbers match in every row</Text>
+            {(report.vs_market?.rows || []).map((r) => <InfoRow key={r.label} label={r.label} value={r.value} />)}
+            {!!report.vs_market?.note && <Text style={s.aboutTxt}>{report.vs_market.note}</Text>}
+            <Text style={s.axisNote}>{report.method}</Text>
+            {(report.notes || []).map((n, i) => <Text key={i} style={s.axisNote}>{n}</Text>)}
+          </>
+        )}
+      {league === "soccer" && !!fe && (
+        <AboutSection title="How good the fantasy projections are">
+          {fe.measured !== false && fe.pairs ? "" : "Not yet measured against real results on this server, so treat the projections as estimates. "}{fe.note || ""}
         </AboutSection>
       )}
-      <AboutSection title="Probabilities are not certainty">
-        A 60% chance fails 4 times out of 10. Even the strongest "good bet" flagged here loses
-        regularly. Edges only show up as profit across many bets. There is no 100% win rate,
-        here or anywhere.
-      </AboutSection>
-      <AboutSection title="Measured, honest accuracy">
-        {live
-          ? `Accuracy is re-measured automatically at every data refresh. In the latest window the model called ${(live.model_accuracy * 100).toFixed(1)}% of results correctly. For scale: random guessing on three outcomes gets 33%, and the bookmakers themselves get ${(live.book_accuracy * 100).toFixed(1)}%. `
-          : "Accuracy is re-measured automatically at every data refresh. "}
-        Probabilities are calibrated: when the model says 40%, it happens about 40% of the time.
-      </AboutSection>
-      <AboutSection title="How good the fantasy projections are">
-        {fe?.measured !== false && fe?.pairs
-          ? `Measured on ${fe.pairs} real player-seasons, judged against what those players actually scored the FOLLOWING season. Ranking players by shot quality alone scores ${Number(fe.xg_only).toFixed(2)} out of 1; by their own scoring record alone ${Number(fe.record_only).toFixed(2)}; the blend of both that this app uses, ${Number(fe.blended).toFixed(2)}. `
-          : fe?.note ? `${fe.note} ` : ""}
-        Fantasy is more predictable than match results, because a player's own
-        record carries over from season to season in a way that single match
-        outcomes never do.
-      </AboutSection>
-      <AboutSection title="Where edges really come from">
-        Against closing prices nothing out-predicts the market, including this model.
-        We tested that properly rather than assuming it: on thousands of unseen
-        matches, feeding our model's view into the closing price made predictions
-        slightly worse, not better. Edges
-        come from disagreements BETWEEN books, soft early prices, and boosts. That
-        is what the Vs Market tab hunts.
-      </AboutSection>
       <AboutSection title="No liability">
         You alone decide whether, where, and how much to bet. Plus100 and its author accept no
         responsibility for any losses. Nothing here is financial advice. Use only where legal
@@ -2576,227 +2885,17 @@ function AboutScreen({ meta, nbaMeta }) {
   );
 }
 
-/* ================= the math (details modal) ================= */
-
-function Para({ children }) { return <Text style={s.aboutTxt}>{children}</Text>; }
-
-/* basketball: how the scoreboard numbers are built, with this game's real values */
-function NbaDetailsModal({ visible, onClose, p, nbaMeta }) {
-  const insets = useSafeAreaInsets();
-  if (!p) return null;
-  const inp = p.inputs, pr = p.projected, w = p.win_prob, ev = nbaMeta?.eval, fit = nbaMeta?.fit;
-  const ppe = inp.points_per_elo || fit?.points_per_elo;
-  const perPoint = ppe ? Math.round(1 / ppe) : null;
-  const edge = inp.rating_pts ?? (ppe ? inp.elo_gap * ppe : null);
-  const seasons = inp.seasons || fit?.seasons?.length;
-  const span = nbaMeta?.data_from && nbaMeta?.data_to ? ` (${nbaMeta.data_from} to ${nbaMeta.data_to})` : "";
-  const sgn = (v) => `${v > 0 ? "+" : ""}${v}`;
-  return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[s.root, { paddingTop: Math.max(insets.top, 24) + 6, paddingBottom: insets.bottom }]}>
-        <View style={s.rowBetween}>
-          <Text style={[s.h2, { padding: 20, marginBottom: 0, flex: 1 }]}>How we got these numbers</Text>
-          <Pressable onPress={onClose} style={{ padding: 20 }} accessibilityLabel="Close">
-            <Feather name="x" size={24} color={C.chalk} />
-          </Pressable>
-        </View>
-        <ScrollView contentContainerStyle={s.scroll}>
-          <Text style={s.dimTxt}>{p.home.name} v {p.away.name}, in plain words with this game's real values.</Text>
-
-          <SectionTitle accent icon="trending-up">Step 1 · Rating gap</SectionTitle>
-          <Para>
-            Every team carries an Elo rating that moves after each game by how unexpected the result was and by how
-            big the margin was. {p.home.name} <Key>{p.home.elo}</Key> against {p.away.name} <Key>{p.away.elo}</Key>
-            {p.neutral_venue ? "" : ", plus home court,"} is a gap of <Key>{sgn(inp.elo_gap)} rating points</Key>.
-          </Para>
-
-          <SectionTitle accent icon="hash">Step 2 · Points from ratings</SectionTitle>
-          <Para>
-            {seasons ? `On ${seasons} seasons of results${span}, ` : "On the stored results, "}
-            {perPoint ? <Text>about <Key>{perPoint} rating points</Key> are worth one point of margin</Text>
-              : "the rating gap is turned into points with a slope fitted on those games"}
-            {edge != null ? <Text>, so that gap is a <Key>{Number(edge).toFixed(1)}-point</Key> edge before anything else</Text> : null}.
-            Home court adds <Key>{inp.home_court_pts}</Key> points
-            {inp.rest_adjust ? `, rest adds ${inp.rest_adjust}` : ""}{inp.injury_adjust ? `, listed injuries add ${inp.injury_adjust}` : ""}:
-            projected margin <Key>{sgn(pr.margin)}</Key>.
-          </Para>
-
-          <SectionTitle accent icon="activity">Step 3 · From a margin to a probability</SectionTitle>
-          <Para>
-            Actual margins scatter around the projection with a spread of about <Key>{inp.sd_margin} points</Key>, measured on
-            the stored games, not assumed. The share of that bell curve above zero is the win probability:
-            {" "}<Key>{(w.home * 100).toFixed(1)}%</Key> for {p.home.name}. Every spread line is the same curve cut at a different point.
-          </Para>
-
-          <SectionTitle accent icon="list">Step 4 · The total</SectionTitle>
-          <Para>
-            Each side's recent scoring, weighted toward the last few weeks, against the other side's recent defending gives a
-            projected total of <Key>{pr.total.toFixed(1)}</Key>; totals scatter with a spread of about {inp.sd_total} points, which
-            prices every over/under line.{inp.half_share ? ` First halves carry about ${Math.round(inp.half_share * 100)}% of the points, which sets the half-time numbers.` : ""}
-          </Para>
-
-          <SectionTitle accent icon="check-circle">Step 5 · How good is this?</SectionTitle>
-          <Para>
-            {ev ? `Replayed on the ${ev.season} season without peeking (${ev.games.toLocaleString()} games), the model picked the winner ${(ev.accuracy * 100).toFixed(1)}% of the time and missed the spread by ${ev.spread_mae} points on average (Brier ${ev.brier}). `
-                : "The model is re-tested on the most recent complete season every time new results arrive. "}
-            The books are at least as sharp, which is why the Vs Market tab blends their number with ours instead of trusting either alone.
-          </Para>
-          {(p.caveats || []).map((c, i) => (
-            <View key={i} style={s.caveatRow}>
-              <Feather name="alert-triangle" size={13} color={C.amber} />
-              <Text style={s.caveat}> {c}</Text>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
-    </Modal>
-  );
-}
-function Key({ children }) { return <Text style={{ color: C.lime, fontWeight: "700" }}>{children}</Text>; }
-
-function DetailsModal({ visible, onClose, prediction, meta }) {
-  const insets = useSafeAreaInsets();
-  const p = prediction;
-  if (!p) return null;
-  const md = p.model_detail;
-  const lH = p.expected_goals.home, lA = p.expected_goals.away;
-  const eloMax = Math.max(p.home.elo, p.away.elo, 1);
-  const m = p.markets.one_x_two;
-  const live = meta?.live_eval;
-
-  const gap = Math.round(Math.abs(md.elo_diff));
-  const stronger = md.elo_diff >= 0 ? p.home.name : p.away.name;
-  const recentSays = `${md.dc[0]} to ${md.dc[1]}`;
-  const ratingsSay = `${md.elo[0]} to ${md.elo[1]}`;
-  const agree = Math.abs(md.dc[0] - md.elo[0]) < 0.25 && Math.abs(md.dc[1] - md.elo[1]) < 0.25;
-  const eloW = md.elo_weight;
-  const top = p.markets.correct_scores[0];
-  const p00 = p.score_matrix[0][0];
-  const favSide = m.home >= m.away ? "home" : "away";
-  const favName = favSide === "home" ? p.home.name : p.away.name;
-  const favProb = Math.max(m.home, m.away);
-  const favFair = m.fair_odds[favSide];
-  const absent = [...(p.absences?.home || []).map((n) => `${n} (${p.home.name})`),
-                  ...(p.absences?.away || []).map((n) => `${n} (${p.away.name})`)];
-
-  return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[s.root, { paddingTop: Math.max(insets.top, 24) + 6, paddingBottom: insets.bottom }]}>
-        <View style={s.rowBetween}>
-          <Text style={[s.h2, { padding: 20, marginBottom: 0 }]}>How we got these numbers</Text>
-          <Pressable onPress={onClose} style={{ padding: 20 }} accessibilityLabel="Close">
-            <Feather name="x" size={24} color={C.chalk} />
-          </Pressable>
-        </View>
-        <ScrollView contentContainerStyle={s.scroll}>
-
-          <SectionTitle accent icon="bar-chart">Step 1 · How strong is each team?</SectionTitle>
-          {[[p.home.name, p.home.elo, C.lime], [p.away.name, p.away.elo, C.sky]].map(([n, e, col]) => (
-            <View key={n} style={{ marginTop: 8 }}>
-              <View style={s.rowBetween}>
-                <Text style={s.probLabel}>{n}</Text>
-                <Text style={[s.probLabel, TNUM, { color: col }]}>{Math.round(e)}</Text>
-              </View>
-              <HBar frac={(e - 1300) / (eloMax + 100 - 1300)} color={col} />
-            </View>
-          ))}
-          <Para>
-            Every team carries a strength rating that goes up when they beat good opponents and
-            down when they lose to weak ones. The rating is not a one-off number: it re-learns
-            from every new result at each data refresh, and today's effective rating additionally
-            discounts players who are missing right now. It is built from every result in our
-            {" "}{meta ? `${meta.matches.toLocaleString()}-match` : "full-history"} database, with recent
-            games counting the most.
-          </Para>
-          <Para>
-            Here the gap is <Key>{gap} points in favor of {stronger}</Key>. This gap
-            is the single biggest input to the prediction.
-          </Para>
-
-          <SectionTitle accent icon="users">Step 2 · Who can actually play?</SectionTitle>
-          <Para>
-            Before any goals are estimated, we assemble each side's probable players from
-            the official squad lists, then remove anyone the league's live availability
-            flags or the day's team news say is out or doubtful. A missing player takes
-            his usual share of his team's goals with him, and the pitch view shows who remains.
-            {absent.length > 0 ? ` Priced out of this match: ${absent.join(", ")}.` : ""}
-          </Para>
-
-          <SectionTitle accent icon="target">Step 3 · How many goals do we expect?</SectionTitle>
-          <Para>
-            We estimate scoring two independent ways. First, from <Key>recent play</Key>: what
-            each team has actually scored and conceded lately{md.uses_xg ? ", weighted by the quality of the chances they created (xG), not just lucky bounces" : ""}.
-            That view says {recentSays} goals. Second, from the <Key>rating gap</Key> in step 1,
-            which says {ratingsSay}.
-          </Para>
-          <Para>
-            {agree
-              ? "The two views broadly agree here, which makes this a more trustworthy prediction than average."
-              : "The two views disagree somewhat here. That usually means a team's recent results have been better or worse than its underlying strength, and it makes this prediction a little less certain than average."}
-            {" "}We combine them{eloW != null ? `, giving the ratings view ${Math.round(eloW * 100)}% of the weight (a value fitted on past results, not guessed)` : ""},
-            and land on <Key>{lH} goals for {p.home.name}</Key> and
-            {" "}<Key>{lA} for {p.away.name}</Key>.
-          </Para>
-
-          <SectionTitle accent icon="grid">Step 4 · From goals to chances</SectionTitle>
-          <Para>
-            Goals in football arrive in streaks and droughts, so a team expected to score {lH} can
-            easily score 0 or 3. We play this match out across <Key>every possible scoreline</Key>
-            {" "}using the expected goals from step 2. For example, that math makes the single most
-            likely score <Key>{top.score}, at {(top.prob * 100).toFixed(1)}%</Key>, and a 0-0
-            about {(p00 * 100).toFixed(1)}%. (We also nudge low-scoring draws slightly upward,
-            because real football produces more 0-0s and 1-1s than pure chance would.)
-          </Para>
-          <Para>
-            Adding up every scoreline where {p.home.name} finishes ahead gives their
-            {" "}<Key>{(m.home * 100).toFixed(1)}%</Key> win chance; the draws add to
-            {" "}{(m.draw * 100).toFixed(1)}%, and {p.away.name} gets
-            {" "}{(m.away * 100).toFixed(1)}%. Every other number in the app, from over/unders to
-            parlays, comes from this same set of scorelines, which is why they never contradict
-            each other.
-          </Para>
-
-          <SectionTitle accent icon="dollar-sign">Step 5 · Why this matters for betting</SectionTitle>
-          <Para>
-            A {(favProb * 100).toFixed(0)}% chance for {favName} converts to fair odds of
-            {" "}<Key>{fmtOdds(favFair)}</Key>. If a sportsbook pays more than that, the price is in your
-            favor; if it pays less, the bet loses money over time no matter how confident it
-            feels. Comparing our numbers against live prices is the entire point of the Vs Market
-            tab.
-          </Para>
-
-          <SectionTitle accent icon="check-circle">Step 6 · How much should you trust this?</SectionTitle>
-          <Para>
-            {live
-              ? `We re-test the model automatically every time the data refreshes. In the latest test it called ${(live.model_accuracy * 100).toFixed(1)}% of ${live.matches.toLocaleString()} results correctly. For scale: random guessing gets 33%, and the bookmakers, who also know lineups and injuries, get ${(live.book_accuracy * 100).toFixed(1)}%. `
-              : ""}
-            Football is mostly luck in any single match, so treat these numbers as honest odds,
-            never as promises. Availability is checked automatically (step 2), but confirmed
-            team sheets only drop about an hour before kickoff and can still differ.
-          </Para>
-          {(p.caveats || []).map((c, i) => (
-            <View key={i} style={s.caveatRow}>
-              <Feather name="alert-triangle" size={13} color={C.amber} />
-              <Text style={s.caveat}> {c}</Text>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
-    </Modal>
-  );
-}
-
 /* ================= styles ================= */
-const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n) => (nba ? Math.round(n * 0.62) : n); return StyleSheet.create({
+const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n * C.rScale); return StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 20, paddingVertical: 14, gap: 12 },
-  sportSw: { flexDirection: "row", backgroundColor: C.panel2, borderRadius: 11, padding: 3 },
-  sportBtn: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 8, minHeight: 36, justifyContent: "center" },
+    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, gap: 12 },
+  sportSw: { flexDirection: "row", backgroundColor: C.panel2, borderRadius: 11, padding: 3, marginHorizontal: 16, marginBottom: 8 },
+  sportBtn: { flex: 1, alignItems: "center", paddingHorizontal: 4, paddingVertical: 6, borderRadius: 8, minHeight: 36, justifyContent: "center" },
   sportBtnOn: { backgroundColor: C.panel, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 4, elevation: 1 },
   sportTxt: { fontSize: 12.5, fontWeight: "600", color: C.dim },
-  sportTxtOn: { color: nba ? C.limeDeep : C.lime, fontWeight: "800" },
-  wordmark: { color: C.chalk, fontSize: 22, fontWeight: "800", letterSpacing: -0.4 },
+  sportTxtOn: { color: nba ? C.accentInk : C.accent, fontWeight: "800" },
+  wordmark: { color: C.ink, fontSize: 22, fontWeight: "800", letterSpacing: -0.4 },
   srvBanner: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20,
     marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
     backgroundColor: C.panel, borderWidth: 1, borderColor: C.line },
@@ -2805,27 +2904,27 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
     backgroundColor: nba ? C.panel : C.bg, paddingHorizontal: 8, paddingTop: 6 },
   navBtn: { flex: 1, alignItems: "center", paddingVertical: 9, gap: 3, minHeight: 52,
     borderRadius: 13, marginHorizontal: 2 },
-  navBtnOn: { backgroundColor: C.limeDim },
+  navBtnOn: { backgroundColor: C.accentSoft },
   navTxt: { color: C.muted, fontSize: 11, fontWeight: "600", letterSpacing: 0.2 },
   scroll: { padding: 20, paddingBottom: 56 },
 
-  h2: nba ? { ...NUM, color: C.chalk, fontSize: 30, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 10 }
-    : { color: C.chalk, fontSize: 24, fontWeight: "800", letterSpacing: -0.5, marginBottom: 10 },
+  h2: nba ? { ...NUM, color: C.ink, fontSize: 30, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 10 }
+    : { color: C.ink, fontSize: 24, fontWeight: "800", letterSpacing: -0.5, marginBottom: 10 },
   h3: nba ? { color: C.dim, fontSize: 12, fontWeight: "700", letterSpacing: 1.6, textTransform: "uppercase" }
-    : { color: C.chalk, fontSize: 15, fontWeight: "700", letterSpacing: 0.1 },
+    : { color: C.ink, fontSize: 15, fontWeight: "700", letterSpacing: 0.1 },
   secTitleRow: { flexDirection: "row", alignItems: "center", marginTop: 6, marginBottom: 13 },
   secNote: { color: C.muted, fontSize: 12, marginLeft: "auto" },
   dimTxt: { color: C.dim, fontSize: 14.5, lineHeight: 22 },
   smallLabel: { color: C.dim, fontSize: 13 },
-  errTxt: { color: C.red, fontSize: 14, marginTop: 12, lineHeight: 21 },
+  errTxt: { color: C.neg, fontSize: 14, marginTop: 12, lineHeight: 21 },
 
   card: { backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: rad(18),
     padding: nba ? 16 : 20, marginTop: 16 },
-  cardGood: { borderColor: C.pitch, backgroundColor: C.pitchDim },
+  cardGood: { borderColor: C.pos, backgroundColor: C.accentSoft },
   tileRow: { flexDirection: "row", gap: 10, marginTop: 18 },
   tile: { flex: 1, backgroundColor: C.panel2, borderRadius: rad(14), paddingVertical: 14,
     paddingHorizontal: 8, alignItems: "center" },
-  tileVal: { color: C.chalk, fontSize: 19, fontWeight: "700" },
+  tileVal: { color: C.ink, fontSize: 19, fontWeight: "700" },
   tileLabel: { color: C.muted, fontSize: 11, marginTop: 4, textAlign: "center" },
   tileSub: { color: C.dim, fontSize: 12 },
 
@@ -2833,11 +2932,11 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
   slotCard: { flex: 1, backgroundColor: C.panel, borderWidth: 1.5, borderColor: C.line,
     borderRadius: rad(20), paddingVertical: 20, paddingHorizontal: 10, alignItems: "center",
     justifyContent: "center", minHeight: 136 },
-  slotCardOn: { borderColor: C.lime, backgroundColor: C.limeDim },
+  slotCardOn: { borderColor: C.accent, backgroundColor: C.accentSoft },
   slotBadge: { width: 54, height: 54, borderRadius: 27 },
   slotBadgePh: { width: 54, height: 54, borderRadius: 27, backgroundColor: C.panel2,
     alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.line },
-  slotName: { color: C.chalk, fontSize: 15, fontWeight: "700", marginTop: 10,
+  slotName: { color: C.ink, fontSize: 15, fontWeight: "700", marginTop: 10,
     textAlign: "center" },
   slotSub: { color: C.muted, fontSize: 12, marginTop: 3 },
   vsWrap: { alignItems: "center", justifyContent: "center", width: 52 },
@@ -2847,7 +2946,7 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
     borderRadius: rad(16), minHeight: 54, marginTop: 14, overflow: nba ? "visible" : "hidden" },
   ctaTxt: { color: C.onAccent, fontSize: 16.5, fontWeight: "800", letterSpacing: 0.2 },
 
-  heroCard: { borderColor: C.heroBorder, overflow: "hidden", backgroundColor: C.heroBg },
+  heroCard: { borderColor: C.heroLine, overflow: "hidden", backgroundColor: C.heroBg },
   /* negative insets cancel the card's 20px padding: RN positions absolute children
      inside the padding box on native, so 0-insets leave an uncovered frame there */
   heroPhoto: { position: "absolute", left: -20, right: -20, top: -20, bottom: -20,
@@ -2875,14 +2974,14 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
 
   banner: { flexDirection: "row", alignItems: "center", borderRadius: 20, padding: 18,
     marginBottom: 18, overflow: "hidden", minHeight: 116 },
-  bannerKicker: { color: C.bannerKicker, fontSize: 12, fontWeight: "800", letterSpacing: 2.2 },
+  bannerKicker: { color: C.heroDim, fontSize: 12, fontWeight: "800", letterSpacing: 2.2 },
   bannerTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "900", letterSpacing: -0.4,
     marginTop: 5, lineHeight: 25 },
-  bannerSub: { color: C.bannerSub, fontSize: 12.5, marginTop: 7 },
+  bannerSub: { color: C.heroDim, fontSize: 12.5, marginTop: 7 },
 
   mqCard: { backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: rad(16),
     paddingHorizontal: 14, paddingVertical: 12, width: nba ? 196 : 168 },
-  mqTag: { color: C.lime, fontSize: 12, fontWeight: "800", letterSpacing: 0.3 },
+  mqTag: { color: C.accent, fontSize: 12, fontWeight: "800", letterSpacing: 0.3 },
   mqNames: { color: C.dim, fontSize: 12, marginTop: 8 },
 
 
@@ -2890,7 +2989,7 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
     backgroundColor: "rgba(7,10,20,0.55)", alignItems: "center", justifyContent: "center",
     overflow: "hidden" },
   dotImg: { width: 40, height: 40, borderRadius: 20 },
-  dotInitials: { color: C.chalk, fontSize: 14, fontWeight: "800" },
+  dotInitials: { color: C.ink, fontSize: 14, fontWeight: "800" },
   dotName: { color: "#FFFFFF", fontSize: 9.5, fontWeight: "700", marginTop: 3,
     textShadowColor: "rgba(0,0,0,0.85)", textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   dotBadge: { position: "absolute", top: -6, right: -14, minWidth: 30, height: 18,
@@ -2900,7 +2999,7 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
   ptsPill: { borderRadius: 9, paddingHorizontal: 8, paddingVertical: 3, minWidth: 40,
     alignItems: "center" },
   ptsPillTxt: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "800" },
-  xiTeam: { color: C.chalk, fontSize: 13.5, fontWeight: "700", maxWidth: 130 },
+  xiTeam: { color: C.ink, fontSize: 13.5, fontWeight: "700", maxWidth: 130 },
   xiSelRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.panel2,
     borderRadius: 14, padding: 12, marginTop: 12 },
   xiSelImg: { width: 46, height: 46, borderRadius: 23 },
@@ -2911,17 +3010,17 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
   benchName: { color: C.dim, fontSize: 12, marginTop: 2, maxWidth: 54 },
   fplFace: { width: 32, height: 32, borderRadius: 16 },
   input: { backgroundColor: C.panel2, borderRadius: rad(12), borderWidth: 1, borderColor: C.line,
-    color: C.chalk, fontSize: 17, paddingHorizontal: 16, paddingVertical: 14, minHeight: 48 },
+    color: C.ink, fontSize: 17, paddingHorizontal: 16, paddingVertical: 14, minHeight: 48 },
   dropdown: { backgroundColor: C.panel, borderRadius: rad(12), borderWidth: 1, borderColor: C.line, marginTop: 6 },
   opt: { paddingHorizontal: 16, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.line,
     minHeight: 48 },
-  optName: { color: C.chalk, fontSize: 16, fontWeight: "600" },
+  optName: { color: C.ink, fontSize: 16, fontWeight: "600" },
   optSub: { color: C.muted, fontSize: 13, marginTop: 4 },
 
   row: { flexDirection: "row", alignItems: "center" },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   rowWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  btn: { backgroundColor: C.lime, borderRadius: rad(14), paddingHorizontal: 24, paddingVertical: 14,
+  btn: { backgroundColor: C.accent, borderRadius: rad(14), paddingHorizontal: 24, paddingVertical: 14,
     minHeight: 48, justifyContent: "center" },
   btnOff: { opacity: 0.4 },
   btnTxt: { color: C.onAccent, fontWeight: "700", letterSpacing: 0.2, fontSize: 15.5 },
@@ -2933,29 +3032,24 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
   swapBtn: { alignItems: "center", justifyContent: "center", alignSelf: "center",
     marginTop: 8, width: 36, height: 36, borderWidth: 1, borderColor: C.line,
     borderRadius: 999, backgroundColor: C.panel },
-  slotSideTag: { alignSelf: "center", backgroundColor: C.limeDim,
-    borderWidth: 1, borderColor: C.lime, borderRadius: 999,
+  slotSideTag: { alignSelf: "center", backgroundColor: C.accentSoft,
+    borderWidth: 1, borderColor: C.accent, borderRadius: 999,
     paddingHorizontal: 10, paddingVertical: 2, marginBottom: 8 },
-  slotSideTxt: { color: C.limeDeep, fontSize: 10, fontWeight: "800", letterSpacing: 1.6 },
+  slotSideTxt: { color: C.accentInk, fontSize: 10, fontWeight: "800", letterSpacing: 1.6 },
   slotSideTagNba: { backgroundColor: "transparent", borderWidth: 0, paddingHorizontal: 0, marginBottom: 6 },
   heroSideTag: { alignSelf: "center", backgroundColor: "rgba(255,255,255,0.16)",
     borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, marginTop: 3 },
   heroSideTxt: { color: "rgba(255,255,255,0.85)", fontSize: 9, fontWeight: "800",
     letterSpacing: 1.8 },
 
-  probLabel: { color: C.chalk, fontSize: 15 },
+  probLabel: { color: C.ink, fontSize: 15 },
   dot: { width: 9, height: 9, borderRadius: 5 },
   detailsBtn: { flexDirection: "row", alignItems: "center", marginTop: 18,
     borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 16,
     paddingVertical: 13, alignSelf: "flex-start", backgroundColor: C.panel2, minHeight: 48 },
-  detailsBtnTxt: { color: C.lime, fontSize: 14, fontWeight: "700" },
+  detailsBtnTxt: { color: C.accent, fontSize: 14, fontWeight: "700" },
 
   barTrack: { backgroundColor: C.panel2, overflow: "hidden", flexGrow: 1, flexShrink: 1 },
-  pairRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 7 },
-  pairTag: { color: C.muted, fontSize: 11.5, width: 64, letterSpacing: 0.2 },
-  pairVal: { color: C.chalk, fontSize: 13, width: 40, textAlign: "right" },
-
-  heatRow: { flexDirection: "row", gap: 4, marginBottom: 4 },
   heatCell: { flex: 1, aspectRatio: 1.3, borderRadius: 6, alignItems: "center", justifyContent: "center" },
   heatHdr: { flex: 1, aspectRatio: 1.3, alignItems: "center", justifyContent: "center" },
   heatHdrTxt: { color: C.muted, fontSize: 12 },
@@ -2965,98 +3059,90 @@ const makeStyles = (C) => { const nba = C.sport === "basketball"; const rad = (n
 
   /* market rows: the label takes what is left and wraps; the bar keeps a fixed basis */
   mktRow: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
-  mktLabel: { color: C.chalk, fontSize: 13.5, lineHeight: 18, flex: 1 },
+  mktLabel: { color: C.ink, fontSize: 13.5, lineHeight: 18, flex: 1 },
   mktBar: { flexBasis: 90, flexGrow: 0, flexShrink: 0, marginHorizontal: 10 },
-  mktVal: nba ? { ...NUM, color: C.chalk, fontSize: 15, width: 44, textAlign: "right" }
+  mktVal: nba ? { ...NUM, color: C.ink, fontSize: 15, width: 44, textAlign: "right" }
     : { color: C.dim, fontSize: 13, width: 38, textAlign: "right" },
-  mktFair: { color: C.sky, fontSize: 13, width: 46, textAlign: "right", fontWeight: "600" },
+  mktFair: { color: C.market, fontSize: 13, width: 46, textAlign: "right", fontWeight: "600" },
 
   /* player props: hairline rows, name column plus four fixed cells */
   propRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, gap: 4,
     borderTopWidth: 1, borderTopColor: C.line },
   propCell: { width: 44, alignItems: "center" },
-  propName: { color: C.chalk, fontSize: 13.5, fontWeight: "600" },
-  propLine: { color: C.chalk, fontSize: 15, lineHeight: 17 },
+  propName: { color: C.ink, fontSize: 13.5, fontWeight: "600" },
+  propLine: { color: C.ink, fontSize: 15, lineHeight: 17 },
   propOver: { color: C.muted, fontSize: 13, lineHeight: 15, marginTop: 1 },
 
   scorerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 },
-  scorerName: { color: C.chalk, fontSize: 14, width: 140 },
+  scorerName: { color: C.ink, fontSize: 14, width: 140 },
   scorerP: { color: C.dim, fontSize: 13, width: 36, textAlign: "right" },
 
   meetRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10,
     borderTopWidth: 1, borderTopColor: C.line },
   meetDate: { color: C.muted, fontSize: 12, width: 62 },
   meetMatch: { color: C.dim, fontSize: 13.5, flex: 1 },
-  meetScore: { color: C.chalk, fontSize: 14, fontWeight: "700", width: 40, textAlign: "right" },
+  meetScore: { color: C.ink, fontSize: 14, fontWeight: "700", width: 40, textAlign: "right" },
 
   fchip: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   fchipTxt: { color: C.onAccent, fontSize: 13, fontWeight: "800" },
 
   caveatRow: { flexDirection: "row", alignItems: "flex-start", marginTop: 12, paddingRight: 12 },
-  caveat: { color: C.amber, fontSize: 13.5, lineHeight: 20, flex: 1 },
+  caveat: { color: C.warn, fontSize: 13.5, lineHeight: 20, flex: 1 },
 
-  betOutcome: { color: C.chalk, fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  betOutcome: { color: C.ink, fontSize: 16, fontWeight: "700", flexShrink: 1 },
   betLine: { color: C.dim, fontSize: 13.5, marginTop: 8 },
-  noValTxt: { color: C.muted, fontSize: 13, fontWeight: "600" },
-  edgeChip: { flexDirection: "row", alignItems: "center", backgroundColor: C.pitch,
-    borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
-  edgeChipTxt: { color: C.onAccent, fontSize: 13, fontWeight: "800" },
-  suggName: { color: C.lime, fontSize: 12.5, fontWeight: "700", letterSpacing: 0.4, marginBottom: 6 },
+  suggName: { color: C.accent, fontSize: 12.5, fontWeight: "700", letterSpacing: 0.4, marginBottom: 6 },
 
-  emVal: { fontSize: 12.5, fontWeight: "700", textAlign: "center", marginBottom: 4 },
-  emTrack: { height: 7, borderRadius: 3.5, backgroundColor: C.panel2, position: "relative" },
-  emZero: { position: "absolute", left: "50%", top: -2, bottom: -2, width: 1, backgroundColor: C.muted },
-  emDot: { position: "absolute", top: -2, width: 11, height: 11, borderRadius: 5.5,
-    marginLeft: -5.5, borderWidth: 2, borderColor: C.bg },
-  emScale: { color: C.muted, fontSize: 12 },
-
-  segRow: { flexDirection: "row", gap: 8, marginTop: 12 },
   segBtn: { flex: 1, paddingVertical: 12, borderRadius: rad(12), borderWidth: 1, borderColor: C.line,
     backgroundColor: C.panel2, alignItems: "center", minHeight: 44 },
-  segBtnOn: { backgroundColor: C.lime, borderColor: C.lime },
+  segBtnOn: { backgroundColor: C.accent, borderColor: C.accent },
   segTxt: { color: C.dim, fontSize: 13.5, fontWeight: "600" },
   infoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line, gap: 12 },
   fplRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10,
     borderTopWidth: 1, borderTopColor: C.line },
   fplRank: { color: C.muted, fontSize: 12, width: 18, textAlign: "center" },
-  fplName: { color: C.chalk, fontSize: 15, fontWeight: "600" },
+  fplName: { color: C.ink, fontSize: 15, fontWeight: "600" },
   fplBreak: { backgroundColor: C.panel2, borderRadius: 12, padding: 14, marginBottom: 8, gap: 5 },
-  aboutTxt: { color: C.chalk, fontSize: 15, lineHeight: 23, marginTop: 8, marginBottom: 10 },
+  aboutTxt: { color: C.ink, fontSize: 15, lineHeight: 23, marginTop: 8, marginBottom: 10 },
 
   /* ---- basketball scoreboard ---- */
   nbBanner: { backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 12,
     padding: 18, marginBottom: 16, flexDirection: "row", alignItems: "center" },
-  nbKicker: { color: C.lime, fontSize: 12, fontWeight: "700", letterSpacing: 2 },
-  nbTitle: { color: C.chalk, fontSize: 30, letterSpacing: 0.3, marginTop: 6, lineHeight: 32 },
+  nbTitle: { color: C.ink, fontSize: 30, letterSpacing: 0.3, marginTop: 6, lineHeight: 32 },
   nbSub: { color: C.dim, fontSize: 13, lineHeight: 19, marginTop: 8 },
   sbTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10,
     paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line },
   sbTopTxt: { color: C.muted, fontSize: 11.5, fontWeight: "700", letterSpacing: 1.1 },
   sbRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13,
     borderBottomWidth: 1, borderBottomColor: C.line },
-  sbName: { color: C.chalk, fontSize: 16.5, fontWeight: "700", letterSpacing: -0.2 },
+  sbName: { color: C.ink, fontSize: 16.5, fontWeight: "700", letterSpacing: -0.2 },
   sbSide: { color: C.muted, fontSize: 12, fontWeight: "700", letterSpacing: 1.8, marginTop: 3 },
   sbPct: { fontSize: 19, lineHeight: 22, letterSpacing: -0.2 },
   sbFair: { color: C.muted, fontSize: 12 },
-  sbPts: { color: C.chalk, fontSize: 40, lineHeight: 42, letterSpacing: -1, textAlign: "right" },
+  sbPts: { color: C.ink, fontSize: 40, lineHeight: 42, letterSpacing: -1, textAlign: "right" },
   sbCap: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
   sbCapTxt: { color: C.muted, fontSize: 12, fontWeight: "700", letterSpacing: 1.4 },
   sbCells: { flexDirection: "row", borderTopWidth: 1, borderTopColor: C.line, marginTop: 14 },
   sbCell: { flex: 1, paddingVertical: 12, paddingHorizontal: 6, borderRightWidth: 1, borderRightColor: C.line, alignItems: "center" },
-  sbCellVal: { color: C.chalk, fontSize: 24, lineHeight: 26 },
+  sbCellVal: { color: C.ink, fontSize: 24, lineHeight: 26 },
   sbCellLbl: { color: C.muted, fontSize: 10.5, marginTop: 4, textAlign: "center" },
   sbNote: { color: C.dim, fontSize: 13, lineHeight: 19, marginTop: 12 },
   sbTeam: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginTop: 12, marginBottom: 4 },
   sbTeamNote: { color: C.muted, fontSize: 12, flex: 1, textAlign: "right", lineHeight: 16 },
   lineRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line },
-  lineNum: { color: C.chalk, fontSize: 17, width: 54 },
+  lineNum: { color: C.ink, fontSize: 17, width: 54 },
   linePct: { color: C.dim, fontSize: 15, width: 44, textAlign: "right" },
   lineHd: { color: C.muted, fontSize: 10.5, fontWeight: "700", letterSpacing: 1.4 },
-  ctaNba: { backgroundColor: C.lime, shadowColor: C.lime, shadowOpacity: 0.35, shadowRadius: 14,
+  verdict: { borderLeftWidth: 4, borderLeftColor: C.lineStrong, paddingLeft: 12, marginBottom: 12 },
+  verdictHead: { color: C.ink, fontSize: 17, fontWeight: "700", marginTop: 2, marginBottom: 4 },
+  viewBox: { borderWidth: 1, borderColor: C.line, borderRadius: rad(12), padding: 10, marginBottom: 8 },
+  viewNum: { color: C.ink, fontSize: 19 },
+  factor: { paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line },
+  gradeBox: { width: 40, height: 40, borderRadius: rad(12), alignItems: "center", justifyContent: "center", backgroundColor: C.accentSoft },
+  ctaNba: { backgroundColor: C.accent, shadowColor: C.accent, shadowOpacity: 0.35, shadowRadius: 14,
     shadowOffset: { width: 0, height: 0 }, elevation: 6 },
 }); };
-const s0 = makeStyles(C_FOOTBALL);
-const sbLight = makeStyles(CB_LIGHT);   // basketball, light court
-const sbDark = makeStyles(CB_DARK);     // basketball, dark arena
-let s = s0;
+const SHEETS = {};
+const sheetFor = (theme) => SHEETS[theme.key] || (SHEETS[theme.key] = makeStyles(theme));
+let s = sheetFor(C);              // the live style sheet: set by Root on every render

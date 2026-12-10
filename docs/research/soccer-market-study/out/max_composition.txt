@@ -1,0 +1,14 @@
+mean book sum (1 = no margin) by season, main 16:
+       max_pre  max_close  soft_pre  soft_close  avg_pre  bfe_pre  bfe_close  pinn_pre  pinn_close  n_soft
+syear                                                                                                     
+2019    1.0084     1.0003    1.0334      1.0259   1.0602      NaN        NaN    1.0358      1.0352  4.9935
+2020    1.0063        inf    1.0335      1.0283   1.0596      NaN        NaN    1.0322      1.0305  4.9563
+2021    1.0054     0.9925    1.0335      1.0256   1.0564      NaN        NaN    1.0321      1.0291  4.9714
+2022    1.0103     0.9991    1.0384      1.0341   1.0562      NaN        NaN    1.0314      1.0296  4.8429
+2023    1.0122     1.0008    1.0403      1.0368   1.0565      NaN        NaN    1.0352      1.0318  4.3873
+2024    1.0180     1.0069    1.0439      1.0435   1.0592   1.0762     1.0066    1.0461      1.0349  3.3601
+2025    1.0315     1.0278    1.0393      1.0367   1.0751   1.0492     1.0078       NaN         NaN  6.3985
+2026    1.0362     1.0330    1.0462      1.0439   1.0772   1.0471     1.0096       NaN         NaN  5.9845
+2023 Max==BFE share 0.000  soft-best >= Max share 0.159  mean shortfall of soft-best vs Max 3.10%
+2024 Max==BFE share 0.106  soft-best >= Max share 0.198  mean shortfall of soft-best vs Max 2.77%
+2025 Max==BFE share 0.112  soft-best >= Max share 0.685  mean shortfall of soft-best vs Max 0.87%

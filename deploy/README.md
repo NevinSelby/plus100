@@ -3,7 +3,7 @@
 FastAPI backend plus the web app in `frontend/`, served by one process:
 
 ```
-pip install -r deploy/requirements.txt
+pip install -r requirements.txt
 uvicorn backend.app:app --host 0.0.0.0 --port $PORT
 ```
 
@@ -16,8 +16,10 @@ ping counts as traffic.
 
 Environment variables:
 
-- `ODDS_API_KEY`: The Odds API key for Best Bets, the odds scanner and the live
-  fixture listing. Without it those features report `no_key`.
+- `ODDS_API_KEY`: The Odds API key for the Edge board and the live soccer fixture
+  listing. Without it those features report `no_key`. One paid scan per league is
+  shared by every visitor for hours, and a daily reserve keeps the month's
+  allowance from running out early.
 - `PLUS100_ADMIN_PASS`: password for `/admin`. Unset means admin is disabled.
 - `RENDER_EXTERNAL_URL`: the public URL; when set, the app pings its own
   `/healthz` every ten minutes so a free host does not put it to sleep.

@@ -1,0 +1,93 @@
+{
+ "home": {
+  "id": "leicester",
+  "name": "Leicester",
+  "badge": "https://r2.thesportsdb.com/images/media/team/badge/wo3udr1586957093.png",
+  "formation": null,
+  "players": [
+   {
+    "name": "Stevie Bausor",
+    "pos": "Goalkeeper",
+    "bucket": "GK",
+    "img": null,
+    "p_score": null,
+    "row": 0,
+    "slot": 0,
+    "n": 1
+   },
+   {
+    "name": "Unknown",
+    "pos": "Not named in the public feed",
+    "bucket": "DEF",
+    "img": null,
+    "p_score": null,
+    "placeholder": true,
+    "row": 1,
+    "slot": 0,
+    "n": 4
+   },
+   {
+    "name": "Unknown",
+    "pos": "Not named in the public feed",
+    "bucket": "DEF",
+    "img": null,
+    "p_score": null,
+    "placeholder": true,
+    "row": 1,
+    "slot": 1,
+    "n": 4
+   },
+   "... 8 more"
+  ],
+  "known": 2,
+  "complete": false,
+  "gk_missing": false,
+  "source": "public squad data",
+  "outs": []
+ },
+ "away": {
+  "id": "sheffield-weds",
+  "name": "Sheffield Weds",
+  "badge": "https://r2.thesportsdb.com/images/media/team/badge/m3km7p1781284189.png",
+  "formation": null,
+  "players": [
+   {
+    "name": "Ashley Maynard-Brewer",
+    "pos": "Goalkeeper",
+    "bucket": "GK",
+    "img": "https://r2.thesportsdb.com/images/media/player/cutout/1rtale1791991098.png",
+    "p_score": null,
+    "row": 0,
+    "slot": 0,
+    "n": 1
+   },
+   {
+    "name": "Di'Shon Bernard",
+    "pos": "Centre-Back",
+    "bucket": "DEF",
+    "img": "https://r2.thesportsdb.com/images/media/player/cutout/dmhaak1761336382.png",
+    "p_score": null,
+    "row": 1,
+    "slot": 0,
+    "n": 4
+   },
+   {
+    "name": "Ernie Weaver",
+    "pos": "Defender",
+    "bucket": "DEF",
+    "img": "https://r2.thesportsdb.com/images/media/player/cutout/9pgba31791990499.png",
+    "p_score": null,
+    "row": 1,
+    "slot": 1,
+    "n": 4
+   },
+   "... 8 more"
+  ],
+  "known": 7,
+  "complete": false,
+  "gk_missing": false,
+  "source": "public squad data",
+  "outs": []
+ },
+ "note": "Built from public squad data, ranked by playing time and each player's share of his team's expected goals, then arranged in a standard formation those players can fill. Real team sheets drop about an hour before kickoff and can differ."
+}

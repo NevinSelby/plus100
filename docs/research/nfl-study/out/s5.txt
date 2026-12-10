@@ -1,0 +1,130 @@
+== ATS by closing spread bucket: does the favourite cover 50%? ==
+  1999-2026 fav -1 to -2.5: fav covers 735-742 = 49.8% +-1.3
+  1999-2026 fav -3 to -3: fav covers 519-559 = 48.1% +-1.5
+  1999-2026 fav -3.5 to -3.5: fav covers 352-356 = 49.7% +-1.9
+  1999-2026 fav -4 to -6.5: fav covers 871-912 = 48.9% +-1.2
+  1999-2026 fav -7 to -7: fav covers 233-234 = 49.9% +-2.3
+  1999-2026 fav -7.5 to -9.5: fav covers 391-437 = 47.2% +-1.7
+  1999-2026 fav -10 to -30: fav covers 432-463 = 48.3% +-1.7
+  2015-2026 fav -1 to -2.5: fav covers 357-379 = 48.5% +-1.8
+  2015-2026 fav -3 to -3: fav covers 208-210 = 49.8% +-2.4
+  2015-2026 fav -3.5 to -3.5: fav covers 167-167 = 50.0% +-2.7
+  2015-2026 fav -4 to -6.5: fav covers 361-400 = 47.4% +-1.8
+  2015-2026 fav -7 to -7: fav covers 83-86 = 49.1% +-3.8
+  2015-2026 fav -7.5 to -9.5: fav covers 158-182 = 46.5% +-2.7
+  2015-2026 fav -10 to -30: fav covers 191-186 = 50.7% +-2.6
+
+== out-of-sample (2015-2026) Brier / log-loss for 'home margin > closing spread + offset' ==
+offset   n     Brier normal  keyed   keyed+matched | logloss normal  keyed  keyed+matched
+-10.0  3175   0.16089  0.15994  0.15946   | 0.50290  0.50008  0.49861
+ -7.0  3175   0.19920  0.19870  0.19825   | 0.58797  0.58670  0.58560
+ -6.0  3173   0.21265  0.21216  0.21181   | 0.61655  0.61536  0.61455
+ -3.5  3160   0.23634  0.23617  0.23568   | 0.66559  0.66521  0.66420
+ -3.0  3175   0.24006  0.24005  0.23949   | 0.67315  0.67312  0.67196
+ -2.5  3174   0.24279  0.24285  0.24227   | 0.67865  0.67879  0.67760
+ -1.5  3160   0.24724  0.24715  0.24666   | 0.68763  0.68743  0.68645
+ -1.0  3172   0.24876  0.24856  0.24824   | 0.69067  0.69027  0.68961
+ -0.5  3138   0.24977  0.24992  0.24964   | 0.69270  0.69300  0.69242
+ +0.5  3148   0.24915  0.24857  0.24850   | 0.69145  0.69028  0.69015
+ +1.0  3165   0.24754  0.24660  0.24656   | 0.68823  0.68633  0.68625
+ +1.5  3165   0.24540  0.24432  0.24431   | 0.68393  0.68174  0.68172
+ +2.5  3162   0.23992  0.23888  0.23879   | 0.67289  0.67072  0.67055
+ +3.0  3174   0.23634  0.23530  0.23511   | 0.66562  0.66343  0.66306
+ +3.5  3176   0.23263  0.23134  0.23112   | 0.65807  0.65533  0.65487
+ +6.0  3186   0.20803  0.20628  0.20604   | 0.60691  0.60284  0.60221
+ +7.0  3181   0.19540  0.19423  0.19383   | 0.57995  0.57709  0.57602
++10.0  3176   0.15797  0.15747  0.15721   | 0.49636  0.49487  0.49396
+mean logloss over all offsets: {'normal': 0.64095, 'keyed': 0.63947, 'keyed_matched': 0.63876}
+mean Brier over all offsets: {'normal': 0.22495, 'keyed': 0.2243, 'keyed_matched': 0.224}
+
+== teaser-leg style calibration, out of sample 2015-2026 ==
+  normal         Wong legs: n=803 predicted 0.6735 actual 0.7609
+  normal         other home +6 legs: n=2732 predicted 0.6734 actual 0.6870
+      home line +30.0..+9.0 -> teased 6: n=104 pred 0.673 actual 0.712
+      home line +8.5..+7.5 -> teased 6: n=78 pred 0.673 actual 0.667
+      home line +7.0..+6.0 -> teased 6: n=169 pred 0.674 actual 0.604
+      home line +5.5..+4.0 -> teased 6: n=171 pred 0.673 actual 0.743
+      home line +3.5..+3.0 -> teased 6: n=339 pred 0.673 actual 0.708
+      home line +2.5..+1.5 -> teased 6: n=246 pred 0.674 actual 0.764
+      home line +1.0..-1.0 -> teased 6: n=201 pred 0.673 actual 0.692
+      home line -1.5..-2.5 -> teased 6: n=284 pred 0.674 actual 0.655
+      home line -3.0..-3.5 -> teased 6: n=441 pred 0.673 actual 0.694
+      home line -4.0..-5.5 -> teased 6: n=288 pred 0.673 actual 0.656
+      home line -6.0..-7.0 -> teased 6: n=313 pred 0.673 actual 0.722
+      home line -7.5..-8.5 -> teased 6: n=195 pred 0.673 actual 0.708
+      home line -9.0..-30.0 -> teased 6: n=344 pred 0.673 actual 0.686
+  keyed          Wong legs: n=803 predicted 0.7070 actual 0.7609
+  keyed          other home +6 legs: n=2732 predicted 0.6776 actual 0.6870
+      home line +30.0..+9.0 -> teased 6: n=104 pred 0.666 actual 0.712
+      home line +8.5..+7.5 -> teased 6: n=78 pred 0.681 actual 0.667
+      home line +7.0..+6.0 -> teased 6: n=169 pred 0.686 actual 0.604
+      home line +5.5..+4.0 -> teased 6: n=171 pred 0.705 actual 0.743
+      home line +3.5..+3.0 -> teased 6: n=339 pred 0.704 actual 0.708
+      home line +2.5..+1.5 -> teased 6: n=246 pred 0.716 actual 0.764
+      home line +1.0..-1.0 -> teased 6: n=201 pred 0.703 actual 0.692
+      home line -1.5..-2.5 -> teased 6: n=284 pred 0.694 actual 0.655
+      home line -3.0..-3.5 -> teased 6: n=441 pred 0.663 actual 0.694
+      home line -4.0..-5.5 -> teased 6: n=288 pred 0.652 actual 0.656
+      home line -6.0..-7.0 -> teased 6: n=313 pred 0.680 actual 0.722
+      home line -7.5..-8.5 -> teased 6: n=195 pred 0.690 actual 0.708
+      home line -9.0..-30.0 -> teased 6: n=344 pred 0.646 actual 0.686
+  keyed_matched  Wong legs: n=803 predicted 0.7357 actual 0.7609
+  keyed_matched  other home +6 legs: n=2732 predicted 0.6777 actual 0.6870
+      home line +30.0..+9.0 -> teased 6: n=104 pred 0.646 actual 0.712
+      home line +8.5..+7.5 -> teased 6: n=78 pred 0.633 actual 0.667
+      home line +7.0..+6.0 -> teased 6: n=169 pred 0.658 actual 0.604
+      home line +5.5..+4.0 -> teased 6: n=171 pred 0.682 actual 0.743
+      home line +3.5..+3.0 -> teased 6: n=339 pred 0.693 actual 0.708
+      home line +2.5..+1.5 -> teased 6: n=246 pred 0.738 actual 0.764
+      home line +1.0..-1.0 -> teased 6: n=201 pred 0.702 actual 0.692
+      home line -1.5..-2.5 -> teased 6: n=284 pred 0.672 actual 0.655
+      home line -3.0..-3.5 -> teased 6: n=441 pred 0.676 actual 0.694
+      home line -4.0..-5.5 -> teased 6: n=288 pred 0.675 actual 0.656
+      home line -6.0..-7.0 -> teased 6: n=313 pred 0.705 actual 0.722
+      home line -7.5..-8.5 -> teased 6: n=195 pred 0.732 actual 0.708
+      home line -9.0..-30.0 -> teased 6: n=344 pred 0.660 actual 0.686
+
+closing spread -> matched location -> mean of keyed pmf (2015+ weights, sigma 12.67)
+    spread  location  pmf_mean  P(home win)  normal P(win)
+28     0.0      0.00      0.00        0.500          0.500
+29     0.5      0.06      0.06        0.502          0.516
+30     1.0      0.46      0.45        0.514          0.531
+31     1.5      0.87      0.84        0.526          0.547
+32     2.0      1.29      1.26        0.539          0.563
+33     2.5      1.72      1.67        0.552          0.578
+34     3.0      3.13      3.05        0.595          0.594
+35     3.5      4.53      4.43        0.636          0.609
+36     4.0      4.97      4.87        0.649          0.624
+37     4.5      5.41      5.30        0.661          0.639
+38     5.0      5.84      5.73        0.673          0.653
+39     5.5      6.26      6.15        0.685          0.668
+40     6.0      6.94      6.83        0.703          0.682
+41     6.5      7.61      7.51        0.721          0.696
+42     7.0      8.47      8.39        0.743          0.710
+43     7.5      9.32      9.26        0.764          0.723
+44     8.0      9.76      9.71        0.774          0.736
+45     8.5     10.20     10.16        0.784          0.749
+46     9.0     10.37     10.34        0.788          0.761
+47     9.5     10.53     10.51        0.792          0.773
+48    10.0     11.05     11.05        0.804          0.785
+49    10.5     11.57     11.59        0.815          0.796
+50    11.0     11.80     11.84        0.820          0.807
+51    11.5     12.04     12.09        0.824          0.818
+52    12.0     12.27     12.33        0.829          0.828
+53    12.5     12.49     12.56        0.833          0.838
+54    13.0     12.75     12.84        0.839          0.848
+55    13.5     13.02     13.12        0.844          0.857
+56    14.0     13.71     13.85        0.857          0.865
+without matching: mean of keyed pmf at location = spread: {0.0: -0.0, 0.5: 0.49, 1.0: 0.97, 1.5: 1.46, 2.0: 1.95, 2.5: 2.43, 3.0: 2.92, 3.5: 3.41, 4.0: 3.91, 4.5: 4.4, 5.0: 4.89, 5.5: 5.39}
+P(home win) from normal: n=3210 Brier 0.21253 logloss 0.61317
+P(home win) from keyed: n=3210 Brier 0.21189 logloss 0.61174
+P(home win) from ml: n=3209 Brier 0.21219 logloss 0.61220
+                 n  actual  normal  keyed  moneyline
+b                                                   
+(0.0, 1.75]    327   0.498   0.535  0.516      0.522
+(1.75, 2.75]   407   0.541   0.571  0.543      0.559
+(2.75, 3.25]   465   0.609   0.589  0.587      0.595
+(3.25, 5.75]   798   0.634   0.624  0.646      0.650
+(5.75, 7.25]   483   0.749   0.688  0.708      0.717
+(7.25, 10.25]  424   0.767   0.737  0.766      0.770
+(10.25, 40.0]  302   0.874   0.832  0.835      0.847

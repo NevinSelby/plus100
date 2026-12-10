@@ -1,26 +1,24 @@
-"""Best-bets engine: fetch live odds for the next 2 days, blend model
-probabilities with the de-vigged market consensus, and rank every available
-price by expected value.
+"""Soccer on the market engine: the league table, sportsbook-name matching
+and the soccer Edge board.
 
-The blend (75% market / 25% model) exists because the market consensus is the
-strongest public predictor available; anchoring to it and deviating only where
-the model disagrees is how professional bettors use models. Edges reported are
-therefore conservative — a bet only surfaces when its price beats a
-market-respecting probability estimate.
+The evidence (docs/research/soccer-market-study.md, 33,306 recent matches):
+the closing price beats the model in every league and the best weight on the
+market is 1.00 in every tier and season. So a price is called value only when
+it beats the sharp-weighted fair price (backend/edge.py); the model's own
+probability rides along as a second opinion and sets the grade.
 """
 from __future__ import annotations
 
-import datetime as dt
 import difflib
 import re
-import statistics
-
-import requests
 
 import numpy as np
 
+from . import edge
 from .data_store import Store, norm_key
 from .model import MAX_GOALS, expected_goals, score_matrix
+
+MARKET_WEIGHT = {"*": 1.0}      # fitted: the market's best weight was 1.00 in every tier, 2019 to 2026
 
 # The Odds API sport key -> (scope, is_neutral_venue)
 SPORT_META = {
@@ -68,32 +66,6 @@ def candidate_sports(store: Store, sel_home: str, sel_away: str) -> list[str]:
         keys = {sport_key(lh), sport_key(la)} - {None}
         return ["soccer_uefa_champs_league", *sorted(keys)]
     return list(SPORT_META)
-
-
-def odds_error(status_code: int) -> str:
-    """Classify a failed Odds API response for the UI: a key problem, an
-    exhausted quota, or anything else (treated as a network fault)."""
-    if status_code in (401, 403):
-        return "invalid_key"
-    if status_code == 429:
-        return "quota"
-    return "network"
-
-
-BASE = "https://api.the-odds-api.com/v4"
-
-
-def _window() -> tuple[str, str]:
-    """Now through 23:59:59 UTC tomorrow, in the ISO format the API wants.
-
-    The end is taken in UTC on purpose (not the server's local zone), so the
-    window is the same wherever the process runs: a fixture is in scope while
-    its UTC kickoff falls on today or tomorrow."""
-    now = dt.datetime.now(dt.timezone.utc)
-    end = (now + dt.timedelta(days=1)).replace(hour=23, minute=59, second=59)
-    fmt = "%Y-%m-%dT%H:%M:%SZ"
-    return now.strftime(fmt), end.strftime(fmt)
-
 
 
 ODDSAPI_ALIASES = {
@@ -196,271 +168,78 @@ def resolve_team(store: Store, name: str, scope: str, league: str | None = None)
     return None
 
 
-def _is_half_line(x) -> bool:
-    return x is not None and abs(float(x) * 2 - round(float(x) * 2)) < 1e-9 \
-        and abs(float(x) - round(float(x))) > 0.4
+def _label(market: str, _line, _subject, name: str, point) -> str:
+    if market == "h2h":
+        return name if name == "Draw" else f"{name} win"
+    if market == "totals":
+        return f"{name} {float(point):g} goals"
+    if market == "btts":
+        return f"Both teams score: {name}"
+    return f"{name} {float(point):+g}"
 
 
-def is_value(edge_pct: float, p_blend: float) -> bool:
-    """Proportional de-vigging overstates longshot probability (books load extra
-    margin there), so long-priced outcomes must clear a higher bar."""
-    return edge_pct > (2.5 if p_blend < 0.25 else 1.0)
-
-
-def collect_groups(ev: dict, markets: tuple, home_name: str) -> dict:
-    """Bookmaker prices of one event grouped per proposition:
-    {(market, line_key): {(book_key, book_title): {outcome name: (price, point)}}}.
-
-    line_key is None for h2h, the point for totals, the HOME team's signed line
-    for spreads (Home -1.5 and Home +1.5 are different propositions and must
-    never be pooled) and (player, point) for player props, which carry the
-    player in the outcome's description."""
-    groups: dict = {}
-    for bk in ev.get("bookmakers", []):
-        for mkt in bk.get("markets", []):
-            mkey = mkt["key"]
-            if mkey not in markets:
-                continue
-            per_line: dict = {}
-            for oc in mkt.get("outcomes", []):
-                point = oc.get("point")
-                if oc.get("description"):
-                    gk = (oc["description"], point)
-                elif point is not None and mkey == "spreads":
-                    gk = float(point) if oc["name"] == home_name else -float(point)
-                else:
-                    gk = point
-                per_line.setdefault(gk, {})[oc["name"]] = (float(oc["price"]), point)
-            for gk, prices in per_line.items():
-                groups.setdefault((mkey, gk), {})[(bk["key"], bk["title"])] = prices
-    return groups
-
-
-def grade_groups(groups: dict, model_prob, label, market_weight: float,
-                 n_outcomes=None) -> list[dict]:
-    """Grade every proposition in `groups` (see collect_groups).
-
-    Per book: keep only complete n-way prices the model can grade and remove the
-    bookmaker margin proportionally. Across books: the median de-vigged
-    probability is the market view and the best price is what you could take.
-    Blend market and model with `market_weight`, then edge, quarter-Kelly stake
-    and the value flag.
-
-    model_prob(market, line_key, outcome name, point) -> probability or None
-    label(market, line_key, outcome name, point) -> text shown to the user
-    n_outcomes(market) -> prices a book must quote for the group (default 2)
-    """
-    rows = []
-    for (mkey, gk), books in groups.items():
-        need_n = n_outcomes(mkey) if n_outcomes else 2
-        devig: dict[str, list] = {}
-        best: dict[str, tuple] = {}
-        for (bkey, btitle), prices in books.items():
-            if len(prices) != need_n:
-                continue
-            if any(model_prob(mkey, gk, n, pt) is None for n, (_, pt) in prices.items()):
-                continue
-            inv = {n: 1 / pr for n, (pr, _) in prices.items()}
-            s = sum(inv.values())
-            for n, (pr, pt) in prices.items():
-                devig.setdefault(n, []).append(inv[n] / s)
-                if n not in best or pr > best[n][0]:
-                    best[n] = (pr, btitle, bkey == "hardrockbet", pt)
-        for n, plist in devig.items():
-            pr, btitle, hr, pt = best[n]
-            p_mkt = float(statistics.median(plist))
-            p_mod = model_prob(mkey, gk, n, pt)
-            p = market_weight * p_mkt + (1 - market_weight) * p_mod
-            edge = p * pr - 1
-            b_frac = pr - 1
-            kelly = max(0.0, (p * b_frac - (1 - p)) / b_frac) * 0.25
-            rows.append({
-                "market": mkey, "outcome": label(mkey, gk, n, pt),
-                "odds": round(pr, 2), "book": btitle, "at_hardrock": hr,
-                "p_market": round(p_mkt, 4), "p_model": round(p_mod, 4),
-                "p_blend": round(p, 4),
-                "edge_pct": round(edge * 100, 2),
-                "quarter_kelly_pct": round(kelly * 100, 2),
-                "books": len(plist),
-                "value": is_value(edge * 100, p),
-            })
-    rows.sort(key=lambda b: -b["edge_pct"])
-    return rows
-
-
-def count_books(events) -> int:
-    """Distinct bookmakers quoting anything across the events."""
-    return len({bk.get("key") for ev in events for bk in ev.get("bookmakers", [])})
-
-
-def _grade_event(store: Store, ev: dict, sport: str, scope: str, neutral: bool,
-                 market_weight: float):
-    """Grade every priced market of one event (1X2, totals, BTTS, spreads)
-    against the model's score matrix. Returns (rows, skip_reason)."""
-    home_name, away_name = ev.get("home_team"), ev.get("away_team")
-    if not home_name or not away_name:
-        return None, None
-    hid = resolve_team(store, home_name, scope)
-    aid = resolve_team(store, away_name, scope)
+def _spec(store: Store, ev: dict) -> dict | None:
+    """What the engine needs to grade one fixture: the model's probability of
+    every 1X2, total, both-teams-score and handicap outcome from its score
+    matrix. None when a side cannot be matched to our data."""
+    scope, neutral = SPORT_META.get(ev.get("sport_key"), ("club", False))
+    home, away = ev.get("home_team") or "", ev.get("away_team") or ""
+    hid, aid = resolve_team(store, home, scope), resolve_team(store, away, scope)
     if not hid or not aid or hid == aid:
-        return None, f"{home_name} vs {away_name} (no team match)"
-
+        return None
     eg = expected_goals(store, hid, aid, neutral)
     mat = score_matrix(eg["lambda_home"], eg["lambda_away"])
     g = np.arange(MAX_GOALS + 1)
     Hm, Am = np.meshgrid(g, g, indexing="ij")
 
-    def model_prob(mkey: str, name: str, point) -> float | None:
-        if mkey == "h2h":
-            return {home_name: float(mat[Hm > Am].sum()),
-                    "Draw": float(np.trace(mat)),
-                    away_name: float(mat[Hm < Am].sum())}.get(name)
-        if mkey == "totals" and _is_half_line(point):
-            p_over = float(mat[(Hm + Am) > float(point)].sum())
-            return p_over if name == "Over" else (1 - p_over) if name == "Under" else None
-        if mkey == "btts":
+    def model_prob(market, _line, subject, name, point):
+        if subject is not None:
+            return None
+        if market == "h2h":
+            return {home: float(mat[Hm > Am].sum()), "Draw": float(np.trace(mat)), away: float(mat[Hm < Am].sum())}.get(name)
+        if market == "btts":
             yes = float(mat[(Hm > 0) & (Am > 0)].sum())
             return {"Yes": yes, "No": 1 - yes}.get(name)
-        if mkey == "spreads" and _is_half_line(point):
-            if name == home_name:
-                return float(mat[Hm + float(point) > Am].sum())
-            if name == away_name:
-                return float(mat[Am + float(point) > Hm].sum())
+        if point is None or float(point) * 2 != round(float(point) * 2):
+            return None                                   # quarter lines split the stake: not priced
+        pt = float(point)
+        if market == "totals" and name in ("Over", "Under"):
+            over, push = float(mat[(Hm + Am) > pt].sum()), float(mat[(Hm + Am) == pt].sum())
+            return (over if name == "Over" else 1 - over - push, push)
+        if market == "spreads" and name in (home, away):
+            diff = (Hm - Am) if name == home else (Am - Hm)
+            return (float(mat[diff + pt > 0].sum()), float(mat[diff + pt == 0].sum()))
         return None
 
-    def label(mkey: str, _gk, name: str, point) -> str:
-        if mkey == "h2h":
-            return name if name == "Draw" else f"{name} win"
-        if mkey == "totals":
-            return f"{name} {point} goals"
-        if mkey == "btts":
-            return f"Both teams score: {name}"
-        return f"{name} {float(point):+g}"
-
-    groups = collect_groups(ev, ("h2h", "totals", "btts", "spreads"), home_name)
-    rows = grade_groups(groups, lambda mkey, _gk, n, pt: model_prob(mkey, n, pt), label,
-                        market_weight, n_outcomes=lambda mkey: 3 if mkey == "h2h" else 2)
-    for r in rows:
-        r.update({"home_id": hid, "away_id": aid, "match": f"{home_name} vs {away_name}",
-                  "commence": ev.get("commence_time"), "sport": sport})
-    if not rows:
-        return None, f"{home_name} vs {away_name} (no gradeable markets)"
-    return rows, None
+    return {"model_prob": model_prob, "label": _label, "market_weight": MARKET_WEIGHT,
+            "n_outcomes": lambda market: 3 if market == "h2h" else 2, "extra": {"home_id": hid, "away_id": aid}}
 
 
-def _targeted(key: str, store: Store, market_weight: float,
-              sel_home: str, sel_away: str) -> dict:
-    """Selected-match mode: free events calls to locate the fixture, then ONE
-    paid per-event odds call. Costs ~8 credits (four markets) (0 if the fixture isn't listed)."""
-    t_from, t_to = _window()
-    remaining, errors = None, []
+def edges(key: str | None, store: Store, sel_home: str = "", sel_away: str = "") -> dict:
+    """The soccer Edge board. With no fixture selected: the match-winner price
+    of every league that plays in the next two days (one shared scan a league).
+    With a fixture: free schedule calls locate it, then one shared per-game
+    scan prices 1X2, totals, both teams to score and handicaps (4 credits; 0
+    if no book lists it yet)."""
+    per_event = lambda ev: _spec(store, ev)
+    if not (sel_home and sel_away):
+        return {**edge.edges("soccer", list(SPORT_META), "h2h", key, per_event=per_event), "selected": None}
+    empty = {"sport": "soccer", "bets": [], "watch": [], "fixtures": 0, "all_evaluated": 0, "selected": None, "targeted": None}
+    key = edge.api_key(key)
+    if not key:
+        return {**empty, "error": "no_key", "detail": edge.ERROR_TEXT["no_key"]}
+    left = None
     for sport in candidate_sports(store, sel_home, sel_away):
-        scope, neutral = SPORT_META.get(sport, ("club", False))
-        try:
-            ev_r = requests.get(f"{BASE}/sports/{sport}/events",
-                                params={"apiKey": key, "commenceTimeFrom": t_from,
-                                        "commenceTimeTo": t_to}, timeout=15)
-            remaining = ev_r.headers.get("x-requests-remaining", remaining)
-            if ev_r.status_code in (401, 403, 429):
-                return {"error": odds_error(ev_r.status_code)}
-            if ev_r.status_code != 200:
-                continue
-            hit = None
-            for ev in ev_r.json():
-                hid = resolve_team(store, ev.get("home_team", ""), scope)
-                aid = resolve_team(store, ev.get("away_team", ""), scope)
-                if hid and aid and {hid, aid} == {sel_home, sel_away}:
-                    hit = ev
-                    break
-            if not hit:
-                continue
-            odds_r = requests.get(f"{BASE}/sports/{sport}/events/{hit['id']}/odds",
-                                  params={"apiKey": key, "regions": "us,us2",
-                                          "markets": "h2h,totals,btts,spreads",
-                                          "oddsFormat": "decimal"},
-                                  timeout=20)
-            remaining = odds_r.headers.get("x-requests-remaining", remaining)
-            if odds_r.status_code != 200:
-                errors.append(f"{sport}: odds HTTP {odds_r.status_code} ({odds_error(odds_r.status_code)})")
-                continue
-            event = odds_r.json()
-            rows, reason = _grade_event(store, event, sport, scope, neutral, market_weight)
-            selected = ({"match": rows[0]["match"], "commence": rows[0]["commence"],
-                         "bets": rows} if rows else None)
-            return {"bets": [], "selected": selected, "all_evaluated": len(rows or []),
-                    "fixtures": 1, "n_books": count_books([event]),
-                    "skipped": [reason] if reason else [], "errors": errors,
-                    "remaining_credits": remaining, "targeted": sport,
-                    "method": f"targeted query: one odds call for this fixture only "
-                              f"({sport}; 1X2, totals, BTTS, spreads, about 8 credits); "
-                              f"probabilities = {int(market_weight*100)}% de-vigged "
-                              f"market consensus + {int((1-market_weight)*100)}% model"}
-        except (requests.RequestException, ValueError) as e:     # ValueError: body was not JSON
-            errors.append(f"{sport}: {e}")
-    return {"bets": [], "selected": None, "all_evaluated": 0, "fixtures": 0, "skipped": [], "errors": errors,
-            "remaining_credits": remaining, "targeted": None,
-            "method": "targeted query: fixture not listed by any book in the window "
-                      "(no paid credits were spent)"}
-
-
-# Fitted on 10,205 matches with odds (Jul 2024–Jun 2025), validated on 4,227
-# unseen (Jul 2025–Jan 2026): vs the market the optimal weight is 1.0, but the
-# Brier cost curve is nearly flat near the top — 0.75 costs only +0.0008,
-# within measurement noise. A 25% model share is the most the data defends;
-# it also grades earlier, softer prices where the model plausibly adds more.
-FITTED_MARKET_WEIGHT = 0.75
-
-
-def best_bets(key: str, store: Store, market_weight: float = FITTED_MARKET_WEIGHT,
-              sel_home: str = "", sel_away: str = "") -> dict:
-    if sel_home and sel_away:
-        return _targeted(key, store, market_weight, sel_home, sel_away)
-
-    t_from, t_to = _window()
-    bets, skipped, errors, all_events = [], [], [], []
-    remaining = None
-    fixtures = 0
-
-    for sport, (scope, neutral) in SPORT_META.items():
-        try:
-            ev_r = requests.get(f"{BASE}/sports/{sport}/events",
-                                params={"apiKey": key, "commenceTimeFrom": t_from,
-                                        "commenceTimeTo": t_to}, timeout=15)
-            remaining = ev_r.headers.get("x-requests-remaining", remaining)
-            if ev_r.status_code in (401, 403, 429):
-                return {"error": odds_error(ev_r.status_code)}
-            if ev_r.status_code != 200 or not ev_r.json():
-                continue
-            r = requests.get(f"{BASE}/sports/{sport}/odds",
-                             params={"apiKey": key, "regions": "us,us2",
-                                     "markets": "h2h", "oddsFormat": "decimal",
-                                     "commenceTimeFrom": t_from, "commenceTimeTo": t_to},
-                             timeout=20)
-            remaining = r.headers.get("x-requests-remaining", remaining)
-            if r.status_code != 200:
-                errors.append(f"{sport}: odds HTTP {r.status_code} ({odds_error(r.status_code)})")
-                continue
-            events = r.json()
-        except (requests.RequestException, ValueError) as e:     # ValueError: body was not JSON
-            errors.append(f"{sport}: {e}")
-            continue
-
-        all_events.extend(events)
-        for ev in events:
-            fixtures += 1
-            rows, reason = _grade_event(store, ev, sport, scope, neutral, market_weight)
-            if rows is None:
-                if reason:
-                    skipped.append(reason)
-                continue
-            bets.extend(rows)
-
-    bets.sort(key=lambda b: -b["edge_pct"])
-    positive = [b for b in bets if b["value"]]
-
-    return {"bets": positive[:15], "selected": None,
-            "all_evaluated": len(bets), "fixtures": fixtures, "n_books": count_books(all_events),
-            "skipped": skipped[:8], "errors": errors,
-            "remaining_credits": remaining,
-            "method": f"probabilities = {int(market_weight*100)}% de-vigged market consensus "
-                      f"+ {int((1-market_weight)*100)}% model; edges use best price across books"}
+        scope = SPORT_META.get(sport, ("club", False))[0]
+        listed, err, left = edge.odds_get(f"/sports/{sport}/events", {}, key)
+        if err in ("invalid_key", "quota"):
+            return {**empty, "error": err, "detail": edge.ERROR_TEXT[err], "remaining_credits": left}
+        hit = next((e for e in listed or [] if {resolve_team(store, e.get("home_team") or "", scope),
+                                                 resolve_team(store, e.get("away_team") or "", scope)} == {sel_home, sel_away}), None)
+        if hit:
+            out = edge.edges("soccer", [sport], "h2h,totals,btts,spreads", key, per_event=per_event,
+                             window_h=14 * 24, event_id=hit["id"], top=60)
+            return {**out, "targeted": sport,
+                    "selected": {"match": f"{hit['home_team']} vs {hit['away_team']}", "commence": hit.get("commence_time"),
+                                 "bets": out["bets"] + out["watch"]}}
+    return {**empty, "remaining_credits": left, "note": "No sportsbook lists this fixture yet, so no credits were spent."}

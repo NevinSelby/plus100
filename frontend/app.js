@@ -1,7 +1,7 @@
-/* Plus100 web app. Same brain as the phone app, desktop presentation. */
+/* Plus100 web app: four sports on one page. The server writes the numbers and the words; this file lays them out. */
 "use strict";
 const ICONS = {
-  ball: `<svg viewBox="0 0 512 512" width="34" height="34" fill="#16251A"><path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm143 304h-45.22a8 8 0 01-6.91-4l-16.14-27.68a8 8 0 01-.86-6l14.86-59.92a8 8 0 014.65-5.45l28.1-11.9a8 8 0 018.34 1.3l41.63 35.82a8 8 0 012.69 7.26 174.75 174.75 0 01-24.28 66.68A8 8 0 01399 352zM134.52 237.13l28.1 11.9a8 8 0 014.65 5.45l14.86 59.92a8 8 0 01-.86 6L165.13 348a8 8 0 01-6.91 4H113a8 8 0 01-6.82-3.81 174.75 174.75 0 01-24.28-66.68 8 8 0 012.69-7.26l41.63-35.82a8 8 0 018.3-1.3zm256.94-87.24l-18.07 51.38A8 8 0 01369 206l-29.58 12.53a8 8 0 01-8.26-1.24L274.9 170.1a8 8 0 01-2.9-6.1v-33.58a8 8 0 013.56-6.65l42.83-28.54a8 8 0 017.66-.67A176.92 176.92 0 01390 142a8 8 0 011.46 7.89zM193.6 95.23l42.84 28.54a8 8 0 013.56 6.65V164a8 8 0 01-2.86 6.13l-56.26 47.19a8 8 0 01-8.26 1.24L143 206a8 8 0 01-4.43-4.72L120.5 149.9a8 8 0 011.5-7.9 176.92 176.92 0 0164-47.48 8 8 0 017.6.71zm17.31 327.46L191.18 373a8 8 0 01.52-7l15.17-26a8 8 0 016.91-4h84.44a8 8 0 016.91 4l15.18 26a8 8 0 01.53 7l-19.59 49.67a8 8 0 01-5.69 4.87 176.58 176.58 0 01-79 0 8 8 0 01-5.65-4.85z"/></svg>`,
+  ball: `<svg viewBox="0 0 512 512" width="34" height="34" fill="currentColor"><path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm143 304h-45.22a8 8 0 01-6.91-4l-16.14-27.68a8 8 0 01-.86-6l14.86-59.92a8 8 0 014.65-5.45l28.1-11.9a8 8 0 018.34 1.3l41.63 35.82a8 8 0 012.69 7.26 174.75 174.75 0 01-24.28 66.68A8 8 0 01399 352zM134.52 237.13l28.1 11.9a8 8 0 014.65 5.45l14.86 59.92a8 8 0 01-.86 6L165.13 348a8 8 0 01-6.91 4H113a8 8 0 01-6.82-3.81 174.75 174.75 0 01-24.28-66.68 8 8 0 012.69-7.26l41.63-35.82a8 8 0 018.3-1.3zm256.94-87.24l-18.07 51.38A8 8 0 01369 206l-29.58 12.53a8 8 0 01-8.26-1.24L274.9 170.1a8 8 0 01-2.9-6.1v-33.58a8 8 0 013.56-6.65l42.83-28.54a8 8 0 017.66-.67A176.92 176.92 0 01390 142a8 8 0 011.46 7.89zM193.6 95.23l42.84 28.54a8 8 0 013.56 6.65V164a8 8 0 01-2.86 6.13l-56.26 47.19a8 8 0 01-8.26 1.24L143 206a8 8 0 01-4.43-4.72L120.5 149.9a8 8 0 011.5-7.9 176.92 176.92 0 0164-47.48 8 8 0 017.6.71zm17.31 327.46L191.18 373a8 8 0 01.52-7l15.17-26a8 8 0 016.91-4h84.44a8 8 0 016.91 4l15.18 26a8 8 0 01.53 7l-19.59 49.67a8 8 0 01-5.69 4.87 176.58 176.58 0 01-79 0 8 8 0 01-5.65-4.85z"/></svg>`,
   pin: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1116 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
   warn: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>`,
   up: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-2px"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>`,
@@ -20,8 +20,8 @@ Object.assign(ICONS, {
   check: FE('<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-9 -9"/>'),
   dollar: FE('<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>'),
 });
-/* the football SVG lives once, here; basketball mode draws its ball in CSS and gets no SVG at all */
-const LOADER = (label) => `<div class="loading"><div class="ball">${S.sport === "basketball" ? "" : ICONS.ball}</div><div class="ballshadow"></div>${label}</div>`;
+/* soccer bounces its ball; every other sport spins a ring drawn in CSS */
+const LOADER = (label) => `<div class="loading"><div class="ball">${kindNow() === "soccer" ? ICONS.ball : ""}</div><div class="ballshadow"></div>${label}</div>`;
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const api = (p, q) => {
@@ -123,11 +123,45 @@ const rateColor = (v, good, ok) => v >= good ? "#0FA152" : v >= ok ? "#E8890C" :
 const initialsOf = (n) => n.split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("");
 const lastName = (n) => n.split(" ").slice(-1)[0];
 
-/* ---- global state ---- */
-const S = { home: null, away: null, prediction: null, meta: null, nbaMeta: null, run: 0,
-            sport: localStorage.getItem("plus100.sport") || "football", nbaTeams: null,
+/* ---- settings and state ---- */
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+};
+/* bankroll is yours to set on the Journal page; 1,000 is only the starting figure stakes are shown against */
+const SET = { bankroll: 1000, kelly: 0.25, oddsFormat: "decimal", ...store.get("plus100.settings.v1", {}) };
+/* the registry the server also serves at /api/sports; this copy paints the page before the server wakes */
+let SPORTS = [
+  { id: "soccer", label: "Soccer", kind: "soccer", leagues: [{ id: "soccer", label: "Soccer" }] },
+  { id: "basketball", label: "Basketball", kind: "margin", leagues: [{ id: "nba", label: "NBA" }] },
+  { id: "football", label: "Football", kind: "margin", leagues: [{ id: "nfl", label: "NFL" }, { id: "cfb", label: "College" }] },
+  { id: "tennis", label: "Tennis", kind: "tennis", leagues: [{ id: "tennis", label: "Tennis" }] },
+];
+/* before four sports the stored value "football" meant soccer */
+const S = { home: null, away: null, prediction: null, run: 0, kickoff: null, meta: {}, metaP: {}, teams: {}, league: null,
+            sport: localStorage.getItem("plus100.sport.v2") || (localStorage.getItem("plus100.sport") === "basketball" ? "basketball" : "soccer"),
             theme: localStorage.getItem("plus100.theme") || "auto", dark: false,
-            kickoff: null };    // the fixture's tip-off when the matchup came from the rail
+            tennis: { tour: "atp", surface: "hard", best_of: 3 } };
+const sportNow = () => SPORTS.find(s => s.id === S.sport) || SPORTS[0];
+const kindNow = () => sportNow().kind;
+const leagueLabel = () => sportNow().leagues.find(l => l.id === S.league)?.label || sportNow().label;
+const seasons = (m) => m?.fit?.seasons?.length;
+const COPY = {
+  soccer: { h1: "Call any match on the planet", unit: "match", rail: "Kicking off soon", ph: "Search any team…", phShort: "Team…", neutral: "neutral venue", days: 8,
+    tag: (m) => `Chances for every soccer match, from ${m?.matches ? m.matches.toLocaleString() + " games of history" : "our full match history"}, live team news and each side's probable players.` },
+  nba: { h1: "Call any NBA game", unit: "game", rail: "Tipping off soon", ph: "Search an NBA team…", phShort: "NBA team…", neutral: "neutral court", days: 7,
+    tag: (m) => `Win chance, projected score, spread and total for every NBA game, priced from the sportsbooks' line when one is posted and from ${seasons(m) ? seasons(m) + " seasons of results" : "every stored result"} when not.` },
+  nfl: { h1: "Call any NFL game", unit: "game", rail: "Kicking off soon", ph: "Search an NFL team…", phShort: "NFL team…", neutral: "neutral site", days: 8,
+    tag: () => "Every NFL game from the sportsbooks' line and our team and quarterback ratings, with the key numbers 3 and 7 built in, teasers, injuries and weather." },
+  cfb: { h1: "Call any college football game", unit: "game", rail: "Kicking off soon", ph: "Search a college team…", phShort: "College team…", neutral: "neutral site", days: 30,
+    tag: () => "Every FBS game from opponent-adjusted ratings refitted each week, priced from the sportsbooks' line when one is posted." },
+  tennis: { h1: "Call any tennis match", unit: "match", rail: "On court soon", ph: "Search a player…", phShort: "Player…", neutral: "", days: 7,
+    tag: (m) => `Any ATP or WTA match: surface ratings from ${m?.matches ? m.matches.toLocaleString() : "every stored"} matches for who wins, and a point-by-point model for sets and games.` },
+};
+const fmtOdds = (d) => !(d > 1) ? "–" : SET.oddsFormat === "american"
+  ? (d >= 2 ? "+" + Math.round((d - 1) * 100) : "-" + Math.round(100 / (d - 1))) : Number(d).toFixed(2);
+const money = (x) => (x < 0 ? "-" : "") + Math.abs(x).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const whenOf = (iso) => { const t = new Date(iso); return dayOf(t) + " · " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
 
 /* ---- navigation ---- */
 $("#nav").addEventListener("click", (e) => {
@@ -136,7 +170,8 @@ $("#nav").addEventListener("click", (e) => {
   $$(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + b.dataset.page));
   if (b.dataset.page === "fantasy" && !S.fplLoaded) loadFPL();
   if (b.dataset.page === "parlays") loadParlays();
-  if (b.dataset.page === "about") { renderAbout(); renderNbaAbout(); }
+  if (b.dataset.page === "journal") renderJournal();
+  if (b.dataset.page === "about") renderAbout();
 });
 
 /* ---- health + meta ---- */
@@ -147,9 +182,9 @@ async function boot() {
       const hz = await api("/healthz");
       if (hz.model_ready) {
         dot.classList.add("ok"); txt.textContent = "model ready";
-        S.meta = await api("/api/meta").catch(() => null);
-        metaCopy();
-        S.fixturesSig = null; loadFixtures();   // the rail may have failed while the store was still building
+        api("/api/sports").then(d => { SPORTS = d.sports; drawSwitches(); }).catch(() => {});
+        leagueMeta().then(metaCopy).catch(() => {});
+        S.fixturesSig = null; loadFixtures();   // the rail may have failed while the server was still building
         return;
       }
       txt.textContent = "model warming (~2 min)…";
@@ -157,22 +192,27 @@ async function boot() {
     await new Promise(r => setTimeout(r, 7000));
   }
 }
-/* the basketball model's fitted numbers, fetched once and reused by the tagline, the math modal and About */
-function nbaMeta() {
-  if (!S.nbaMetaP) S.nbaMetaP = api("/api/nba/meta").then(m => { S.nbaMeta = m; return m; })
-    .catch(e => { S.nbaMetaP = null; throw e; });
-  return S.nbaMetaP;
+/* a league's fitted numbers and data span, fetched once and reused by the tagline, loaders and the About page */
+function leagueMeta(lg = S.league) {
+  return S.metaP[lg] ||= api(lg === "soccer" ? "/api/meta" : `/api/${lg}/meta`).then(m => (S.meta[lg] = m))
+    .catch(e => { delete S.metaP[lg]; throw e; });
 }
-const FOOTBALL_TAGLINE = () => `Probabilities for every football match, from ${S.meta ? S.meta.matches.toLocaleString() + " games of history" : "our full match history"}, live team news and each side's probable players.`;
-const NBA_TAGLINE = () => { const n = S.nbaMeta?.fit?.seasons?.length;
-  return `Win probability, projected score, spread and total for every NBA game, from ${n ? `${n} seasons of results` : "every stored result"}, tonight's injury report and each side's rest.`; };
 function metaCopy() {
-  const nba = S.sport === "basketball", m = nba ? S.nbaMeta : S.meta;
-  $("#tagline").textContent = nba ? NBA_TAGLINE() : FOOTBALL_TAGLINE();
+  const m = S.meta[S.league];
+  $("#tagline").textContent = COPY[S.league].tag(m);
   $("#datastamp").textContent = m?.data_to ? "results through " + m.data_to : "";
 }
 
-/* ---- team pickers ---- */
+/* ---- team and player pickers ---- */
+const teamOpt = (t) => ({ ...t, rich: true, sub: [t.conference, t.record, t.rating_text || (isFinite(t.elo) ? `Elo ${t.elo}` : "")].filter(Boolean).join(" · ") });
+const playerOpt = (p) => ({ ...p, rich: true, sub: [p.tour?.toUpperCase(), p.country, p.rank ? `rank ${p.rank}` : "", `Elo ${p.elo}`].filter(Boolean).join(" · ") });
+const leagueTeams = (lg = S.league) => S.teams[lg] ||= api(`/api/${lg}/teams`).then(ts => ts.map(teamOpt)).catch(e => { delete S.teams[lg]; throw e; });
+async function searchOptions(q) {
+  if (S.league === "soccer") return (await api("/api/teams", { q })).map(t => ({ ...t, sub: [t.league, isFinite(t.elo) ? `elo ${Math.round(t.elo)}` : ""].filter(Boolean).join(" · ") }));
+  if (S.league === "tennis") return (await api("/api/tennis/players", { q, tour: S.tennis.tour })).map(playerOpt);
+  const k = q.toLowerCase();
+  return (await leagueTeams()).filter(t => t.name.toLowerCase().includes(k) || (t.abbr || "").toLowerCase() === k);
+}
 function wireSlot(id, key) {
   const slot = $(id), input = $("input", slot), dd = $(".dd", slot);
   let timer;
@@ -184,30 +224,23 @@ function wireSlot(id, key) {
     if (q.length < 2) { dd.hidden = true; return; }
     timer = setTimeout(async () => {
       try {
-        const opts = S.sport === "basketball"
-          ? (await nbaTeams()).filter(t => t.name.toLowerCase().includes(q.toLowerCase()) || (t.abbr || "").toLowerCase() === q.toLowerCase())
-          : await api("/api/teams", { q });
+        const opts = await searchOptions(q);
         dd.innerHTML = "";
         opts.slice(0, 6).forEach(t => {
-          const b = h("button", "", `<div class="l">${esc(t.name)}</div><div class="s">${esc(t.league || "NBA")} · elo ${Math.round(t.elo)}</div>`);
+          const b = h("button", "", `<div class="l">${esc(t.name)}</div><div class="s">${esc(t.sub || "")}</div>`);
           b.onclick = () => pickTeam(key, t);
           dd.appendChild(b);
         });
-        if (opts.length === 0) {
-          dd.innerHTML = `<button disabled><div class="l">No teams match</div><div class="s">try the club's short name, e.g. "Sociedad" or "Milan"</div></button>`;
-          dd.hidden = false;
-        } else dd.hidden = false;
+        if (opts.length === 0) dd.innerHTML = `<button disabled><div class="l">Nothing matches</div><div class="s">${S.league === "soccer" ? `try the club's short name, e.g. "Sociedad" or "Milan"` : "check the spelling, or try fewer letters"}</div></button>`;
+        dd.hidden = false;
       } catch {
-        if (!S.meta) {
-          dd.innerHTML = `<button disabled><div class="l">The server is still waking up…</div><div class="s">search again in a few seconds</div></button>`;
-          dd.hidden = false;
-        } else dd.hidden = true;
+        dd.innerHTML = `<button disabled><div class="l">The server is still waking up…</div><div class="s">search again in a few seconds</div></button>`;
+        dd.hidden = false;
       }
     }, 220);
   });
   document.addEventListener("click", (e) => { if (!slot.contains(e.target)) dd.hidden = true; });
 }
-const slotMeta = (t) => [t.league || "", isFinite(t.elo) ? `elo ${Math.round(t.elo)}` : ""].filter(Boolean).join(" · ");
 /* the slot's crest and caption, set in one place; undefined leaves a part untouched */
 function setSlotArt(slot, badge, meta, title) {
   const img = $("img.badge", slot);
@@ -219,16 +252,16 @@ function setSlotArt(slot, badge, meta, title) {
 const logoWaits = {};
 function pickTeam(key, t, keepNeutral, hydrated) {
   S[key] = t;
-  const slot = $(key === "home" ? "#slot-home" : "#slot-away"), nba = t.sport === "nba";
+  const slot = $(key === "home" ? "#slot-home" : "#slot-away");
   $("input", slot).value = t.name;
   $(".dd", slot).hidden = true;
   slot.classList.add("filled");
-  setSlotArt(slot, t.logo || t.badge || null, slotMeta(t), "");   // never leave the previous team's crest up
+  setSlotArt(slot, t.logo || t.badge || null, t.sub || "", "");   // never leave the previous side's crest up
   updateGo(); sweepLabel(); updateSwap();
   if (S.home && S.away && !keepNeutral)   // real home fixture unless country vs country
-    $("#neutral").checked = !nba && S.home.scope === "intl" && S.away.scope === "intl";
-  // basketball teams arrive fully described; a swap has nothing new to fetch
-  if (nba || hydrated) { logoWaits[key] = Promise.resolve(); return; }
+    $("#neutral").checked = !t.rich && S.home.scope === "intl" && S.away.scope === "intl";
+  // every sport but soccer hands over a fully described side; a swap has nothing new to fetch
+  if (t.rich || hydrated) { logoWaits[key] = Promise.resolve(); return; }
   logoWaits[key] = api("/api/logo", { team_id: t.id }).then(info => {
     Object.assign(t, info);
     if (S[key] === t && info.badge) setSlotArt(slot, info.badge);   // unless the user re-picked meanwhile
@@ -257,7 +290,7 @@ $("#swap").onclick = () => {
   if (S.prediction) predictNow();
 };
 
-/* ---- fixtures rail: one loader for both sports ---- */
+/* ---- fixtures rail: one loader for every league ---- */
 function fxCard(inner, onPick) {
   const card = h("div", "fx", inner);
   card.tabIndex = 0; card.setAttribute("role", "button");
@@ -266,25 +299,57 @@ function fxCard(inner, onPick) {
   return card;
 }
 async function fillRail(load, msgs, cards) {
-  const box = $("#fixtures"), sport = S.sport;
+  const box = $("#fixtures"), lg = S.league;
   try {
     const d = await load();
-    if (sport !== S.sport) return;              // the user switched sports while this was in flight
+    if (lg !== S.league) return;                // the user switched leagues while this was in flight
     const sig = JSON.stringify(d.fixtures);
     if (sig === S.fixturesSig) return;          // identical payload: leave the rail alone
     S.fixturesSig = sig; box.innerHTML = "";
     const note = $("#fxnote"); note.textContent = msgs.count(d); note.title = d.note || "";   // source disclosure
-    if (!d.fixtures.length) { box.append(h("div", "mini", msgs.empty)); return; }
+    if (!d.fixtures.length) { box.append(h("div", "mini", esc(typeof msgs.empty === "function" ? msgs.empty(d) : msgs.empty))); return; }
     cards(d).forEach(c => box.appendChild(c));
     if (!REDUCE) $$(".fx", box).forEach((c, i) => { c.classList.add("a-rise"); c.style.animationDelay = (i * 40) + "ms"; });
   } catch {
-    if (sport !== S.sport) return;
+    if (lg !== S.league) return;
     box.innerHTML = ""; box.append(h("div", "mini", msgs.error));
   }
 }
 const dayOf = (ko) => ko.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 function loadFixtures() {
-  if (S.sport === "basketball") return loadNbaFixtures();
+  const lg = S.league, kind = kindNow();
+  if (kind === "soccer") return loadSoccerFixtures();
+  if (kind === "tennis") return fillRail(() => api("/api/tennis/fixtures", { days: COPY.tennis.days }), {
+    count: (d) => d.fixtures.length + " matches",
+    empty: (d) => [d.note, d.next_event ? `Next on the calendar: ${d.next_event.name}, from ${d.next_event.start}.` : ""].filter(Boolean).join(" "),
+    error: "Couldn't load the tennis schedule. It retries automatically.",
+  }, (d) => d.fixtures.map(f => fxCard(`<div class="lg">${f.live ? '<span class="live">Live</span> · ' : ""}${esc(whenOf(f.kickoff))}</div>
+       <div class="teams"><span class="tm">${esc(f.p1.name)}<small>${esc(f.p1.rank ? "#" + f.p1.rank : "")}</small></span><span class="ln">${esc(f.tour.toUpperCase())}</span>
+       <span class="tm">${esc(f.p2.name)}<small>${esc(f.p2.rank ? "#" + f.p2.rank : "")}</small></span><span class="ln">${esc(f.surface || "")}</span></div>
+       <div class="when">${esc([f.tournament, f.round, "best of " + f.best_of].filter(Boolean).join(" · "))}</div>`,
+    () => {
+      Object.assign(S.tennis, { tour: f.tour, surface: f.surface || S.tennis.surface, best_of: f.best_of }); drawTennisOpts();
+      pickTeam("home", playerOpt(f.p1), true); pickTeam("away", playerOpt(f.p2), true);
+      S.kickoff = f.kickoff;
+    })));
+  return fillRail(() => api(`/api/${lg}/fixtures`, { days: COPY[lg].days }), {
+    count: (d) => d.fixtures.length + " games",
+    empty: `No ${leagueLabel()} games scheduled in this window.`,
+    error: "Couldn't load the schedule. It retries automatically.",
+  }, (d) => d.fixtures.map(f => {
+    const ht = f.home_team, at = f.away_team, rk = (t) => t.rank ? `#${t.rank} ` : "";
+    return fxCard(`<div class="lg">${f.live ? '<span class="live">Live</span> · ' : ""}${esc(whenOf(f.kickoff))}${f.neutral ? " · " + esc(COPY[lg].neutral) : ""}</div>
+       <div class="teams"><span class="tm">${esc(rk(at) + at.name)}<small>AWAY</small></span><span class="ln">${esc(f.book_line || "")}</span>
+       <span class="tm">${esc(rk(ht) + ht.name)}<small>HOME</small></span><span class="ln">${f.book_total ? "O/U " + f.book_total : ""}</span></div>
+       ${f.round ? `<div class="when">${esc(f.round)}</div>` : ""}`,
+      () => {
+        pickTeam("home", teamOpt(ht), true); pickTeam("away", teamOpt(at), true);
+        $("#neutral").checked = !!f.neutral;
+        S.kickoff = f.kickoff;
+      });
+  }));
+}
+function loadSoccerFixtures() {
   return fillRail(() => api("/api/fixtures/upcoming", { days: 8, limit: 26, _: Date.now() }), {
     count: (d) => d.fixtures.length + (d.count > d.fixtures.length ? ` of ${d.count}` : "") + " matches",
     empty: "No confirmed fixtures in the feed right now. Between rounds this list can be empty.",
@@ -312,7 +377,7 @@ function loadFixtures() {
 setInterval(loadFixtures, 15 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFixtures(); });
 
-/* ---- prediction flow: one request id, one loader, one error path for both sports ---- */
+/* ---- prediction flow: one request id, one loader, one error path for every sport ---- */
 async function runPrediction(label, fetcher, render) {
   const out = $("#results"), rid = ++S.run;   // only the latest request may render
   out.innerHTML = LOADER(label);
@@ -326,9 +391,50 @@ async function runPrediction(label, fetcher, render) {
   }
 }
 function predictNow() {
-  if (S.sport === "basketball") return predictNba();
+  const lg = S.league, kind = kindNow();
+  if (kind === "soccer") return predictSoccer();
+  if (kind === "tennis")
+    return runPrediction("playing the match out point by point…",
+      () => api("/api/tennis/predict", { p1: S.home.id, p2: S.away.id, ...S.tennis }),
+      (out, p) => { S.prediction = p; renderTennis(out, p); });
+  const q = { home: S.home.id, away: S.away.id, neutral: $("#neutral").checked };
+  if (S.kickoff) q.date = S.kickoff;    // the fixture's start, so rest days are counted to the right day
+  const pq = { home: q.home, away: q.away, ...(q.date ? { date: q.date } : {}) };
+  // player props load alongside the prediction and never hold up the scoreboard
+  const props = lg === "nba" ? api("/api/nba/props", pq).then(d => ({ ok: true, d }), e => ({ ok: false, e })) : null;
+  const n = S.meta[lg]?.games;
+  return runPrediction(n ? `replaying ${n.toLocaleString()} games…` : "running the numbers…",
+    () => api(`/api/${lg}/predict`, q),
+    (out, p, rid) => {
+      S.prediction = p;
+      renderMargin(out, p);
+      props?.then(r => { if (rid === S.run) renderProps($("#propsbody", out), r, pq); });
+    });
+}
+
+/* ---- the read: verdict, our number beside the books', what moves it, how far to trust it ---- */
+function analysisCard(p, names) {
+  const a = p.analysis; if (!a) return "";
+  const v = a.verdict, views = (a.market_views || [a.market_view]).filter(x => x?.available);
+  const who = (f) => f.favours === "neutral" ? `<span class="who neutral">context</span>`
+    : `<span class="who">${esc(names[f.favours] || f.favours)}<i>${esc(f.size)}</i></span>`;
+  return `<div class="card"><h3 class="sec">${ICONS.target} The read${p.basis ? `<span class="basis${p.basis === "market" ? "" : " model"}">${p.basis === "market" ? "priced from the market" : "priced from our model"}</span>` : ""}</h3>
+    <div class="verdict ${esc(v.action)}"><span class="tag">${v.action === "lean" ? "Lean" : "Pass"}${v.pick ? " · " + esc(v.pick) : ""}</span>
+      <b>${esc(v.headline)}</b><p>${esc(v.why)}</p>${v.call ? `<div class="call">Our model's own call: ${esc(v.call)}</div>` : ""}</div>
+    ${views.length ? `<div class="views">${views.map(x => `<div class="view"><div class="k">${esc(x.market)} · ours and the books'</div>
+      <div class="nums"><span>${esc(x.ours)}</span><span>${esc(x.books)}</span></div><div class="st">${x.stance === "agree" ? "inside the usual noise" : x.stance === "lean" ? "a modest gap" : "a wide gap"}</div></div>`).join("")}</div>` : ""}
+    ${a.factors.map(f => `<div class="factor"><span class="l">${esc(f.label)}</span>${who(f)}<span class="d">${esc(f.detail)} <span class="mini">(${esc(f.basis)})</span></span></div>`).join("")}
+    <div class="conf">Confidence in the inputs: <b>${esc(a.confidence.level)}</b><ul>${a.confidence.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>
+    ${a.risks.length ? `<div class="risks">What this cannot see<ul>${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}</div>`;
+}
+/* the worked explanation is written by the server with this game's numbers; the page only lays it out */
+function openExplain(p, title) {
+  openModal("How these numbers were made", `${esc(title)}, step by step with the real values.`,
+    `<div class="steps">${(p.explain || []).map((s, i) => `<h4><i>STEP ${i + 1}</i>${esc(s.title)}</h4><p>${esc(s.text)}</p>`).join("")}</div>`);
+}
+function predictSoccer() {
   const params = { home: S.home.id, away: S.away.id, neutral: $("#neutral").checked };
-  return runPrediction(`replaying ${S.meta ? S.meta.matches.toLocaleString() : "every stored"} match${S.meta ? "es" : ""} of history…`,
+  return runPrediction(`replaying ${S.meta.soccer ? S.meta.soccer.matches.toLocaleString() : "every stored"} match${S.meta.soccer ? "es" : ""} of history…`,
     () => Promise.all([
       api("/api/predict", params),
       api("/api/h2h", { home: params.home, away: params.away }).catch(() => ({ error: true })),
@@ -346,6 +452,7 @@ function predictNow() {
     });
 }
 
+/* ---- soccer result page ---- */
 const heroArt = (p) => { const m = p.markets.one_x_two, likelier = m.home >= m.away ? S.home : S.away;
   return likelier?.fanart || S.home?.fanart || S.away?.fanart; };
 function heroHTML(p) {
@@ -383,7 +490,7 @@ function heroHTML(p) {
         <div class="tile" title="${esc(p.elo_note || "")}"><b style="color:#5CE690">${(d > 0 ? "+" : "") + Math.round(d)}</b><span>${eff ? "elo edge, today's squads" : "elo edge"}</span></div>
         <div class="tile"><b style="color:#FFD27A">${(100 - Math.max(m.home, m.draw, m.away) * 100).toFixed(0)}%</b><span>misses anyway</span></div>
       </div>
-      <button class="mathbtn" id="mathbtn">${ICONS.divide} The math, with this match's numbers</button>
+      <button class="mathbtn" id="mathbtn">${ICONS.divide} How these numbers were made</button>
     </div></div>`;
 }
 /* crests and the backdrop usually land after the numbers; slot them into the rendered hero */
@@ -504,17 +611,17 @@ function renderPrediction(out, p, hh, lu, quiet) {
     const share = md.first_half_share;
     return `<div class="duo">
       <div class="card"><h3 class="sec">${ICONS.target} First team to score</h3>
-        ${bar(p.home.name, fg.home, "var(--green)")}${bar(p.away.name, fg.away, "#4D9FDB")}${bar("Neither (0-0)", fg.none, "#9AA69C")}
+        ${bar(p.home.name, fg.home, "var(--accent)")}${bar(p.away.name, fg.away, "#4D9FDB")}${bar("Neither (0-0)", fg.none, "#9AA69C")}
         <div class="mini">Who breaks the deadlock, from each side's share of the expected goals.</div></div>
       <div class="card"><h3 class="sec">${ICONS.clock} At half-time</h3>
-        ${bar(`${p.home.name} ahead`, ht.home, "var(--green)")}${bar("Level", ht.draw, "#9AA69C")}${bar(`${p.away.name} ahead`, ht.away, "#4D9FDB")}
+        ${bar(`${p.home.name} ahead`, ht.home, "var(--accent)")}${bar("Level", ht.draw, "#9AA69C")}${bar(`${p.away.name} ahead`, ht.away, "#4D9FDB")}
         <div class="mini">Likeliest half-time score ${esc(ht.score)} (${pct(ht.score_prob)}) · ${pct(ht.over_05, 0)} chance of a goal before the break. ${share ? `Only about ${Math.round(share * 100)}% of goals come before the break (measured on the stored matches)` : "Goals cluster late"}, so half-time leads are smaller than full-time ones.</div></div>
     </div>`;
   })();
 
   const mg = p.markets.margins;
   const mrows = [
-    [`${p.home.name} by 2+`, mg.home_by_2_plus, "var(--green)"], [`${p.home.name} by 1`, mg.home_by_1, "var(--green)"],
+    [`${p.home.name} by 2+`, mg.home_by_2_plus, "var(--accent)"], [`${p.home.name} by 1`, mg.home_by_1, "var(--accent)"],
     ["Level", mg.draw, "#9AA69C"], [`${p.away.name} by 1`, mg.away_by_1, "#4D9FDB"], [`${p.away.name} by 2+`, mg.away_by_2_plus, "#4D9FDB"],
   ];
   const mmax = Math.max(...mrows.map(r => r[1]), 0.01);
@@ -526,7 +633,7 @@ function renderPrediction(out, p, hh, lu, quiet) {
       <table><tr><th>Date</th><th>Match</th><th class="num">Score</th></tr>
       ${hh.meetings.slice(0, 6).map(mt => `<tr><td class="mini">${esc(mt.date.slice(0, 7))}</td><td>${esc(mt.home)} v ${esc(mt.away)}</td><td class="num"><b>${esc(mt.score)}</b></td></tr>`).join("")}</table></div>` : "";
 
-  out.innerHTML = heroHTML(p) + openingHTML + `
+  out.innerHTML = heroHTML(p) + analysisCard(p, { home: p.home.name, away: p.away.name, over: "over", under: "under" }) + openingHTML + `
     <div class="duo">
       <div class="card"><h3 class="sec">${ICONS.clock} When the goals should come <span class="note">stoppage-time spikes are real</span></h3>${goalRiver(p, khl, kal)}
         <div class="mini">Each side's scoring threat minute by minute${realColors ? ", in their real colors" : ""}. The wider the river, the likelier they strike.</div></div>
@@ -539,17 +646,17 @@ function renderPrediction(out, p, hh, lu, quiet) {
     <div class="card"><h3 class="sec">${ICONS.users} Probable line-ups</h3><div id="pitchbox">${pitchHTML(lu, kh, ka)}</div></div>
     <div class="duo">
       <div class="card"><h3 class="sec">${ICONS.list} Every market, our fair price</h3>
-        ${mkRows.map(([label, prob]) => bar(label, prob, "var(--blue)", 1, `${pct(prob)} <span style="color:var(--blue)">${odds(1/prob)}</span>`)).join("")}
-        <div class="mini">bet any of these only when a book offers MORE than the fair price</div></div>
+        ${mkRows.map(([label, prob]) => bar(label, prob, "var(--market)", 1, `${pct(prob)} <span style="color:var(--market)">${odds(1/prob)}</span>`)).join("")}
+        <div class="mini">bet any of these only when a sportsbook pays more than the fair price</div></div>
       <div class="card" id="playerprops">${scorers || `<div class="mini">No player scoring data for these teams.</div>`}${assisters}</div>
     </div>
     ${h2hHTML}
     ${(p.caveats || []).map(c => `<div class="caveat">${ICONS.warn} ${esc(c)}</div>`).join("")}`;
   if (!quiet) animateIn(out);
-  $("#mathbtn", out).onclick = () => openMath(p);
+  $("#mathbtn", out).onclick = () => openExplain(p, `${p.home.name} v ${p.away.name}`);
 }
 
-/* ---- the math modals: one shell for both sports ---- */
+/* ---- the one modal shell ---- */
 function openModal(title, sub, body) {
   const ov = h("div", "overlay", `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <button class="x" aria-label="Close">×</button>
@@ -564,105 +671,119 @@ function openModal(title, sub, body) {
   document.body.appendChild(ov);
   $(".x", ov).focus();
 }
-const step = (icon, label) => `<div class="step">${icon} ${label}</div>`;
 
-function openMath(p) {
-  const md = p.model_detail, m = p.markets.one_x_two;
-  const lH = p.expected_goals.home, lA = p.expected_goals.away;
-  const gap = Math.round(Math.abs(md.elo_diff));
-  const stronger = md.elo_diff >= 0 ? p.home.name : p.away.name;
-  const gapWin = (100 / (1 + Math.pow(10, -Math.abs(md.elo_diff) / 400))).toFixed(0);
-  const agree = Math.abs(md.dc[0] - md.elo[0]) < .25 && Math.abs(md.dc[1] - md.elo[1]) < .25;
-  const top = p.markets.correct_scores[0];
-  const p00 = p.score_matrix[0][0];
-  const favName = m.home >= m.away ? p.home.name : p.away.name;
-  const favProb = Math.max(m.home, m.away);
-  const live = S.meta?.live_eval;
-  const est = ["home", "away"].filter(k => p[k].elo_basis === "estimate").map(k => p[k].name);
-  const ab = p.absences || {};
-  const absTxt = ["home", "away"].flatMap(k => (ab[k] || []).map(a =>
-    `${esc(a.player)} (${esc(p[k].name)}${a.xg_share ? `, ${Math.round(a.xg_share * 100)}% of their chances` : ""})`));
-  const w = md.elo_weight;
-  openModal("How we got these numbers", `${esc(p.home.name)} v ${esc(p.away.name)}, in plain words with this match's real values.`, `
-    ${step(ICONS.bar, "Step 1 · How strong is each team?")}
-    <p>Every team carries a strength rating that rises when it beats good opponents and falls when it loses to weak ones, built from ${S.meta ? S.meta.matches.toLocaleString() : "our full history of"} matches with recent games counting most. The rating is not a one-off number: it re-learns from every new result at each data refresh, and today's effective rating additionally discounts players who are missing right now${p.home.elo_delta || p.away.elo_delta ? ` (here: ${esc(p.home.name)} ${p.home.elo} → ${p.home.elo_effective}, ${esc(p.away.name)} ${p.away.elo} → ${p.away.elo_effective})` : ""}. Here the gap is <b class="k">${gap} points in favor of ${esc(stronger)}</b>. Gaps like that historically mean the stronger side gets the better of the matchup about <b class="k">${gapWin}%</b> of the time before anything else is considered.${est.length ? ` ${esc(est.join(" and "))} ${est.length > 1 ? "have" : "has"} too few stored matches for a measured rating, so that figure is an estimate and the gap should be read loosely.` : ""}</p>
-
-    ${step(ICONS.users, "Step 2 · Who can actually play?")}
-    <p>Before any goals are estimated, we assemble each side's probable players from the official squad lists, then remove anyone the league's availability flags or the day's team news say is out or doubtful. A missing player takes his usual share of his team's goals with him. ${absTxt.length ? "For this match that mattered: " + absTxt.join("; ") + "." : "For this match, nobody relevant is flagged as missing right now."}</p>
-
-    ${step(ICONS.target, "Step 3 · How many goals do we expect?")}
-    <p>Scoring is estimated two independent ways: from <b class="k">recent play</b> (what each team actually scored and conceded lately, weighted by chance quality where shot data exists), which says ${md.dc[0]} to ${md.dc[1]}, and from the <b class="k">rating gap</b> in step 1, which says ${md.elo[0]} to ${md.elo[1]}. ${agree ? "The two views broadly agree here, which makes this prediction more trustworthy than average." : "The two views disagree somewhat here, which makes this prediction a little less certain than average."} Combined${w != null ? `, with the ratings view weighted at <b class="k">${Math.round(w * 100)}%</b> and recent play at ${Math.round((1 - w) * 100)}% (a weight fitted on past results, not chosen by hand)` : ""}, we land on <b class="k">${lH} goals for ${esc(p.home.name)}</b> and <b class="k">${lA} for ${esc(p.away.name)}</b>.</p>
-
-    ${step(ICONS.grid, "Step 4 · From goals to chances")}
-    <p>A team expected to score ${lH} can easily score 0 or 3, so we play the match out across every possible scoreline. That math makes the single most likely score <b class="k">${esc(top.score)} at ${pct(top.prob)}</b>, and 0-0 about ${pct(p00)}. Adding every scoreline where ${esc(p.home.name)} finishes ahead gives their <b class="k">${pct(m.home)}</b>; draws add to ${pct(m.draw)}; ${esc(p.away.name)} gets ${pct(m.away)}. Every number in the app comes from this same set of scorelines, so nothing contradicts anything.</p>
-
-    ${step(ICONS.dollar, "Step 5 · Why this matters for betting")}
-    <p>${esc(favName)}'s ${pct(favProb, 0)} converts to fair odds of <b class="k">${odds(1 / favProb)}</b>. If a book pays more than that, the price is in your favor; if it pays less, the bet loses money over time no matter how confident it feels. Comparing these numbers to live prices is what the Vs Market page does.</p>
-
-    ${step(ICONS.check, "Step 6 · How much should you trust this?")}
-    <p>${live ? `The model is re-tested automatically at every data refresh: in the latest window it called ${(live.model_accuracy * 100).toFixed(1)}% of ${live.matches.toLocaleString()} results correctly (random guessing gets 33%, the bookmakers ${(live.book_accuracy * 100).toFixed(1)}%).` : ""} Football is mostly luck in any single match, so treat these as honest odds, never promises. Line-ups can still change up to an hour before kickoff.</p>`);
-}
-
-/* ---- vs market ---- */
-const ODDS_ERR = {
-  quota: "The odds allowance for this month is used up; it resets on the 1st.",
-  invalid_key: "The odds service rejected this server's API key, so nothing can be graded until it is replaced.",
-  network: "The odds service could not be reached. Try again in a minute.",
-  no_key: "No odds API key is configured on this server, so live prices cannot be fetched.",
-};
-const oddsError = (d) => ODDS_ERR[d.error] || d.detail || `Odds error: ${d.error}`;
-const creditsLine = (d) => [d.n_books ? `${d.n_books} books compared` : "",
-  d.remaining_credits != null ? `odds credits left: ${d.remaining_credits}` : "",
-  "edges are long-run advantages, not sure things"].filter(Boolean).join(" · ");
-const feedErrors = (d) => `<div class="mini">Some prices could not be fetched: ${esc(d.errors.map(String).join("; "))}.</div>`;
-/* one graded market, shared by Vs Market and the player-prop comparison */
-function betCard(b) {
-  const good = b.value ?? b.edge_pct > 1;
-  return h("div", "card betcard" + (good ? " good" : ""), `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <b>${esc(b.outcome)}</b>${good ? `<span class="edgechip">${ICONS.up} +${b.edge_pct}%</span>` : `<span class="noval">no value</span>`}</div>
-    ${b.match ? `<div class="mini" style="margin-top:2px">${esc(b.match)}</div>` : ""}
-    ${bar("books say", b.p_market, "var(--blue)", 1, pct(b.p_market, 0))}
-    ${bar("we say", b.p_model, "var(--green)", 1, pct(b.p_model, 0))}
-    ${b.p_blend != null ? bar("combined", b.p_blend, "var(--blend)", 1, pct(b.p_blend, 0)) : ""}
-    <div class="mini">best price ${odds(b.odds)} at ${esc(b.book)}${b.at_hardrock ? " (Hard Rock)" : ""} · implies ${(100 / b.odds).toFixed(0)}%${good && b.quarter_kelly_pct != null ? ` · stake ${b.quarter_kelly_pct}% of bankroll` : ""}</div>`);
+/* ---- Edge board: best available price against the sharp-weighted fair price ---- */
+const EDGE_SUB = "Every posted price has the sportsbook's margin removed, then the fair price is a weighted median across books with the sharpest book carrying the most weight. A bet is listed only when the best price you can take beats that fair price by enough to matter. Most days most prices do not, and passing is the right move.";
+const stakeOf = (b) => { const p = Math.min(2, (b.stake_pct || 0) * SET.kelly / 0.25); return { pct: p, amount: SET.bankroll * p / 100 }; };
+function edgeRow(b) {
+  const st = stakeOf(b), fair = b.p_market > 0 ? 1 / b.p_market : null;
+  const card = h("div", "card betcard" + (b.value ? " good" : ""), `<div class="edgerow">
+    <div class="grade${b.grade ? "" : " none"}" title="${b.grade ? "A: the market and our model both see it. B: the market sees it. C: the two disagree." : "close, but not a bet"}">${esc(b.grade || "WATCH")}</div>
+    <div><div class="o">${esc(b.outcome)}</div><div class="m">${esc(b.match || "")}${b.commence ? " · " + esc(whenOf(b.commence)) : ""}</div></div>
+    <div class="px"><b>${fmtOdds(b.odds)}</b><span>${esc(b.book || "")}</span>
+      ${b.price_vs_fair_pct != null ? `<div class="e${b.price_vs_fair_pct < 0 ? " negv" : ""}">${b.price_vs_fair_pct >= 0 ? "+" : ""}${b.price_vs_fair_pct}% against fair ${fmtOdds(fair)}</div>` : ""}</div>
+    <ul class="why">${(b.reasons || []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    <div class="act">${(b.flags || []).map(f => `<span class="flag">${esc(String(f).replace(/_/g, " "))}</span>`).join("")}
+      ${b.value ? `<span>Stake ${st.pct.toFixed(2)}% of bankroll (${money(st.amount)})</span>` : ""}
+      ${b.playable_to ? `<span>Still a bet down to ${fmtOdds(b.playable_to)}</span>` : ""}
+      <button class="btn sm ghost">Add to journal</button></div></div>`);
+  $("button", card).onclick = (e) => { addJournal(b, st.amount); e.target.textContent = "In your journal"; e.target.disabled = true; };
+  return card;
 }
 function sweepLabel() {
-  $("#sweep").textContent = S.sport === "basketball" ? "Scan NBA games in the next two days"
-    : S.home && S.away ? `Grade ${S.home.name} v ${S.away.name}` : "Scan the next two days";
+  $("#sweep").textContent = S.league === "soccer" && S.home && S.away ? `Price ${S.home.name} v ${S.away.name}` : `Scan ${leagueLabel()} prices`;
+}
+/* shared by the Edge board and the player-prop comparison */
+function renderEdge(out, d, pair) {
+  out.innerHTML = "";
+  const rows = d.selected?.bets || d.bets || [], watch = d.selected ? [] : d.watch || [];
+  if (d.error && !rows.length) { out.append(h("div", "err", esc(d.detail || d.error))); return; }
+  out.append(h("div", "tiles", [[d.fixtures ?? 0, "games priced"], [d.all_evaluated ?? 0, "prices checked"], [(d.bets || []).length, "clear the bar"],
+    [d.n_books ?? 0, d.n_sharp_books ? "books, one of them sharp" : "books"]].map(([v, l]) => `<div class="tile2"><b>${v}</b><span>${l}</span></div>`).join("")));
+  if (!rows.length) out.append(h("div", "card", `<h3 class="sec">${ICONS.bar} Nothing to bet right now</h3><div class="sub" style="margin:0">${esc(d.note
+    || (d.fixtures ? "No price beats the fair price by enough to bet. That is the normal state, and passing costs nothing."
+      : pair ? "No sportsbook lists this one yet. Prices usually appear a day or two before the start."
+      : "No sportsbook is listing games in this window yet. Lines usually appear a day or two before the start."))}</div>`));
+  rows.forEach(b => out.append(edgeRow(b)));
+  if (watch.length) {
+    out.append(h("h3", "sec", `Close, but not a bet <span class="note">best prices just short of the bar</span>`));
+    watch.forEach(b => out.append(edgeRow(b)));
+  }
+  if (d.errors?.length) out.append(h("div", "mini", "Some prices could not be fetched: " + esc(d.errors.map(e => e.detail || e.code || e).join("; "))));
+  out.append(h("div", "mini", esc([d.cached ? `prices from ${Math.round((d.cache_age_s || 0) / 60)} minutes ago, shared by every visitor` : "fresh prices",
+    d.remaining_credits != null ? `odds credits left this month: ${d.remaining_credits}` : "",
+    d.skipped?.length ? `${d.skipped.length} games skipped` : "", "an edge is a long-run advantage, never a sure thing"].filter(Boolean).join(" · "))));
+  if (d.method) out.append(h("div", "mini", esc(d.method)));
+  animateIn(out);
 }
 $("#sweep").onclick = async () => {
-  const btn = $("#sweep"), out = $("#marketout"), nba = S.sport === "basketball";
-  btn.disabled = true;   // each click spends real odds credits; no double-fires
-  out.innerHTML = LOADER("shopping the books for prices…");
+  const btn = $("#sweep"), out = $("#marketout"), lg = S.league;
+  btn.disabled = true;   // a scan can spend odds credits; no double-fires
+  out.innerHTML = LOADER("shopping the sportsbooks for prices…");
   try {
-    const params = !nba && S.home && S.away ? { home: S.home.id, away: S.away.id } : undefined;
-    const d = await api(nba ? "/api/nba/bestbets" : "/api/bestbets", params);
-    if (d.error) { out.innerHTML = `<div class="err">${esc(oddsError(d))}</div>`; return; }
-    const rows = d.selected?.bets || d.bets || [];
-    out.innerHTML = "";
-    if (!rows.length) {
-      if (d.errors?.length) {    // the feed failed: say so instead of pretending the books list nothing
-        out.append(h("div", "card", `<h3 class="sec">${ICONS.warn} The odds feed failed</h3><div class="sub" style="margin:0">${esc(d.errors.map(String).join("; "))}. Nothing was graded. Try again in a minute.</div>`));
-        return;
-      }
-      out.append(h("div", "card", `<h3 class="sec">${ICONS.bar} Nothing to grade right now</h3><div class="sub" style="margin:0">${
-        params ? (d.fixtures === 1
-          ? "The books list this match, but none of its markets can be graded right now."
-          : "The books aren't listing this match yet, so there's nothing to grade. Prices usually appear a day or two before kickoff.")
-        : d.fixtures === 0 ? (nba ? "The books aren't listing NBA games in the next two days yet. Lines usually appear the day before tip-off." : "The books aren't listing football in the next two days. This happens between rounds; check back on a match week.")
-        : `Checked ${d.fixtures} listed game${d.fixtures === 1 ? "" : "s"}. No price beats the combined estimate right now, which is the normal state. Not betting today costs you nothing.`}</div>`));
-      return;
-    }
-    const grid = h("div", "duo");
-    rows.forEach(b => grid.append(betCard(b)));
-    out.append(grid);
-    animateIn(out);
-    if (d.errors?.length) out.insertAdjacentHTML("beforeend", feedErrors(d));
-    out.append(h("div", "mini", creditsLine(d)));
+    const pair = lg === "soccer" && S.home && S.away ? { home: S.home.id, away: S.away.id } : undefined;
+    const d = await api(lg === "soccer" ? "/api/soccer/edges" : `/api/${lg}/edges`, pair);
+    if (lg === S.league) renderEdge(out, d, pair);
   } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   finally { btn.disabled = false; }
 };
+
+/* ---- bet journal: kept on this device only; closing line value is the yardstick ---- */
+const J = { list: store.get("plus100.journal.v1", []), save() { store.set("plus100.journal.v1", this.list); } };
+function addJournal(b, stake) {
+  const ts = Math.floor(Date.now() / 1000);
+  J.list.unshift({ id: `j_${ts}_${Math.random().toString(36).slice(2, 6)}`, ts, sport: b.sport || S.league, event: b.match || "", commence: b.commence || null,
+    market: b.market, selection: b.outcome, line: b.line ?? null, odds: b.odds, book: b.book || "", stake: Math.round(stake * 100) / 100,
+    fair_prob: b.p_market ?? null, model_prob: b.p_model ?? null, edge_pct: b.edge_pct ?? null, grade: b.grade || null,
+    status: "open", closing_odds: null, clv_pct: null, settled_ts: null, note: "" });
+  J.save();
+}
+function renderJournal() {
+  const out = $("#journalout"), L = J.list;
+  const settled = L.filter(x => ["won", "lost", "push"].includes(x.status));
+  const staked = settled.reduce((s, x) => s + x.stake, 0);
+  const profit = settled.reduce((s, x) => s + (x.status === "won" ? x.stake * (x.odds - 1) : x.status === "lost" ? -x.stake : 0), 0);
+  const won = settled.filter(x => x.status === "won").length, lost = settled.filter(x => x.status === "lost").length;
+  const clv = L.filter(x => x.clv_pct != null);
+  const tile = (v, l, cls = "") => `<div class="tile2"><b class="${cls}">${v}</b><span>${l}</span></div>`;
+  const seg = (name, opts, cur) => `<div class="seg" data-set="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  out.innerHTML = `<div class="tiles">
+      ${tile(L.length, "bets logged")}${tile(`${won}-${lost}`, "won and lost")}
+      ${tile(staked ? money(profit) : "–", "profit on settled bets", profit > 0 ? "pos" : profit < 0 ? "negv" : "")}
+      ${tile(staked ? (profit / staked * 100).toFixed(1) + "%" : "–", "return on stakes")}
+      ${tile(clv.length ? (clv.reduce((s, x) => s + x.clv_pct, 0) / clv.length).toFixed(1) + "%" : "–", "average closing line value")}
+      ${tile(clv.length ? `${clv.filter(x => x.clv_pct > 0).length} of ${clv.length}` : "–", "beat the closing price")}</div>
+    <div class="card"><h3 class="sec">${ICONS.dollar} Bankroll and display</h3>
+      <div class="setgrid"><label class="fld">Bankroll<input class="field" id="set-bankroll" type="number" min="0" step="50" inputmode="decimal" value="${SET.bankroll}"></label>
+        <div><div class="mini" style="margin:0 0 4px">Share of full Kelly</div>${seg("kelly", [[0.125, "Eighth"], [0.25, "Quarter"], [0.5, "Half"]], SET.kelly)}</div>
+        <div><div class="mini" style="margin:0 0 4px">Odds shown as</div>${seg("oddsFormat", [["decimal", "Decimal"], ["american", "American"]], SET.oddsFormat)}</div></div>
+      <div class="mini">Stakes on the Edge board are a share of Kelly on the fair price, never more than 2% of bankroll on one bet. Quarter Kelly keeps most of the growth with far smaller swings, and survives an edge that is overstated.</div></div>
+    <div class="card"><h3 class="sec">${ICONS.list} Your bets <span class="note">stored on this device only</span></h3>
+      ${L.length ? `<div class="tblwrap"><table class="tbl"><tr><th>Bet</th><th class="n">Price</th><th class="n">Stake</th><th>Closing price</th><th class="n">CLV</th><th>Result</th><th></th></tr>
+        ${L.map(x => `<tr data-id="${esc(x.id)}"><td><b>${esc(x.selection)}</b>${x.grade ? ` <span class="flag">${esc(x.grade)}</span>` : ""}<div class="mini" style="margin:0">${esc(x.event)} · ${esc(x.book)} · ${new Date(x.ts * 1000).toLocaleDateString()}</div></td>
+          <td class="n">${fmtOdds(x.odds)}</td><td class="n">${money(x.stake)}</td>
+          <td><input data-f="closing_odds" type="number" step="0.01" min="1.01" inputmode="decimal" placeholder="decimal" aria-label="Closing price, decimal" value="${x.closing_odds ?? ""}"></td>
+          <td class="n ${x.clv_pct > 0 ? "pos" : x.clv_pct < 0 ? "negv" : ""}">${x.clv_pct != null ? (x.clv_pct > 0 ? "+" : "") + x.clv_pct.toFixed(1) + "%" : "–"}</td>
+          <td><select data-f="status" aria-label="Result">${["open", "won", "lost", "push", "void"].map(s => `<option${s === x.status ? " selected" : ""}>${s}</option>`).join("")}</select></td>
+          <td><button class="btn sm ghost" data-del aria-label="Remove this bet">Remove</button></td></tr>`).join("")}</table></div>`
+      : `<div class="mini" style="margin:0">Nothing logged yet. Use "Add to journal" on an Edge board price to track it here.</div>`}
+      <div class="mini">Closing line value is your price against the last price before the start: (your odds / closing odds - 1). Bettors who beat the close win over time; results alone need thousands of bets to say anything.</div></div>`;
+  $("#set-bankroll", out).onchange = (e) => { SET.bankroll = Math.max(0, Number(e.target.value) || 0); store.set("plus100.settings.v1", SET); };
+  $$(".seg[data-set]", out).forEach(sg => sg.onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    SET[sg.dataset.set] = sg.dataset.set === "kelly" ? Number(b.dataset.v) : b.dataset.v;
+    store.set("plus100.settings.v1", SET); renderJournal();
+  });
+  $$("tr[data-id]", out).forEach(tr => {
+    const x = L.find(y => y.id === tr.dataset.id);
+    $("[data-f=closing_odds]", tr).onchange = (e) => {
+      const c = Number(e.target.value);
+      x.closing_odds = c > 1 ? c : null; x.clv_pct = c > 1 ? (x.odds / c - 1) * 100 : null; J.save(); renderJournal();
+    };
+    $("[data-f=status]", tr).onchange = (e) => { x.status = e.target.value; x.settled_ts = x.status === "open" ? null : Math.floor(Date.now() / 1000); J.save(); renderJournal(); };
+    $("[data-del]", tr).onclick = () => { J.list = L.filter(y => y !== x); J.save(); renderJournal(); };
+  });
+}
 
 /* ---- parlays ---- */
 async function loadParlays() {
@@ -681,13 +802,13 @@ async function loadParlays() {
     }
     const grid = h("div", "duo"); out.innerHTML = ""; out.append(grid);
     list.forEach(pl => grid.append(h("div", "card", `
-      <div style="color:var(--green-deep);font-weight:800;font-size:12.5px;margin-bottom:6px">${esc(pl.name)}${pl.n_legs >= 4 ? " · Boost eligible" : ""}</div>
+      <div style="color:var(--accent-ink);font-weight:800;font-size:12.5px;margin-bottom:6px">${esc(pl.name)}${pl.n_legs >= 4 ? " · Boost eligible" : ""}</div>
       <b>${esc(pl.labels.join("  +  "))}</b>
-      <div class="hbar" style="margin-top:10px"><div style="width:${pl.joint_prob*100}%;background:var(--green)"></div></div>
+      <div class="hbar" style="margin-top:10px"><div style="width:${pl.joint_prob*100}%;background:var(--accent)"></div></div>
       <div class="scores">
-        <div class="sc"><b style="color:var(--green-deep)">${pct(pl.joint_prob)}</b><span>hits</span></div>
+        <div class="sc"><b style="color:var(--accent-ink)">${pct(pl.joint_prob)}</b><span>hits</span></div>
         <div class="sc"><b>${odds(pl.fair_odds)}</b><span>fair odds</span></div>
-        <div class="sc"><b style="color:var(--amber)">${odds(pl.min_quote)}</b><span>take if ≥</span></div>
+        <div class="sc"><b style="color:var(--warn)">${odds(pl.min_quote)}</b><span>take if ≥</span></div>
       </div>
       ${pl.correlation_boost > 1.15 ? `<div class="mini">legs reinforce each other ×${pl.correlation_boost} vs independent; books often underpay these</div>` : ""}`)));
     animateIn(out);
@@ -702,7 +823,7 @@ async function loadFPL() {
     const [gw, team] = await Promise.all([api("/api/fpl/gw"), api("/api/fpl/squad")]);
     if (gw.error) { out.innerHTML = `<div class="card mini">${esc(gw.detail || gw.error)}</div>`; return; }
     $("#fpl-title").textContent = "Fantasy · " + gw.name;
-    S.gw = gw; S.team = team.error ? null : team;
+    S.gw = gw; S.team = team.error ? null : team; S.teamSaved = team.last_saved || null;
     S.fplLoaded = !!S.team;
     renderFPL(out);
   } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
@@ -711,7 +832,7 @@ async function loadFPL() {
 function renderFPL(out) {
   const gw = S.gw, t = S.team;
   if (!t) {
-    out.innerHTML = `<div class="grid2"><div class="card mini">The model team is unavailable right now; it retries when you come back to this tab.</div>
+    out.innerHTML = `<div class="grid2"><div class="card mini">The model team's record store cannot be reached, so the team is not being advanced. ${S.teamSaved ? `Last saved record: ${S.teamSaved.points} points from gameweek ${S.teamSaved.created_gw} through ${S.teamSaved.through_gw}. Squad then: ${esc(S.teamSaved.squad.map(x => x.name).join(", "))}.` : "It retries when you come back to this tab."}</div>
       <div class="card" style="max-height:900px;overflow:auto"><h3 class="sec">Top projected players</h3>
       ${gw.players.slice(0, 40).map(p => `<div class="mini" style="padding:6px 0;border-bottom:1px solid var(--panel2)"><b>${esc(p.name)}</b> ${esc(p.pos)} · ${esc(p.team)} ${p.home ? "vs" : "at"} ${esc(p.opp)} · £${p.price.toFixed(1)}m · ${p.xpts.toFixed(1)} xPts</div>`).join("")}</div></div>`;
     return;
@@ -752,7 +873,7 @@ function renderFPL(out) {
         <div class="tile"><b class="count">${t.projected_points}</b><span>projected next</span></div>
         <div class="tile"><b>£${t.bank.toFixed(1)}m</b><span>in the bank · ${t.banked_transfers} free transfer${t.banked_transfers === 1 ? "" : "s"}</span></div>
       </div>
-      <div class="mini" style="margin:10px 0 12px"><b>This week:</b> ${move}. Captain: <b style="color:var(--green-deep)">${esc(capName)}</b>.</div>
+      <div class="mini" style="margin:10px 0 12px"><b>This week:</b> ${move}. Captain: <b style="color:var(--accent-ink)">${esc(capName)}</b>.</div>
       <div class="pitchwrap" style="aspect-ratio:100/118">${pitchSVG(118)}${dots}</div>${PDOT_INFO}
       <div class="bench"><span class="mini" style="margin-top:0">bench</span>
         ${bench.map(p => `<div class="bp">${p.photo ? `<img loading="lazy" decoding="async" src="${esc(p.photo)}" data-hide>` : ""}<div>${esc(p.name)}</div><div>£${p.price.toFixed(1)}m</div></div>`).join("")}</div>
@@ -764,33 +885,37 @@ function renderFPL(out) {
   animateIn(out);
 }
 
-function renderAbout() {
-  const meta = S.meta, live = meta?.live_eval, fe = meta?.fantasy_eval;
-  const measured = fe?.measured ?? (fe?.pairs > 0);   // older payloads carry the pairs but not the flag
-  const fantasy = fe ? `<h3 class="sec">How good the fantasy projections are</h3><p class="sub">${measured
-    ? "" : "Not yet measured against real results on this server, so treat the projections as estimates. "}${esc(fe.note || "")}</p>` : "";
+/* ---- About: what this is, and the current league's report card ---- */
+function reportHTML(r) {
+  const vm = r.vs_market || {};
+  return `<h3 class="sec">${ICONS.check} Report card: ${esc(leagueLabel())} <span class="note">${esc(r.window)} · ${Number(r.n).toLocaleString()} games</span></h3>
+    <div class="tiles">${r.headline.map(t => `<div class="tile2"><b>${esc(t.value)}</b><span>${esc(t.label)}</span></div>`).join("")}</div>
+    <div class="tblwrap"><table class="tbl"><tr><th>When we said</th><th class="n">Games</th><th class="n">We said</th><th class="n">It happened</th></tr>
+      ${r.calibration.map(b => `<tr><td>${esc(b.bucket || "")}</td><td class="n">${Number(b.n).toLocaleString()}</td><td class="n">${pct(b.predicted)}</td><td class="n">${pct(b.actual)}</td></tr>`).join("")}</table></div>
+    <div class="mini">A calibrated model's two right-hand columns match in every row.</div>
+    ${vm.rows?.length ? `<h3 class="sec" style="margin-top:18px">Against the sportsbooks</h3><div class="tblwrap"><table class="tbl">${vm.rows.map(x => `<tr><td>${esc(x.label)}</td><td class="n">${esc(x.value)}</td></tr>`).join("")}</table></div>` : ""}
+    ${vm.note ? `<p class="sub" style="margin:10px 0 0">${esc(vm.note)}</p>` : ""}
+    <p class="mini">${esc(r.method || "")}</p>${(r.notes || []).map(n => `<p class="mini">${esc(n)}</p>`).join("")}`;
+}
+async function renderAbout() {
+  const lg = S.league, fe = S.meta.soccer?.fantasy_eval;
   $("#aboutout").innerHTML = `
-    <p class="sub">Plus100 is a statistics tool. It estimates the probability of football and NBA outcomes from historical data and compares them against sportsbook prices. It is not a sportsbook, takes no bets, and has no tie to any operator.</p>
-    ${live ? `<div class="scores" style="margin-bottom:16px">
-      <div class="sc"><b>${(live.matches ?? 0).toLocaleString()}</b><span>football matches tested${meta.season ? `, ${esc(meta.season)}` : ""}</span></div>
-      <div class="sc"><b style="color:var(--green-deep)">${(live.model_accuracy*100).toFixed(1)}%</b><span>model accuracy</span></div>
-      <div class="sc"><b style="color:var(--blue)">${(live.book_accuracy*100).toFixed(1)}%</b><span>bookmakers</span></div></div>` : ""}
-    <h3 class="sec">Probabilities are not certainty</h3>
-    <p class="sub">A 60% chance fails 4 times in 10. Even the strongest flagged bet loses regularly; edges only appear across many bets. There is no 100% win rate, here or anywhere.</p>
-    <h3 class="sec">Measured, honest accuracy</h3>
-    <p class="sub">Accuracy is re-measured automatically at every data refresh, for each sport, by replaying past games the model had not seen. Probabilities are calibrated: when we say 40%, it happens about 40% of the time.</p>
-    ${fantasy}
-    <h3 class="sec">Where edges really come from</h3>
-    <p class="sub">Against closing prices nothing out-predicts the market, including this model. Edges come from disagreements between books, soft early prices, and boosts. That is what Vs Market hunts.</p>
-    <h3 class="sec">Play it safe</h3>
+    <p class="sub">Plus100 is a statistics tool. It estimates the chance of soccer, basketball, football and tennis outcomes from historical results and compares them with sportsbook prices. It is not a sportsbook, takes no bets, and has no tie to any operator.</p>
+    <h3 class="sec">Where an edge really comes from</h3>
+    <p class="sub">In every sport we measured, the closing price was a better forecast than our model, and betting the model against it lost money. So the model here is a second opinion, and it prices games and markets that have no line yet. A bet is only ever flagged when a sportsbook's price is better than the fair price worked out from all the books together. That, shopping for the best price, and passing most of the time is how consistent bettors operate.</p>
+    <h3 class="sec">Chances are not certainty</h3>
+    <p class="sub">A 60% chance fails 4 times in 10. Even the strongest flagged bet loses regularly; an edge only shows across many bets. There is no 100% win rate, here or anywhere.</p>
+    <div id="reportbox">${LOADER("grading the model…")}</div>
+    ${lg === "soccer" && fe ? `<h3 class="sec" style="margin-top:18px">How good the fantasy projections are</h3><p class="sub">${fe.measured ?? fe.pairs > 0 ? "" : "Not yet measured against real results on this server, so treat the projections as estimates. "}${esc(fe.note || "")}</p>` : ""}
+    <h3 class="sec" style="margin-top:18px">Play it safe</h3>
     <p class="sub">Only bet money you can afford to lose. If it stops being fun, call 1-800-GAMBLER: free, confidential, always open. Nothing here is financial advice; you alone decide whether and how much to bet.</p>`;
+  try {
+    const r = await api(lg === "soccer" ? "/api/soccer/report" : `/api/${lg}/report`);
+    if (lg === S.league && $("#reportbox")) $("#reportbox").innerHTML = reportHTML(r);
+  } catch (e) { if ($("#reportbox")) $("#reportbox").innerHTML = `<div class="mini">The report card could not be loaded right now (${esc(e.message)}).</div>`; }
 }
 
-
-/* =====================================================================
-   Sport switch + basketball (NBA). Same product, different mathematics:
-   a game is a point margin and a point total, each close to normal.
-   ===================================================================== */
+/* ---- sport, league and appearance switching ---- */
 function clearSlots() {
   for (const key of ["home", "away"]) {
     const slot = $(key === "home" ? "#slot-home" : "#slot-away");
@@ -800,189 +925,175 @@ function clearSlots() {
   S.prediction = null; S.kickoff = null; $("#results").innerHTML = "";
   updateGo(); updateSwap(); sweepLabel();
 }
-
+const segHTML = (opts, cur) => opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? "on" : ""}">${esc(l)}</button>`).join("");
+function drawSwitches() {
+  $("#sportsw").innerHTML = SPORTS.map(s => `<button data-s="${s.id}" class="${s.id === S.sport ? "on" : ""}">${esc(s.label)}</button>`).join("");
+  const lgs = sportNow().leagues;
+  $("#leaguesw").hidden = lgs.length < 2;
+  $("#leaguesw .seg").innerHTML = segHTML(lgs.map(l => [l.id, l.label]), S.league);
+}
+function drawTennisOpts() {
+  $("#opt-tour").innerHTML = segHTML([["atp", "ATP"], ["wta", "WTA"]], S.tennis.tour);
+  $("#opt-surface").innerHTML = segHTML([["hard", "Hard"], ["clay", "Clay"], ["grass", "Grass"]], S.tennis.surface);
+  $("#opt-bestof").innerHTML = segHTML([[3, "Best of 3"], [5, "Best of 5"]], S.tennis.best_of);
+}
 function applySport() {
-  const nba = S.sport === "basketball";
-  document.body.classList.toggle("sport-nba", nba);
-  $$("#sportsw button").forEach(b => b.classList.toggle("on", b.dataset.sport === S.sport));
-  $("#predict-h1").textContent = nba ? "Call any NBA game" : "Call any match on the planet";
-  document.title = nba ? "Plus100 · NBA predictions" : "Plus100 · Football predictions";
-  applyTheme();
-  $("#railtitle").textContent = nba ? "Tipping off soon" : "Kicking off soon";
-  $("#fixtures").classList.toggle("card", nba);
-  $("#market-sub").textContent = nba
-    ? "NBA prices from live US sportsbooks, with their built-in margin stripped out, next to our margin-and-total model. A card edged in orange means the best price pays more than the combined estimate justifies. No orange card means no good bet exists tonight, and skipping is the right move."
-    : "Prices from live US sportsbooks, with their built-in margin stripped out to reveal the probability they believe, next to ours. A green card means the best price pays more than the combined estimate justifies. No green card means no good bet exists today, and skipping is the right move.";
+  const sp = sportNow(), kind = sp.kind;
+  const saved = localStorage.getItem("plus100.league." + sp.id);
+  S.league = sp.leagues.some(l => l.id === S.league) ? S.league : sp.leagues.some(l => l.id === saved) ? saved : sp.leagues[0].id;
+  const c = COPY[S.league];
+  document.documentElement.dataset.sport = sp.id;
+  document.body.classList.toggle("board", kind !== "soccer");
+  drawSwitches(); drawTennisOpts(); applyTheme();
+  $("#predict-h1").textContent = c.h1;
+  document.title = `Plus100 · ${leagueLabel()}`;
+  $("#railtitle").textContent = c.rail;
+  $("#fixtures").classList.toggle("card", kind !== "soccer");
+  $("#edge-sub").textContent = EDGE_SUB;
   const narrow = matchMedia("(max-width: 780px)").matches;   // phones: a placeholder that fits the slot
-  const ph = nba ? (narrow ? "NBA team…" : "Search an NBA team…") : (narrow ? "Team…" : "Search any team…");
-  $("input", $("#slot-home")).placeholder = ph; $("input", $("#slot-away")).placeholder = ph;
-  $("#go span").textContent = nba ? "Predict this game" : "Predict this match";
-  $("label.switch .lbl").textContent = nba ? "neutral court" : "neutral venue";
+  [["#slot-home", kind === "tennis" ? "PLAYER 1" : "HOME"], ["#slot-away", kind === "tennis" ? "PLAYER 2" : "AWAY"]].forEach(([id, label]) => {
+    $("label", $(id)).textContent = label; $("input", $(id)).placeholder = narrow ? c.phShort : c.ph;
+  });
+  $("#go span").textContent = `Predict this ${c.unit}`;
+  $("label.switch").hidden = kind === "tennis";
+  $("label.switch .lbl").textContent = c.neutral;
+  $("#tennis-opts").hidden = kind !== "tennis";
   $("#marketout").innerHTML = "";
   const onPage = $$(".page").find(p => p.classList.contains("on"));
-  if (nba && onPage && (onPage.id === "page-parlays" || onPage.id === "page-fantasy")) $$("#nav button")[0].click();
+  if (kind !== "soccer" && onPage && (onPage.id === "page-parlays" || onPage.id === "page-fantasy")) $$("#nav button")[0].click();
   clearSlots();
   metaCopy();
-  if (nba) nbaMeta().then(metaCopy).catch(() => {});
+  leagueMeta().then(metaCopy).catch(() => {});
   S.fixturesSig = null;
-  $("#fixtures").innerHTML = LOADER(nba ? "fetching tonight's schedule…" : "fetching the real schedule…");
+  $("#fixtures").innerHTML = LOADER("fetching the schedule…");
   loadFixtures();
+  if (onPage?.id === "page-about") renderAbout();
 }
-/* basketball appearance: light cream court by default, dark arena when the system
-   or the switch says so; football has one light theme and ignores this */
+/* appearance: every sport has a day and a night palette; Auto follows the system */
 const MQ_DARK = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
-  const nba = S.sport === "basketball";
-  S.dark = nba && (S.theme === "dark" || (S.theme === "auto" && MQ_DARK.matches));
-  document.body.classList.toggle("dark", S.dark);
+  S.dark = S.theme === "dark" || (S.theme === "auto" && MQ_DARK.matches);
+  document.documentElement.classList.toggle("dark", S.dark);
   $$("#themesw button").forEach(b => b.classList.toggle("on", b.dataset.theme === S.theme));
-  $('meta[name="theme-color"]').content = S.dark ? "#0C0D11" : nba ? "#FBF4EC" : "#F2F7F0";
-  document.documentElement.style.colorScheme = S.dark ? "dark" : "light";
+  $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 }
-const rethemeResult = () => { if (S.prediction && S.sport === "basketball" && S.home && S.away) predictNow(); };
+/* team colours are tuned for the surface they sit on, so a result is redrawn when the surface changes */
+const rethemeResult = () => { if (S.prediction && kindNow() !== "soccer" && S.home && S.away) predictNow(); };
 MQ_DARK.addEventListener("change", () => { if (S.theme === "auto") { applyTheme(); rethemeResult(); } });
 $("#themesw").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || b.dataset.theme === S.theme) return;
   S.theme = b.dataset.theme; localStorage.setItem("plus100.theme", S.theme); applyTheme(); rethemeResult();
 });
 $("#sportsw").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b || b.dataset.sport === S.sport) return;
-  S.sport = b.dataset.sport; localStorage.setItem("plus100.sport", S.sport); applySport();
+  const b = e.target.closest("button"); if (!b || b.dataset.s === S.sport) return;
+  S.sport = b.dataset.s; localStorage.setItem("plus100.sport.v2", S.sport); applySport();
+});
+$("#leaguesw").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || b.dataset.v === S.league) return;
+  S.league = b.dataset.v; localStorage.setItem("plus100.league." + S.sport, S.league); applySport();
+});
+$("#tennis-opts").addEventListener("click", (e) => {
+  const b = e.target.closest("button"), box = b?.closest(".seg"); if (!b) return;
+  const key = { "opt-tour": "tour", "opt-surface": "surface", "opt-bestof": "best_of" }[box.id];
+  S.tennis[key] = key === "best_of" ? Number(b.dataset.v) : b.dataset.v;
+  drawTennisOpts();
+  if (key === "tour") clearSlots();           // players belong to one tour
+  else if (S.prediction) predictNow();
 });
 
-async function nbaTeams() {
-  if (!S.nbaTeams) S.nbaTeams = (await api("/api/nba/teams")).map(t => ({ ...t, sport: "nba", league: "NBA" }));
-  return S.nbaTeams;
+/* ---- two sides' colours for bars and numbers, tuned for the current surface ---- */
+function sideColors(a, b) {
+  const cs = getComputedStyle(document.documentElement);
+  const fa = cs.getPropertyValue("--side-a").trim(), fb = cs.getPropertyValue("--side-b").trim();
+  const ka = kitColor(a?.color, S.dark) || fa;
+  let kb = kitColor(b?.color, S.dark) || fb;
+  if (cdist(ka, kb) < 95) kb = kitColor(b?.alt, S.dark) || fb;
+  return [ka, kb];
 }
+const lineRows = (rows, a, b, ca, cb) => rows.map(r => `<div class="linerow"><b>${r.line > 0 && a === "home_cover" ? "+" : ""}${r.line}</b>
+  <div class="hbar"><div style="width:${r[a] * 100}%;background:${ca}"></div></div><span>${pct(r[a], 0)}</span>
+  <div class="hbar"><div style="width:${r[b] * 100}%;background:${cb}"></div></div><span>${pct(r[b], 0)}</span></div>`).join("");
 
-function loadNbaFixtures() {
-  // rows carry both teams fully described; an older payload names them, so look the real objects up
-  const load = async () => {
-    const [d, teams] = await Promise.all([api("/api/nba/fixtures", { days: 7 }), nbaTeams()]);
-    const byName = Object.fromEntries(teams.map(t => [t.name, t]));
-    d.fixtures.forEach(f => { f.home_team ||= byName[f.home]; f.away_team ||= byName[f.away]; });
-    return d;
-  };
-  return fillRail(load, {
-    count: (d) => d.fixtures.length + " games",
-    empty: "No NBA games scheduled in the next week.",
-    error: "Couldn't load the NBA schedule. It retries automatically.",
-  }, (d) => d.fixtures.filter(f => f.home_team && f.away_team).map(f => {   // rows carry both teams fully described
-    const ht = f.home_team, at = f.away_team, ko = new Date(f.kickoff);
-    const when = dayOf(ko) + " · " + ko.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    return fxCard(`<div class="lg">${f.live ? '<span class="live">Live</span> · ' : ""}${esc(when)}${f.neutral ? " · neutral court" : ""}</div>
-       <div class="teams"><span class="tm">${esc(at.name)}<small>AWAY</small></span><span class="ln">${esc(f.book_line || "")}</span>
-       <span class="tm">${esc(ht.name)}<small>HOME</small></span><span class="ln">${f.book_total ? "O/U " + f.book_total : ""}</span></div>`,
-      () => {
-        pickTeam("home", { ...ht, sport: "nba", league: "NBA" }, true);
-        pickTeam("away", { ...at, sport: "nba", league: "NBA" }, true);
-        $("#neutral").checked = !!f.neutral;
-        S.kickoff = f.kickoff;
-      });
-  }));
-}
-
-function predictNba() {
-  const q = { home: S.home.id, away: S.away.id, neutral: $("#neutral").checked };
-  if (S.kickoff) q.date = S.kickoff;    // the fixture's tip-off, so rest days are counted to the right night
-  const pq = { home: q.home, away: q.away, ...(q.date ? { date: q.date } : {}) };
-  // player props load alongside the prediction and never hold up the scoreboard
-  const props = api("/api/nba/props", pq).then(d => ({ ok: true, d }), e => ({ ok: false, e }));
-  const n = S.nbaMeta?.games;
-  return runPrediction(n ? `replaying ${n.toLocaleString()} NBA games…` : "replaying every stored NBA game…",
-    () => api("/api/nba/predict", q),
-    (out, p, rid) => {
-      S.prediction = p;
-      renderNba(out, p);
-      props.then(r => { if (rid === S.run) renderProps($("#propsbody", out), r, pq); });
-    });
-}
-
-function nbaColors() {
-  // team colours tuned for the current surface: lifted on the dark court, deepened on the light one
-  const cs = getComputedStyle(document.body);
-  const fbH = cs.getPropertyValue("--fb-home").trim() || "#2A1A10", fbA = cs.getPropertyValue("--fb-away").trim() || "#2D7FF0";
-  const kh = kitColor(S.home?.color, S.dark) || fbH;
-  let ka = kitColor(S.away?.color, S.dark) || fbA;
-  if (cdist(kh, ka) < 95) ka = kitColor(S.away?.alt, S.dark) || fbA;
-  return [kh, ka];
-}
-
-function renderNba(out, p) {
-  const [kh, ka] = nbaColors();
-  const w = p.win_prob, pr = p.projected, inp = p.inputs, mg = p.margins;
-  const neutral = p.neutral_venue;
-  const sgn = (v) => (v > 0 ? "+" : "") + (v || 0);
-  const mrows = [[`${p.home.name} by 11+`, mg.home_by_11_plus, kh], [`${p.home.name} by 6-10`, mg.home_by_6_10, kh],
-    [`${p.home.name} by 1-5`, mg.home_by_1_5, kh], [`${p.away.name} by 1-5`, mg.away_by_1_5, ka],
-    [`${p.away.name} by 6-10`, mg.away_by_6_10, ka], [`${p.away.name} by 11+`, mg.away_by_11_plus, ka]];
-  const mmax = Math.max(...mrows.map(r => r[1]), 0.01);
+/* =====================================================================
+   Margin leagues (NBA, NFL, college football): one payload shape, one page.
+   A game is a point margin and a point total.
+   ===================================================================== */
+function renderMargin(out, p) {
+  const [kh, ka] = sideColors(p.home, p.away);
+  const w = p.win_prob, pr = p.projected, neutral = p.neutral_venue, c = COPY[S.league];
   const fav = w.home >= w.away ? "home" : "away";
-  const logo = (t) => t?.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : `<div class="ph"></div>`;
-  const sideOf = (tag, t) => `${neutral ? "neutral court" : tag} <i>· Elo ${t.elo}</i>`;
-  const row = (key, team, col, tag) => `<div class="sb-row${fav === key ? " fav" : ""}">${logo(team)}
-      <div><div class="nm">${esc(p[key].name)}</div><span class="side">${sideOf(tag, p[key])}</span></div>
-      <div class="win"><div class="pct count" style="color:${col}">${pct(w[key])}</div><div class="fair">fair ${odds(w.fair_odds[key])}</div></div>
+  const ab = (key) => p[key].abbr || p[key].name;
+  const logo = (t) => t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : `<div class="ph"></div>`;
+  const caption = (key, tag) => [neutral ? c.neutral : tag, p[key].rank ? `ranked ${p[key].rank}` : "", p[key].record].filter(Boolean).join(" · ")
+    + ` <i>· ${esc(p[key].rating_text || "Elo " + p[key].elo)}</i>`;
+  const row = (key, col, tag) => `<div class="sb-row${fav === key ? " fav" : ""}">${logo(p[key])}
+      <div><div class="nm">${esc(p[key].name)}</div><span class="side">${caption(key, tag)}</span></div>
+      <div class="win"><div class="pct count" style="color:${col}">${pct(w[key])}</div><div class="fair">fair ${fmtOdds(w.fair_odds[key])}</div></div>
       <div class="pts count">${pr[key].toFixed(0)}</div></div>`;
-  const injList = (t) => t.injuries_unavailable ? `<div class="mini" style="margin:4px 0 2px">The injury report is unavailable right now, so nobody is priced as missing.</div>`
+  const cells = p.adjustments.filter(a => a.applies_to === "margin").slice(0, 3);
+  const sgn = (v) => (v > 0 ? "+" : "") + v;
+  const spreadTxt = Math.abs(pr.margin) < 0.05 ? "pick 'em" : `${ab(pr.margin >= 0 ? "home" : "away")} -${Math.abs(pr.margin).toFixed(1)}`;
+  const mv = p.model_view, mk = p.market;
+  const bands = p.margin_bands, bmax = Math.max(...bands.map(b => b.prob), 0.01);
+  const restTxt = (t) => t.rest_days == null ? "" : t.rest_days <= 1 && S.league === "nba" ? "second night of a back-to-back"
+    : `${t.rest_days} days since their last game`;
+  const injList = (t) => t.injuries_note ? `<div class="mini" style="margin:4px 0 2px">${esc(t.injuries_note)}</div>`
+    : t.injuries_unavailable ? `<div class="mini" style="margin:4px 0 2px">The injury report is unavailable right now, so nobody is priced as missing.</div>`
     : (t.injuries || []).length
-    ? t.injuries.map(i => `<div class="inj"><span><b>${esc(i.player)}</b>${i.ppg ? ` <span class="mini">${i.ppg} ppg</span>` : ""}</span><span class="st ${/out/i.test(i.status) ? "out" : ""}">${esc(i.status)}${i.detail ? ` · ${esc(i.detail)}` : ""}</span></div>`).join("")
+    ? t.injuries.slice(0, 12).map(i => `<div class="inj"><span><b>${esc(i.player)}</b>${i.pos ? ` <span class="mini">${esc(i.pos)}</span>` : ""}${i.ppg ? ` <span class="mini">${i.ppg} ppg</span>` : ""}</span><span class="st ${/^out/i.test(i.status || "") ? "out" : ""}">${esc(i.status || "")}${i.detail ? ` · ${esc(i.detail)}` : ""}</span></div>`).join("")
     : `<div class="mini" style="margin:4px 0 2px">No one listed on the injury report.</div>`;
-  const restTxt = (t) => t.rest_days == null ? "rest unknown"
-    : t.rest_days <= 1 ? `back-to-back, second night${inp.b2b_pts ? ` (${-inp.b2b_pts} pts)` : ""}`
-    : t.rest_days > 10 ? `${t.rest_days} days since their last game`
-    : t.rest_days >= 3 ? `${t.rest_days} days' rest` : `${t.rest_days} day's rest`;
-  const hist = p.elo_history || {};
-  const under = "var(--under)";
-  const ab = (key) => (key === "home" ? S.home : S.away)?.abbr || p[key].name.toUpperCase();
-  const favKey = pr.margin >= 0 ? "home" : "away";
-  const spreadTxt = Math.abs(pr.margin) < 0.05 ? "pick 'em" : `${ab(favKey)} -${Math.abs(pr.margin).toFixed(1)}`;
-  const teamHd = (key) => `<span><span class="full">${esc(p[key].name)}</span><span class="abbr">${esc(ab(key))}</span></span>`;
-  const h2h = p.h2h || [];
+  const starter = (t) => t.starter ? `<div class="inj"><span><b>${esc(t.starter.name)}</b> <span class="mini">${esc(t.starter.pos)}</span></span><span class="st${t.starter.is_backup ? " out" : ""}">${t.starter.is_backup ? "not the regular starter" : esc(t.starter.status)}</span></div>` : "";
+  const wx = p.weather ? [p.weather.temperature != null ? `${p.weather.temperature}°F` : "", p.weather.gust != null ? `gusts ${p.weather.gust} mph` : "",
+    p.weather.precipitation != null ? `${p.weather.precipitation}% chance of rain or snow` : ""].filter(Boolean).join(", ") : "";
+  const h2h = p.h2h || [], ts = p.teaser;
+  const second = p.half_time ? `<div class="card"><h3 class="sec">${ICONS.clock} At half-time <span class="note">projected ${p.half_time.proj_home}–${p.half_time.proj_away}</span></h3>
+        ${bar(`${p.home.name} ahead`, p.half_time.home, kh)}${bar(`${p.away.name} ahead`, p.half_time.away, ka)}
+        <div class="mini" style="margin-top:10px">Half-time leads carry only part of the full-game margin, so the underdog is closer here than at the final buzzer.</div></div>`
+    : p.key_numbers ? `<div class="card"><h3 class="sec">${ICONS.star} Key numbers <span class="note">chance the game ends exactly this far apart</span></h3>
+        ${p.key_numbers.map(k => bar(`by exactly ${k.margin}`, k.prob, "var(--accent)", Math.max(...p.key_numbers.map(x => x.prob)))).join("")}
+        <div class="mini" style="margin-top:10px">Scoring comes in threes and sevens, so half a point through 3 or 7 is worth far more than half a point anywhere else. Every spread on this page already counts that.</div></div>` : "";
   out.innerHTML = `<div class="hero">
-    <div class="sb-top"><span><b>Projected final</b>${neutral ? " · neutral court" : ""}</span><span class="ln">${esc(spreadTxt)} · O/U ${pr.total.toFixed(1)}${p.market ? ` <i class="mk">books ${esc(p.market.text || "")}${p.market.total != null ? ` · O/U ${p.market.total}` : ""}</i>` : ""}</span></div>
-    ${row("home", S.home, kh, "home")}
-    ${row("away", S.away, ka, "away")}
-    <div class="sb-bar"><div class="stack"><div style="width:${w.home*100}%;background:${kh}"></div><div style="width:${w.away*100}%;background:${ka}"></div></div>
+    <div class="sb-top"><span><b>Projected final</b>${neutral ? " · " + esc(c.neutral) : ""}${p.league ? " · " + esc(p.league) : ""}</span>
+      <span class="ln">${esc(spreadTxt)} · O/U ${pr.total.toFixed(1)}${mk ? ` <i class="mk">books ${esc(mk.text || "")}${mk.total != null ? ` · O/U ${mk.total}` : ""}</i>` : ""}</span></div>
+    ${row("home", kh, "home")}
+    ${row("away", ka, "away")}
+    <div class="sb-bar"><div class="stack"><div style="width:${w.home * 100}%;background:${kh}"></div><div style="width:${w.away * 100}%;background:${ka}"></div></div>
       <div class="cap"><span style="color:${kh}">${esc(ab("home"))} ${pct(w.home, 0)}</span><span>win probability</span><span style="color:${ka}">${pct(w.away, 0)} ${esc(ab("away"))}</span></div></div>
-    <div class="sb-cells">
-      <div class="${inp.home_court_pts ? "on" : ""}"><b>${inp.home_court_pts > 0 ? "+" + inp.home_court_pts : "0"}</b><span>home court, in points</span></div>
-      <div class="${inp.rest_adjust ? "on" : ""}"><b>${sgn(inp.rest_adjust)}</b><span>rest edge, in points</span></div>
-      <div class="${inp.injury_adjust ? "on" : ""}"><b>${sgn(inp.injury_adjust)}</b><span>injury edge, in points</span></div>
-    </div>
-    <div class="sb-foot"><span class="note">${esc(p.margin_note)}</span><button class="mathbtn" id="mathbtn">${ICONS.divide} The math, with this game's numbers</button></div>
+    <div class="sb-cells" style="grid-template-columns:repeat(${cells.length},1fr)">${cells.map(a => `<div class="${a.value ? "on" : ""}"><b>${sgn(a.value)}</b><span>${esc(a.label.toLowerCase())}, in points</span></div>`).join("")}</div>
+    <div class="sb-foot"><span class="note">${esc(p.margin_note)}${mv && p.basis === "market" ? ` Our ratings alone: ${esc(mv.spread)}, total ${mv.total}.` : ""}</span>
+      <button class="mathbtn" id="mathbtn">${ICONS.divide} How these numbers were made</button></div>
   </div>
+    ${analysisCard(p, { home: ab("home"), away: ab("away"), over: "over", under: "under" })}
     <div class="duo">
       <div class="card"><h3 class="sec">${ICONS.grid} Winning margin <span class="note">how far apart they finish</span></h3>
-        ${mrows.map(([l, v, c]) => bar(l, v, c, mmax)).join("")}
+        ${bands.map(b => bar(b.label, b.prob, b.side === "home" ? kh : b.side === "away" ? ka : "var(--line-strong)", bmax)).join("")}
         <div class="mini" style="margin-top:10px">Each band is the chance the final margin lands there. Bars are scaled to the most likely band.</div></div>
-      <div class="card"><h3 class="sec">${ICONS.clock} At half-time <span class="note">projected ${p.half_time.proj_home}–${p.half_time.proj_away}</span></h3>
-        ${bar(`${p.home.name} ahead`, p.half_time.home, kh)}${bar(`${p.away.name} ahead`, p.half_time.away, ka)}
-        <div class="mini" style="margin-top:10px">Half-time leads carry ${inp.half_share ? `about ${Math.round(inp.half_share * 100)}% of the full-game margin (measured)` : "only part of the full-game margin"}, so the underdog is closer here than at the final buzzer.</div></div>
+      ${second}
     </div>
     <div class="duo">
       <div class="card"><h3 class="sec">${ICONS.bar} Spread lines <span class="note">chance each side covers</span></h3>
-        <div class="linerow hd"><span>line</span>${teamHd("home")}<span></span>${teamHd("away")}<span></span></div>
-        ${p.spreads.map(s => `<div class="linerow"><b>${s.line > 0 ? "+" : ""}${s.line}</b><div class="hbar"><div style="width:${s.home_cover*100}%;background:${kh}"></div></div><span>${pct(s.home_cover, 0)}</span><div class="hbar"><div style="width:${s.away_cover*100}%;background:${ka}"></div></div><span>${pct(s.away_cover, 0)}</span></div>`).join("")}
-        <div class="mini" style="margin-top:10px">Lines are from ${esc(p.home.name)}'s side: a negative number means they are giving points.</div></div>
+        <div class="linerow hd"><span>line</span><span><span class="full">${esc(p.home.name)}</span><span class="abbr">${esc(ab("home"))}</span></span><span></span><span><span class="full">${esc(p.away.name)}</span><span class="abbr">${esc(ab("away"))}</span></span><span></span></div>
+        ${lineRows(p.spreads, "home_cover", "away_cover", kh, ka)}
+        <div class="mini" style="margin-top:10px">Lines are from ${esc(p.home.name)}'s side: a negative number means they are giving points. On a whole-number line the rest is a push.</div></div>
       <div class="card"><h3 class="sec">${ICONS.list} Total points <span class="note">over / under</span></h3>
         <div class="linerow hd"><span>line</span><span>over</span><span></span><span>under</span><span></span></div>
-        ${p.totals.map(t => `<div class="linerow"><b>${t.line}</b><div class="hbar"><div style="width:${t.over*100}%;background:var(--green)"></div></div><span>${pct(t.over, 0)}</span><div class="hbar"><div style="width:${t.under*100}%;background:${under}"></div></div><span>${pct(t.under, 0)}</span></div>`).join("")}
-        <div class="mini" style="margin-top:10px">Projected total ${pr.total.toFixed(1)}; game-to-game totals scatter by about ${inp.sd_total} points.</div></div>
+        ${lineRows(p.totals, "over", "under", "var(--accent)", "var(--line-strong)")}
+        <div class="mini" style="margin-top:10px">Centred on ${pr.total.toFixed(1)}; totals scatter by about ${p.inputs.sd_total} points from game to game.</div></div>
     </div>
+    ${ts ? `<div class="card"><h3 class="sec">${ICONS.divide} Six-point teaser legs <span class="note">each leg alone</span></h3>
+      ${ts.legs.map(l => `<div class="inj"><span><b>${esc(l.team)}</b> ${sgn(l.from)} moved to ${sgn(l.to)}${l.crosses_3_and_7 ? ` <span class="flag">crosses 3 and 7</span>` : ""}</span><span class="st score">${pct(l.win)} wins</span></div>`).join("")}
+      <div class="mini">A two-leg teaser needs each leg to win ${Object.entries(ts.break_even).map(([px, v]) => `${pct(v)} at ${px}`).join(", ")}. Since 2002, legs crossing both 3 and 7 won ${pct(ts.record.crossing_3_and_7.wins / ts.record.crossing_3_and_7.n)} of ${ts.record.crossing_3_and_7.n.toLocaleString()}; all other legs ${pct(ts.record.other_legs.wins / ts.record.other_legs.n)}. ${esc(ts.note)}</div></div>` : ""}
     <div class="duo">
-      <div class="card"><h3 class="sec">${ICONS.users} Injuries and rest</h3>
-        <div class="sb-team"><b>${esc(p.home.name)}</b><span>${restTxt(p.home)}</span></div>${injList(p.home)}
-        <div class="sb-team"><b>${esc(p.away.name)}</b><span>${restTxt(p.away)}</span></div>${injList(p.away)}
-        <div class="mini" style="margin-top:10px">Players listed out cost their side about half their scoring average; doubtful or questionable players a quarter. Load-management rest tags are not priced.</div></div>
+      <div class="card"><h3 class="sec">${ICONS.users} ${S.league === "cfb" ? "Availability" : "Injuries and rest"}</h3>
+        ${["home", "away"].map(k => `<div class="sb-team"><b>${esc(p[k].name)}</b><span>${esc(restTxt(p[k]))}</span></div>${starter(p[k])}${injList(p[k])}`).join("")}
+        ${wx ? `<div class="mini" style="margin-top:10px">Forecast at kick-off: ${esc(wx)}.</div>` : ""}</div>
       <div class="card"><h3 class="sec">${ICONS.repeat} Head to head <span class="note">most recent first</span></h3>
-        ${h2h.length ? h2h.map(g => `<div class="inj"><span>${esc(g.date)} · ${esc(g.away)} @ <b>${esc(g.home)}</b></span><span class="st score">${esc(g.score)}</span></div>`).join("") : `<div class="mini">No meetings in the stored seasons.</div>`}
-        <div class="mini" style="margin-top:10px">Ratings now: ${esc(p.home.name)} ${p.home.elo} · ${esc(p.away.name)} ${p.away.elo}${hist.home?.length ? ` · ${hist.home.length} most recent games tracked` : ""}</div></div>
+        ${h2h.length ? h2h.map(g => `<div class="inj"><span>${esc(g.date)} · ${esc(g.away)} @ <b>${esc(g.home)}</b></span><span class="st score">${esc(g.score)}</span></div>`).join("") : `<div class="mini">No meetings in the stored seasons.</div>`}</div>
     </div>
-    <div class="card" id="props"><h3 class="sec">${ICONS.users} Player props <span class="note">points, rebounds, assists, threes</span></h3>
-      <div id="propsbody">${LOADER("pulling player averages…")}</div></div>
-    ${(p.caveats || []).map(c => `<div class="caveat">${ICONS.warn} ${esc(c)}</div>`).join("")}`;
-  $("#mathbtn", out).onclick = () => openNbaMath(p);
+    ${S.league === "nba" ? `<div class="card" id="props"><h3 class="sec">${ICONS.users} Player props <span class="note">points, rebounds, assists, threes</span></h3>
+      <div id="propsbody">${LOADER("pulling player game logs…")}</div></div>` : ""}
+    ${(p.caveats || []).map(x => `<div class="caveat">${ICONS.warn} ${esc(x)}</div>`).join("")}`;
+  $("#mathbtn", out).onclick = () => openExplain(p, `${p.away.name} at ${p.home.name}`);
   animateIn(out);
 }
 
@@ -990,9 +1101,9 @@ function renderNba(out, p) {
 function renderProps(box, r, q) {
   if (!box) return;
   if (!r.ok) { box.innerHTML = `<div class="mini" style="margin:0">Couldn't load player averages right now${r.e?.message ? ` (${esc(r.e.message)})` : ""}.</div>`; return; }
-  const d = r.d, [kh, ka] = nbaColors();
+  const d = r.d, [kh, ka] = sideColors(S.home, S.away);
   const cell = (lbl, s, color) => s && s.line != null
-    ? `<div class="pcell"><span class="lb">${lbl}</span><b>${s.line}</b><span class="ov" style="color:${s.over >= .5 ? color : "var(--muted)"}">O ${pct(s.over, 0)}</span></div>`
+    ? `<div class="pcell"><span class="lb">${lbl}</span><b${s.line_source === "book" ? ' class="bk" title="the sportsbook line"' : ""}>${s.line}</b><span class="ov" style="color:${s.over >= .5 ? color : "var(--muted)"}">O ${pct(s.over, 0)}</span></div>`
     : `<div class="pcell"><span class="lb">${lbl}</span><b>–</b></div>`;
   const prow = (pl, color) => {
     const tag = pl.status && /questionable|doubtful|out|probable|gtd/i.test(pl.status)
@@ -1008,64 +1119,76 @@ function renderProps(box, r, q) {
       ${players.length ? players.map(pl => prow(pl, color)).join("") : `<div class="mini" style="margin:4px 0">No player data.</div>`}</div>`; };
   const sources = Array.isArray(d.sources) ? d.sources : typeof d.sources === "string" ? [d.sources] : [];
   box.innerHTML = `<div class="props-cols">${side(d.home, kh)}${side(d.away, ka)}</div>
-    <div class="mini">Each line is the player's projected median; "O" is the chance he finishes over it.${d.note ? " " + esc(d.note) : ""}</div>
+    <div class="mini">"O" is our chance he finishes over the line.${d.note ? " " + esc(d.note) : ""}</div>
     ${(d.caveats || []).map(c => `<div class="caveat">${ICONS.warn} ${esc(c)}</div>`).join("")}
     ${sources.length ? `<div class="mini">Sources: ${esc(sources.join(", "))}</div>` : ""}
-    <div class="props-mkt"><button class="btn" id="propsmkt">Compare with the books (4 odds credits)</button><div id="propsmktout"></div></div>`;
+    <div class="props-mkt"><button class="btn" id="propsmkt">Compare with the sportsbooks</button><div id="propsmktout"></div></div>`;
   $("#propsmkt", box).onclick = async () => {
     const btn = $("#propsmkt", box), out = $("#propsmktout", box);
     btn.disabled = true;   // real odds credits are spent on every click
-    out.innerHTML = LOADER("shopping the books for player prices…");
+    out.innerHTML = LOADER("shopping the sportsbooks for player prices…");
     try {
-      const m = await api("/api/nba/props/market", { home: q.home, away: q.away });
-      if (m.error) { out.innerHTML = `<div class="err">${esc(oddsError(m))}</div>`; return; }
-      const rows = m.bets || [];
-      out.innerHTML = "";
-      if (!rows.length) {
-        out.append(h("div", "mini", m.errors?.length ? "The odds feed failed: " + m.errors.map(String).join("; ") + ". Nothing was graded."
-          : "The books list no player props for this game yet. They usually appear on game day."));
-      } else {
-        const grid = h("div", "duo"); rows.forEach(b => grid.append(betCard(b))); out.append(grid); animateIn(grid);
-        if (m.errors?.length) out.insertAdjacentHTML("beforeend", feedErrors(m));
-      }
-      out.append(h("div", "mini", creditsLine(m)));
+      renderEdge(out, await api("/api/nba/props/market", { home: q.home, away: q.away }), true);
     } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
     finally { btn.disabled = false; }
   };
 }
 
-async function openNbaMath(p) {
-  const inp = p.inputs, pr = p.projected;
-  const m = await nbaMeta().catch(() => null);
-  const ppe = inp.points_per_elo ?? m?.fit?.points_per_elo;
-  const rpts = ppe ? Math.round(1 / ppe) : null;            // Elo points per point of margin
-  const edge = inp.rating_pts ?? (ppe ? inp.elo_gap * ppe : null);   // points from the rating gap alone
-  const seasons = inp.seasons ?? m?.fit?.seasons?.length;
-  const span = m?.data_from && m?.data_to ? ` (${esc(m.data_from)} to ${esc(m.data_to)})` : "";
-  const ev = m?.eval;
-  openModal("The math, with this game's numbers", `${esc(p.home.name)} v ${esc(p.away.name)}, in plain words with this game's real values.`, `
-    ${step(ICONS.bar, "Step 1 · Rating gap")}
-    <p>Every team carries an Elo rating that moves after each game by how unexpected the result was and by how big the margin was. ${esc(p.home.name)} ${p.home.elo} against ${esc(p.away.name)} ${p.away.elo}${inp.home_court_pts ? ", plus home court," : ""} is a gap of <b class="k">${inp.elo_gap > 0 ? "+" : ""}${inp.elo_gap}</b> rating points.</p>
-    ${step(ICONS.target, "Step 2 · Points from ratings")}
-    <p>${seasons ? `On ${seasons} seasons of results${span}, ` : "On the stored results, "}${rpts ? `about ${rpts} rating points are worth one point of margin` : "the rating gap is turned into points with a slope fitted on those games"}${edge != null ? `, so that gap is a <b class="k">${Number(edge).toFixed(1)}-point</b> edge before anything else` : ""}. Home court adds ${inp.home_court_pts} points${inp.rest_adjust ? `, rest adds ${inp.rest_adjust}` : ""}${inp.injury_adjust ? `, and listed injuries add ${inp.injury_adjust}` : ""}: projected margin <b class="k">${pr.margin > 0 ? "+" : ""}${pr.margin}</b>.</p>
-    ${step(ICONS.grid, "Step 3 · From a margin to a probability")}
-    <p>Actual margins scatter around the projection with a spread of about ${inp.sd_margin} points (measured, not assumed). The share of that bell curve above zero is the win probability: <b class="k">${pct(p.win_prob.home)}</b> for ${esc(p.home.name)}. Every spread line is the same curve cut at a different point.</p>
-    ${step(ICONS.list, "Step 4 · The total")}
-    <p>Each side's recent scoring, weighted toward the last few weeks, against the other side's recent defending gives a projected total of <b class="k">${pr.total.toFixed(1)}</b>; totals scatter with a spread of about ${inp.sd_total} points, which prices every over/under line.</p>
-    ${step(ICONS.check, "Step 5 · How good is this?")}
-    <p>${ev?.games ? `Replayed on the ${esc(ev.season ?? "latest full")} season without peeking (${Number(ev.games).toLocaleString()} games), the model picked the winner <b class="k">${pct(ev.accuracy, 1)}</b> of the time and missed the spread by <b class="k">${ev.spread_mae} points</b> on average${ev.brier != null ? ` (Brier ${ev.brier})` : ""}.` : "The walk-forward accuracy figures are on the About page."} The books are at least as sharp, which is why the Vs Market page blends their number with ours instead of trusting either alone.</p>`);
-}
-
-async function renderNbaAbout() {
-  $("#nba-about")?.remove();
-  try {
-    const m = await nbaMeta();
-    const ev = m.eval || {}, fit = m.fit || {}, n = fit.seasons?.length;
-    const card = h("div", "card", `<h3 class="sec">Basketball (NBA)</h3>
-      <p class="sub" style="margin-bottom:8px">${ev.games ? `Walk-forward on the ${esc(ev.season ?? "latest full")} season (${Number(ev.games).toLocaleString()} games): picked the winner <b>${pct(ev.accuracy, 1)}</b> of the time, Brier ${ev.brier}, average spread error ${ev.spread_mae} points. ` : ""}Fitted${n ? ` on ${n} seasons` : ""}${fit.games ? ` (${Number(fit.games).toLocaleString()} games)` : ""}: ${fit.points_per_elo ? `one point of margin per ${(1 / fit.points_per_elo).toFixed(0)} rating points, ` : ""}home court ${fit.home_court_pts} points, margin spread ${fit.sd_margin}, total spread ${fit.sd_total}${fit.half_share ? `, half-time share of the margin ${Math.round(fit.half_share * 100)}%` : ""}. Results stored ${esc(m.data_from)} to ${esc(m.data_to)}, refreshed daily.</p>
-      <p class="mini">${esc(m.note || "")}</p>`);
-    card.id = "nba-about"; $("#page-about").appendChild(card);
-  } catch { /* about stays football-only if the basketball model is unavailable */ }
+/* =====================================================================
+   Tennis: who wins from surface ratings, sets and games from the point model.
+   ===================================================================== */
+function renderTennis(out, p) {
+  const k1 = "var(--accent)", k2 = "var(--side-b)";
+  const w = p.win_prob, fav = w.p1 >= w.p2 ? "p1" : "p2", g = p.games;
+  const short = (pl) => pl.name.split(" ").slice(-1)[0];
+  const row = (key, col) => { const pl = p[key];
+    return `<div class="sb-row${fav === key ? " fav" : ""}"><div class="ph" style="display:grid;place-items:center;font-family:var(--num);font-weight:700;color:var(--dim)">${pl.rank ?? "–"}</div>
+      <div><div class="nm">${esc(pl.name)}</div><span class="side">${esc([pl.country, `${pl.matches} matches`, pl.days_since != null ? `last played ${pl.days_since} days ago` : ""].filter(Boolean).join(" · "))}</span></div>
+      <div class="win"><div class="pct count">${pl.elo_surface}</div><div class="fair">${esc(p.surface)} rating · ${pl.elo} overall</div></div>
+      <div class="pts count" style="color:${col}">${pct(w[key], 0)}</div></div>`; };
+  const smax = Math.max(...p.sets.map(s => s.prob));
+  const formList = (pl) => (pl.form || []).length ? pl.form.map(f => `<div class="inj"><span>${esc(f.date)} · <b>${f.won ? "beat" : "lost to"}</b> ${esc(f.opp)}${f.surface ? ` <span class="mini">${esc(f.surface)}</span>` : ""}</span><span class="st score">${esc(f.score)}</span></div>`).join("")
+    : `<div class="mini" style="margin:4px 0">No recent matches on record.</div>`;
+  out.innerHTML = `<div class="hero">
+    <div class="sb-top"><span><b>Match winner</b> · ${esc(p.tour.toUpperCase())} · ${esc(p.surface)} · best of ${p.best_of}</span>
+      <span class="ln">fair ${fmtOdds(w.fair_odds.p1)} / ${fmtOdds(w.fair_odds.p2)}</span></div>
+    ${row("p1", k1)}${row("p2", k2)}
+    <div class="sb-bar"><div class="stack"><div style="width:${w.p1 * 100}%;background:${k1}"></div><div style="width:${w.p2 * 100}%;background:${k2}"></div></div>
+      <div class="cap"><span>${esc(short(p.p1))} ${pct(w.p1, 0)}</span><span>win probability</span><span>${pct(w.p2, 0)} ${esc(short(p.p2))}</span></div></div>
+    <div class="sb-cells">
+      <div class="on"><b>${g.expected_total}</b><span>games expected in the match</span></div>
+      <div><b>${pct(p.first_set[fav], 0)}</b><span>${esc(short(p[fav]))} takes the first set</span></div>
+      <div><b>${pct(g.tiebreak_any, 0)}</b><span>at least one tiebreak</span></div>
+    </div>
+    <div class="sb-foot"><span class="note">${esc(short(p[fav]))} wins in straight sets ${pct(p.straight_sets[fav], 0)} of the time.</span>
+      <button class="mathbtn" id="mathbtn">${ICONS.divide} How these numbers were made</button></div>
+  </div>
+    ${analysisCard(p, { p1: short(p.p1), p2: short(p.p2) })}
+    <div class="duo">
+      <div class="card"><h3 class="sec">${ICONS.grid} Set score <span class="note">${esc(short(p.p1))} first</span></h3>
+        ${p.sets.map(s => bar(s.score, s.prob, s.winner === "p1" ? k1 : k2, smax)).join("")}
+        <div class="mini" style="margin-top:10px">Sets are not independent in real results: a player on form tends to stay on form, so straight-set scores are likelier than a coin-flip model says. That is built in.</div></div>
+      <div class="card"><h3 class="sec">${ICONS.list} Total games <span class="note">over / under</span></h3>
+        <div class="linerow hd"><span>line</span><span>over</span><span></span><span>under</span><span></span></div>
+        ${lineRows(g.totals, "over", "under", "var(--accent)", "var(--line-strong)")}
+        <div class="mini" style="margin-top:10px">Expected ${g.expected_total} games. Retirements are not priced.</div></div>
+    </div>
+    <div class="duo">
+      <div class="card"><h3 class="sec">${ICONS.bar} Games handicap <span class="note">${esc(short(p.p1))}'s line</span></h3>
+        <div class="linerow hd"><span>line</span><span>${esc(short(p.p1))}</span><span></span><span>${esc(short(p.p2))}</span><span></span></div>
+        ${lineRows(g.handicaps.map(x => ({ ...x, home_cover: x.p1_cover })), "home_cover", "p2_cover", k1, k2)}
+        <div class="mini" style="margin-top:10px">${esc(short(p.p1))} is expected to win ${g.expected_margin > 0 ? "+" : ""}${g.expected_margin} games more than ${esc(short(p.p2))} over the match.</div></div>
+      <div class="card"><h3 class="sec">${ICONS.repeat} Past meetings <span class="note">most recent first</span></h3>
+        ${(p.h2h || []).length ? p.h2h.map(m => `<div class="inj"><span>${esc(m.date)} · <b>${esc(short(p[m.winner]))}</b> · ${esc([m.tournament, m.round, m.surface].filter(Boolean).join(", "))}</span><span class="st score">${esc(m.score)}</span></div>`).join("")
+          : `<div class="mini">These two have not met in the stored matches.</div>`}</div>
+    </div>
+    <div class="duo">
+      <div class="card"><h3 class="sec">${ICONS.clock} ${esc(p.p1.name)}, last matches</h3>${formList(p.p1)}</div>
+      <div class="card"><h3 class="sec">${ICONS.clock} ${esc(p.p2.name)}, last matches</h3>${formList(p.p2)}</div>
+    </div>
+    ${(p.caveats || []).map(x => `<div class="caveat">${ICONS.warn} ${esc(x)}</div>`).join("")}`;
+  $("#mathbtn", out).onclick = () => openExplain(p, `${p.p1.name} against ${p.p2.name}`);
+  animateIn(out);
 }
 
 /* ---- start: theme and copy for the chosen sport first, then wait for the server ---- */

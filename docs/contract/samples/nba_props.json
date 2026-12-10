@@ -1,0 +1,271 @@
+{
+ "home": {
+  "name": "Charlotte Hornets",
+  "players": [
+   {
+    "name": "Naz Reid",
+    "pos": "C",
+    "headshot": "https://a.espncdn.com/i/headshots/nba/players/full/4396971.png",
+    "games": 110,
+    "games_this_season": 21,
+    "minutes": 30.7,
+    "status": null,
+    "stats": {
+     "points": {
+      "mean": 15.94,
+      "sd": 5.98,
+      "line": 15.5,
+      "over": 0.5294,
+      "under": 0.4706
+     },
+     "rebounds": {
+      "mean": 7.04,
+      "sd": 2.82,
+      "line": 7.5,
+      "over": 0.4355,
+      "under": 0.5645
+     },
+     "assists": {
+      "mean": 2.16,
+      "sd": 1.7,
+      "line": 2.5,
+      "over": 0.4212,
+      "under": 0.5788
+     },
+     "threes": {
+      "mean": 2.06,
+      "sd": 1.28,
+      "line": 2.5,
+      "over": 0.3647,
+      "under": 0.6353
+     }
+    }
+   },
+   {
+    "name": "Brandon Miller",
+    "pos": "F",
+    "headshot": "https://a.espncdn.com/i/headshots/nba/players/full/4433287.png",
+    "games": 86,
+    "games_this_season": 19,
+    "minutes": 31.1,
+    "status": null,
+    "stats": {
+     "points": {
+      "mean": 18.9,
+      "sd": 8.43,
+      "line": 18.5,
+      "over": 0.519,
+      "under": 0.481
+     },
+     "rebounds": {
+      "mean": 3.98,
+      "sd": 2.49,
+      "line": 3.5,
+      "over": 0.576,
+      "under": 0.424
+     },
+     "assists": {
+      "mean": 2.95,
+      "sd": 1.7,
+      "line": 2.5,
+      "over": 0.6045,
+      "under": 0.3955
+     },
+     "threes": {
+      "mean": 2.87,
+      "sd": 1.54,
+      "line": 2.5,
+      "over": 0.595,
+      "under": 0.405
+     }
+    }
+   },
+   {
+    "name": "Moussa Diabate",
+    "pos": "F",
+    "headshot": "https://a.espncdn.com/i/headshots/nba/players/full/4433249.png",
+    "games": 93,
+    "games_this_season": 18,
+    "minutes": 29.4,
+    "status": null,
+    "stats": {
+     "points": {
+      "mean": 9.01,
+      "sd": 5.8,
+      "line": 9.5,
+      "over": 0.4662,
+      "under": 0.5338
+     },
+     "rebounds": {
+      "mean": 9.32,
+      "sd": 3.19,
+      "line": 9.5,
+      "over": 0.477,
+      "under": 0.523
+     },
+     "assists": {
+      "mean": 2.33,
+      "sd": 1.7,
+      "line": 2.5,
+      "over": 0.4608,
+      "under": 0.5392
+     }
+    }
+   },
+   "... 5 more"
+  ],
+  "problem": null,
+  "factors": {
+   "team_points": 0.98,
+   "pace": 0.93
+  }
+ },
+ "away": {
+  "name": "New York Knicks",
+  "players": [
+   {
+    "name": "Jalen Brunson",
+    "pos": "G",
+    "headshot": "https://a.espncdn.com/i/headshots/nba/players/full/3934672.png",
+    "games": 120,
+    "games_this_season": 23,
+    "minutes": 35.4,
+    "status": null,
+    "stats": {
+     "points": {
+      "mean": 25.11,
+      "sd": 7.11,
+      "line": 25.5,
+      "over": 0.4781,
+      "under": 0.5219
+     },
+     "rebounds": {
+      "mean": 2.94,
+      "sd": 1.83,
+      "line": 2.5,
+      "over": 0.596,
+      "under": 0.404
+     },
+     "assists": {
+      "mean": 6.09,
+      "sd": 2.46,
+      "line": 6.5,
+      "over": 0.4337,
+      "under": 0.5663
+     },
+     "threes": {
+      "mean": 2.4,
+      "sd": 1.5,
+      "line": 2.5,
+      "over": 0.4734,
+      "under": 0.5266
+     }
+    }
+   },
+   {
+    "name": "OG Anunoby",
+    "pos": "F",
+    "headshot": "https://a.espncdn.com/i/headshots/nba/players/full/3934719.png",
+    "games": 103,
+    "games_this_season": 18,
+    "minutes": 34.2,
+    "status": "Day-To-Day",
+    "stats": {
+     "points": {
+      "mean": 16.56,
+      "sd": 5.8,
+      "line": 16.5,
+      "over": 0.5038,
+      "under": 0.4962
+     },
+     "rebounds": {
+      "mean": 5.2,
+      "sd": 2.58,
+      "line": 5.5,
+      "over": 0.4532,
+      "under": 0.5468
+     },
+     "assists": {
+      "mean": 1.96,
+      "sd": 1.73,
+      "line": 1.5,
+      "over": 0.6041,
+      "under": 0.3959
+     },
+     "threes": {
+      "mean": 2.1,
+      "sd": 1.41,
+      "line": 2.5,
+      "over": 0.3871,
+      "under": 0.6129
+     }
+    }
+   },
+   {
+    "name": "Karl-Anthony Towns",
+    "pos": "C",
+    "headshot": "https://a.espncdn.com/i/headshots/nba/players/full/3136195.png",
+    "games": 118,
+    "games_this_season": 21,
+    "minutes": 31.8,
+    "status": null,
+    "stats": {
+     "points": {
+      "mean": 19.12,
+      "sd": 5.8,
+      "line": 19.5,
+      "over": 0.474,
+      "under": 0.526
+     },
+     "rebounds": {
+      "mean": 11.48,
+      "sd": 2.84,
+      "line": 11.5,
+      "over": 0.4965,
+      "under": 0.5035
+     },
+     "assists": {
+      "mean": 4.09,
+      "sd": 2.25,
+      "line": 4.5,
+      "over": 0.428,
+      "under": 0.572
+     },
+     "threes": {
+      "mean": 1.65,
+      "sd": 1.28,
+      "line": 1.5,
+      "over": 0.5455,
+      "under": 0.4545
+     }
+    }
+   },
+   "... 5 more"
+  ],
+  "problem": null,
+  "factors": {
+   "team_points": 0.963,
+   "pace": 0.93
+  }
+ },
+ "date": "2026-12-11",
+ "sd_floor": {
+  "points": 5.8,
+  "rebounds": 1.83,
+  "assists": 1.7,
+  "threes": 1.28
+ },
+ "note": "Each line is the half-point nearest the player's matchup-adjusted mean; over and under are the normal tail probabilities at that line. These are projections from box scores, not bookmaker lines.",
+ "caveats": [
+  "This season's games lead: a player's averages are the exponentially weighted mean of this season's logs (half-life 15 games) shrunk toward last season's, with last season worth 12 games. Three games in, this season already carries a fifth of the number; by game twelve, half. Minutes follow the same rule.",
+  "Points, threes and assists are scaled by the model's projected points for the player's team in this matchup relative to the team's own recent scoring rate (this is where the opponent's defence enters); rebounds by the projected total relative to the league average as a pace proxy. Either factor is held within 10 percent, and the spread scales with the mean.",
+  "Rotation = the 8 current-roster players with the most minutes per game (this season, else last). New signings and rookies without an NBA record are not listed. Starters resting late in blowouts are not modelled.",
+  "... 4 more"
+ ],
+ "sources": [
+  "ESPN game logs (per athlete, this season and last)",
+  "ESPN roster and minutes leaders",
+  "ESPN injury report",
+  "... 1 more"
+ ]
+}

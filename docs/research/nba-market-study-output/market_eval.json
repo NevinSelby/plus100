@@ -1,0 +1,12 @@
+{
+ "w_model_margin": -0.01526836620788268,
+ "w_model_total": 0.004704497452156788,
+ "sd_margin_close": 13.540866167370254,
+ "sd_total_close": 17.93557412562989,
+ "sd_ml_implied": 12.765490101371029,
+ "b2b_true": 1733,
+ "b2b_missed": 320,
+ "b2b_false": 948,
+ "b2b_fit_pts": 2.63,
+ "b2b_fit_se": 0.4
+}

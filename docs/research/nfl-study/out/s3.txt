@@ -1,0 +1,160 @@
+eval games 3221 2015 2026
+
+== margin ~ model + closing spread (2015-2026, n=3221) ==
+elo_wf alone: {'const': (-0.4977, 0.2529, -1.97), 'elo_wf': (0.9619, 0.0419, 22.96)} resid sd 13.065
+   with spread: {'const': (-0.1493, 0.2458, -0.61), 'elo_wf': (0.0693, 0.0741, 0.93), 'spread': (0.991, 0.0694, 14.27)} resid sd 12.671
+   no intercept: {'elo_wf': (0.0558, 0.0708, 0.79), 'spread': (0.9952, 0.0691, 14.39)}
+pth_wf alone: {'const': (-0.2029, 0.2465, -0.82), 'pth_wf': (0.9807, 0.0422, 23.26)} resid sd 13.051
+   with spread: {'const': (-0.0946, 0.2391, -0.4), 'pth_wf': (0.0214, 0.0789, 0.27), 'spread': (1.0286, 0.073, 14.09)} resid sd 12.673
+   no intercept: {'pth_wf': (0.0149, 0.0775, 0.19), 'spread': (1.0295, 0.073, 14.1)}
+ridge_wf alone: {'const': (0.4226, 0.2379, 1.78), 'ridge_wf': (1.0214, 0.0436, 23.41)} resid sd 13.053
+   with spread: {'const': (-0.0811, 0.2349, -0.34), 'ridge_wf': (0.0183, 0.082, 0.22), 'spread': (1.0316, 0.0726, 14.21)} resid sd 12.673
+   no intercept: {'ridge_wf': (0.0185, 0.082, 0.23), 'spread': (1.0277, 0.0714, 14.39)}
+odm_wf alone: {'const': (-0.1174, 0.2445, -0.48), 'odm_wf': (1.0005, 0.0429, 23.34)} resid sd 13.034
+   with spread: {'const': (-0.1084, 0.238, -0.46), 'odm_wf': (0.0528, 0.0801, 0.66), 'spread': (1.0041, 0.0728, 13.8)} resid sd 12.672
+   no intercept: {'odm_wf': (0.0464, 0.0791, 0.59), 'spread': (1.0042, 0.0728, 13.8)}
+ens_wf alone: {'const': (-0.2806, 0.2469, -1.14), 'ens_wf': (1.0193, 0.0432, 23.59)} resid sd 13.021
+   with spread: {'const': (-0.1116, 0.2403, -0.46), 'ens_wf': (0.047, 0.0831, 0.57), 'spread': (1.0089, 0.0748, 13.49)} resid sd 12.672
+   no intercept: {'ens_wf': (0.0383, 0.0812, 0.47), 'spread': (1.0107, 0.0747, 13.52)}
+mki_wf alone: {'const': (-0.2566, 0.2469, -1.04), 'mki_wf': (1.1088, 0.0477, 23.26)} resid sd 13.062
+   with spread: {'const': (-0.1668, 0.2402, -0.69), 'mki_wf': (0.1315, 0.084, 1.57), 'spread': (0.9568, 0.0681, 14.04)} resid sd 12.668
+   no intercept: {'mki_wf': (0.1187, 0.0821, 1.45), 'spread': (0.958, 0.0681, 14.06)}
+spread alone: {'const': (-0.0813, 0.2349, -0.35), 'spread': (1.0456, 0.0373, 28.05)} resid sd 12.671
+2015 2020 n 1604 {'ens': (0.1262, 0.114, 1.11), 'spread': (0.8992, 0.1087, 8.27)}
+2021 2026 n 1617 {'ens': (-0.0459, 0.1171, -0.39), 'spread': (1.1172, 0.1036, 10.78)}
+
+== total ~ model + closing total ==
+odt_wf {'const': (8.7835, 3.4143, 2.57), 'odt_wf': (-0.3875, 0.112, -3.46), 'total_line': (1.2051, 0.0826, 14.59)} resid sd 13.204
+odjt_wf {'const': (5.0445, 2.8378, 1.78), 'odjt_wf': (-0.2905, 0.0912, -3.19), 'total_line': (1.1902, 0.0835, 14.26)} resid sd 13.208
+mkit_wf {'const': (5.0121, 3.1835, 1.57), 'mkit_wf': (-0.2427, 0.1129, -2.15), 'total_line': (1.1427, 0.0893, 12.8)} resid sd 13.217
+total_line alone: {'const': (1.0086, 2.518, 0.4), 'total_line': (0.9874, 0.0557, 17.72)} resid sd 13.226
+
+== ATS when the model disagrees with the closing spread (bet the model's side at -110) ==
+elo_wf
+   |diff| in [0,1):  405-417-17  win% 0.493 (n=822, z vs 50% -0.42)  ROI@-110 -5.819%
+   |diff| in [1,2):  331-363-20  win% 0.477 (n=694, z vs 50% -1.21)  ROI@-110 -8.696%
+   |diff| in [2,3):  310-287-20  win% 0.519 (n=597, z vs 50% +0.94)  ROI@-110 -0.840%
+   |diff| in [3,99):  526-500-25  win% 0.513 (n=1026, z vs 50% +0.81)  ROI@-110 -2.076%
+   |diff| in [1,99):  1167-1150-65  win% 0.504 (n=2317, z vs 50% +0.35)  ROI@-110 -3.740%
+   |diff| in [2,99):  836-787-45  win% 0.515 (n=1623, z vs 50% +1.22)  ROI@-110 -1.619%
+   |diff| in [4,99):  326-291-15  win% 0.528 (n=617, z vs 50% +1.41)  ROI@-110 +0.849%
+   |diff| in [5,99):  175-162-5  win% 0.519 (n=337, z vs 50% +0.71)  ROI@-110 -0.851%
+   |diff| in [0,99):  1572-1567-82  win% 0.501 (n=3139, z vs 50% +0.09)  ROI@-110 -4.282%
+pth_wf
+   |diff| in [0,1):  461-445-23  win% 0.509 (n=906, z vs 50% +0.53)  ROI@-110 -2.789%
+   |diff| in [1,2):  390-407-22  win% 0.489 (n=797, z vs 50% -0.60)  ROI@-110 -6.405%
+   |diff| in [2,3):  264-277-17  win% 0.488 (n=541, z vs 50% -0.56)  ROI@-110 -6.631%
+   |diff| in [3,99):  455-440-20  win% 0.508 (n=895, z vs 50% +0.50)  ROI@-110 -2.881%
+   |diff| in [1,99):  1109-1124-59  win% 0.497 (n=2233, z vs 50% -0.32)  ROI@-110 -5.053%
+   |diff| in [2,99):  719-717-37  win% 0.501 (n=1436, z vs 50% +0.05)  ROI@-110 -4.302%
+   |diff| in [4,99):  271-264-12  win% 0.507 (n=535, z vs 50% +0.30)  ROI@-110 -3.224%
+   |diff| in [5,99):  148-134-5  win% 0.525 (n=282, z vs 50% +0.83)  ROI@-110 +0.190%
+   |diff| in [0,99):  1570-1569-82  win% 0.500 (n=3139, z vs 50% +0.02)  ROI@-110 -4.400%
+ridge_wf
+   |diff| in [0,1):  436-441-23  win% 0.497 (n=877, z vs 50% -0.17)  ROI@-110 -4.960%
+   |diff| in [1,2):  378-374-25  win% 0.503 (n=752, z vs 50% +0.15)  ROI@-110 -3.908%
+   |diff| in [2,3):  293-291-13  win% 0.502 (n=584, z vs 50% +0.08)  ROI@-110 -4.127%
+   |diff| in [3,99):  461-465-21  win% 0.498 (n=926, z vs 50% -0.13)  ROI@-110 -4.848%
+   |diff| in [1,99):  1132-1130-59  win% 0.500 (n=2262, z vs 50% +0.04)  ROI@-110 -4.348%
+   |diff| in [2,99):  754-756-34  win% 0.499 (n=1510, z vs 50% -0.05)  ROI@-110 -4.569%
+   |diff| in [4,99):  263-274-10  win% 0.490 (n=537, z vs 50% -0.47)  ROI@-110 -6.382%
+   |diff| in [5,99):  150-151-6  win% 0.498 (n=301, z vs 50% -0.06)  ROI@-110 -4.768%
+   |diff| in [0,99):  1568-1571-82  win% 0.500 (n=3139, z vs 50% -0.05)  ROI@-110 -4.519%
+ens_wf
+   |diff| in [0,1):  475-447-25  win% 0.515 (n=922, z vs 50% +0.92)  ROI@-110 -1.603%
+   |diff| in [1,2):  378-428-22  win% 0.469 (n=806, z vs 50% -1.76)  ROI@-110 -10.189%
+   |diff| in [2,3):  282-270-18  win% 0.511 (n=552, z vs 50% +0.51)  ROI@-110 -2.392%
+   |diff| in [3,99):  440-419-17  win% 0.512 (n=859, z vs 50% +0.72)  ROI@-110 -2.169%
+   |diff| in [1,99):  1100-1117-57  win% 0.496 (n=2217, z vs 50% -0.36)  ROI@-110 -5.145%
+   |diff| in [2,99):  722-689-35  win% 0.512 (n=1411, z vs 50% +0.88)  ROI@-110 -2.257%
+   |diff| in [4,99):  237-235-12  win% 0.502 (n=472, z vs 50% +0.09)  ROI@-110 -4.038%
+   |diff| in [5,99):  131-124-4  win% 0.514 (n=255, z vs 50% +0.44)  ROI@-110 -1.895%
+   |diff| in [0,99):  1575-1564-82  win% 0.502 (n=3139, z vs 50% +0.20)  ROI@-110 -4.104%
+by season, ens, |diff|>=2
+   2015 56-47-6  win% 0.544 (n=103, z vs 50% +0.89)  ROI@-110 +3.586%
+   2016 53-57-2  win% 0.482 (n=110, z vs 50% -0.38)  ROI@-110 -7.873%
+   2017 58-58-4  win% 0.500 (n=116, z vs 50% +0.00)  ROI@-110 -4.394%
+   2018 66-61-4  win% 0.520 (n=127, z vs 50% +0.44)  ROI@-110 -0.763%
+   2019 60-50-5  win% 0.545 (n=110, z vs 50% +0.95)  ROI@-110 +3.953%
+   2020 66-51-0  win% 0.564 (n=117, z vs 50% +1.39)  ROI@-110 +7.692%
+   2021 64-69-1  win% 0.481 (n=133, z vs 50% -0.43)  ROI@-110 -8.073%
+   2022 75-66-3  win% 0.532 (n=141, z vs 50% +0.76)  ROI@-110 +1.515%
+   2023 57-63-4  win% 0.475 (n=120, z vs 50% -0.55)  ROI@-110 -9.018%
+   2024 80-66-2  win% 0.548 (n=146, z vs 50% +1.16)  ROI@-110 +4.545%
+   2025 48-58-1  win% 0.453 (n=106, z vs 50% -0.97)  ROI@-110 -13.424%
+   2026 39-43-3  win% 0.476 (n=82, z vs 50% -0.44)  ROI@-110 -8.877%
+
+== Totals: O/U when model disagrees with closing total ==
+odt_wf
+   |diff| in [0,1):  447-481-8  win% 0.482 (n=928, z vs 50% -1.12)  ROI@-110 -7.974%
+   |diff| in [1,2):  408-394-5  win% 0.509 (n=802, z vs 50% +0.49)  ROI@-110 -2.861%
+   |diff| in [2,3):  297-285-5  win% 0.510 (n=582, z vs 50% +0.50)  ROI@-110 -2.555%
+   |diff| in [3,99):  414-467-10  win% 0.470 (n=881, z vs 50% -1.79)  ROI@-110 -10.172%
+   |diff| in [1,99):  1119-1146-20  win% 0.494 (n=2265, z vs 50% -0.57)  ROI@-110 -5.634%
+   |diff| in [2,99):  711-752-15  win% 0.486 (n=1463, z vs 50% -1.07)  ROI@-110 -7.147%
+   |diff| in [4,99):  219-249-5  win% 0.468 (n=468, z vs 50% -1.39)  ROI@-110 -10.552%
+   |diff| in [0,99):  1566-1627-28  win% 0.490 (n=3193, z vs 50% -1.08)  ROI@-110 -6.314%
+    model says over by 2+ 378-424-8  win% 0.471 (n=802, z vs 50% -1.62)  ROI@-110 -9.921%
+    model says under by 2+ 333-328-7  win% 0.504 (n=661, z vs 50% +0.19)  ROI@-110 -3.783%
+odjt_wf
+   |diff| in [0,1):  450-451-10  win% 0.499 (n=901, z vs 50% -0.03)  ROI@-110 -4.600%
+   |diff| in [1,2):  410-395-1  win% 0.509 (n=805, z vs 50% +0.53)  ROI@-110 -2.763%
+   |diff| in [2,3):  302-313-7  win% 0.491 (n=615, z vs 50% -0.44)  ROI@-110 -6.182%
+   |diff| in [3,99):  412-460-10  win% 0.472 (n=872, z vs 50% -1.63)  ROI@-110 -9.689%
+   |diff| in [1,99):  1124-1168-18  win% 0.490 (n=2292, z vs 50% -0.92)  ROI@-110 -6.328%
+   |diff| in [2,99):  714-773-17  win% 0.480 (n=1487, z vs 50% -1.53)  ROI@-110 -8.239%
+   |diff| in [4,99):  220-261-6  win% 0.457 (n=481, z vs 50% -1.87)  ROI@-110 -12.526%
+   |diff| in [0,99):  1574-1619-28  win% 0.493 (n=3193, z vs 50% -0.80)  ROI@-110 -5.840%
+    model says over by 2+ 379-420-9  win% 0.474 (n=799, z vs 50% -1.45)  ROI@-110 -9.338%
+    model says under by 2+ 335-353-8  win% 0.487 (n=688, z vs 50% -0.69)  ROI@-110 -6.962%
+
+== blanket strategies at the closing line, 2015-2026 ==
+2015-2026 home 1499-1571-81  win% 0.488 (n=3070, z vs 50% -1.30)  ROI@-110 -6.610%
+2015-2026 home dogs 579-571-27  win% 0.503 (n=1150, z vs 50% +0.24)  ROI@-110 -3.792%
+2015-2026 home favs 917-999-54  win% 0.479 (n=1916, z vs 50% -1.87)  ROI@-110 -8.394%
+2015-2026 underdog (pick'em skipped as home) 1611-1528-82  win% 0.513 (n=3139, z vs 50% +1.48)  ROI@-110 -1.970%
+2015-2026 over 1567-1626-28  win% 0.491 (n=3193, z vs 50% -1.04)  ROI@-110 -6.254%
+1999-2014 home 2012-2084-119  win% 0.491 (n=4096, z vs 50% -1.12)  ROI@-110 -6.048%
+1999-2014 home dogs 661-654-42  win% 0.503 (n=1315, z vs 50% +0.19)  ROI@-110 -3.912%
+1999-2014 home favs 1338-1416-77  win% 0.486 (n=2754, z vs 50% -1.49)  ROI@-110 -7.052%
+1999-2014 underdog (pick'em skipped as home) 2107-2021-120  win% 0.510 (n=4128, z vs 50% +1.34)  ROI@-110 -2.485%
+1999-2014 over 2080-2090-78  win% 0.499 (n=4170, z vs 50% -0.15)  ROI@-110 -4.687%
+
+== Section 8: SD around the closing numbers ==
+1999-2014 n 4248 margin: mean 0.128 sd 13.538 mae 10.600 | total: mean 0.921 sd 13.554 mae 10.745 | corr(e,t) 0.028
+2015-2026 n 3221 margin: mean 0.002 sd 12.672 mae 9.778 | total: mean 0.438 sd 13.224 mae 10.446 | corr(e,t) 0.018
+2021-2026 n 1617 margin: mean 0.416 sd 12.559 mae 9.710 | total: mean 0.597 sd 13.096 mae 10.337 | corr(e,t) 0.024
+1999-2026 n 7469 margin: mean 0.074 sd 13.171 mae 10.246 | total: mean 0.712 sd 13.414 mae 10.616 | corr(e,t) 0.024
+SD of margin error by |spread| bucket, 2015+
+  |spread| [0.0,2.5) n 411 sd 12.53 mae 9.68
+  |spread| [2.5,3.5) n 797 sd 13.26 mae 10.04
+  |spread| [3.5,6.5) n 950 sd 12.27 mae 9.40
+  |spread| [6.5,9.5) n 625 sd 12.84 mae 9.95
+  |spread| [9.5,30.0) n 438 sd 12.33 mae 9.97
+SD of margin error by closing total bucket, 2015+ (and all seasons)
+   2015+ total_line [0,40) n 309 margin sd 13.24 total sd 13.33
+   2015+ total_line [40,43) n 620 margin sd 12.05 total sd 12.58
+   2015+ total_line [43,46) n 886 margin sd 12.75 total sd 12.95
+   2015+ total_line [46,49) n 765 margin sd 13.01 total sd 13.71
+   2015+ total_line [49,52) n 385 margin sd 12.37 total sd 13.43
+   2015+ total_line [52,70) n 256 margin sd 12.43 total sd 13.80
+   all total_line [0,40) n 1662 margin sd 13.22 total sd 13.60
+   all total_line [40,43) n 1518 margin sd 12.78 total sd 13.04
+   all total_line [43,46) n 1864 margin sd 13.67 total sd 13.29
+   all total_line [46,49) n 1396 margin sd 13.01 total sd 13.59
+   all total_line [49,52) n 622 margin sd 12.60 total sd 13.32
+   all total_line [52,70) n 407 margin sd 13.49 total sd 14.11
+squared margin error ~ total_line, |spread| (all seasons): {'const': (173.5761, 5.5766, 31.13), 'total_line-44': (-0.0016, 0.6054, -0.0), 'abs_spread': (-0.0242, 0.8494, -0.03)}
+squared total error ~ total_line (all seasons): {'const': (180.7274, 3.1724, 56.97), 'total_line-44': (0.7708, 0.6907, 1.12)}
+margin err skew 0.103 excess kurtosis 0.364  P(|z|>1) 0.289 (normal .317)  P(|z|>2) 0.054 (normal .0455)
+total err skew 0.317 excess kurtosis 0.236  P(|z|>1) 0.307 (normal .317)  P(|z|>2) 0.048 (normal .0455)
+              n   pred  actual
+bucket                        
+(0.0, 0.2]   49  0.150   0.204
+(0.2, 0.3]  199  0.262   0.206
+(0.3, 0.4]  409  0.356   0.320
+(0.4, 0.5]  557  0.430   0.436
+(0.5, 0.6]  646  0.573   0.546
+(0.6, 0.7]  691  0.648   0.656
+(0.7, 0.8]  471  0.744   0.764
+(0.8, 1.0]  188  0.859   0.899

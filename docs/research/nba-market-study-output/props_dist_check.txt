@@ -1,0 +1,24 @@
+
+## D1. Candidates per stat, fitted on 2024-25, scored on 2025-26 (calibration error in percentage points)
+| stat | distribution | nearest_line_calibration_error | nearest_line_log_loss | calls_near_60 (n, right %) | over_calls_near_60 (n, right %) | under_calls_near_60 (n, right %) | grid_calibration_error | grid_log_loss | grid_calls_near_60 (n, right %) |
+|---|---|---|---|---|---|---|---|---|---|
+| points | normal, the product's sd | 0.9 | 0.6923 | 0, nan | 0, nan | 0, nan | 1.19 | 0.5372 | 18794, 61.3 |
+| points | normal, var = a + b * mean, level corrected | 2.57 | 0.6919 | 0, nan | 0, nan | 0, nan | 1.46 | 0.5369 | 18187, 60.6 |
+| points | same with the skew term | 0.92 | 0.6907 | 6, 33.3 | 0, nan | 6, 33.3 | 0.7 | 0.5361 | 11080, 61.1 |
+| points | neg. binomial, var = phi * mean | 3.62 | 0.6947 | 3820, 53.9 | 0, nan | 3820, 53.9 | 1.73 | 0.5387 | 10215, 61.0 |
+| points | neg. binomial, var = a + b * mean | 3.55 | 0.6959 | 3752, 53.0 | 0, nan | 3752, 53.0 | 1.7 | 0.5381 | 10734, 59.9 |
+| rebounds | normal, the product's sd | 3.92 | 0.6889 | 985, 60.4 | 509, 55.8 | 476, 65.3 | 2.34 | 0.5342 | 10618, 60.7 |
+| rebounds | normal, var = a + b * mean, level corrected | 5.23 | 0.6888 | 1464, 59.1 | 771, 54.0 | 693, 64.8 | 3.1 | 0.5331 | 10400, 60.2 |
+| rebounds | same with the skew term | 0.83 | 0.6833 | 4457, 60.4 | 15, 60.0 | 4442, 60.4 | 0.8 | 0.53 | 9830, 60.0 |
+| rebounds | neg. binomial, var = phi * mean | 0.48 | 0.684 | 3745, 60.2 | 0, nan | 3745, 60.2 | 0.74 | 0.5301 | 9810, 60.2 |
+| rebounds | neg. binomial, var = a + b * mean | 0.43 | 0.6839 | 3810, 60.4 | 0, nan | 3810, 60.4 | 0.66 | 0.5301 | 9925, 60.4 |
+| assists | normal, the product's sd | 2.75 | 0.6859 | 3521, 60.2 | 1844, 56.6 | 1677, 64.3 | 1.49 | 0.4945 | 8072, 60.4 |
+| assists | normal, var = a + b * mean, level corrected | 3.88 | 0.6862 | 3529, 59.2 | 1795, 54.9 | 1734, 63.6 | 2.18 | 0.4931 | 7887, 59.9 |
+| assists | same with the skew term | 1.48 | 0.6836 | 4331, 57.8 | 411, 60.8 | 3920, 57.5 | 0.75 | 0.4908 | 7419, 59.0 |
+| assists | neg. binomial, var = phi * mean | 1.83 | 0.685 | 3659, 56.6 | 108, 61.1 | 3551, 56.5 | 0.69 | 0.4912 | 7387, 58.7 |
+| assists | neg. binomial, var = a + b * mean | 2.32 | 0.6862 | 3622, 56.5 | 0, nan | 3622, 56.5 | 0.75 | 0.4913 | 7508, 59.5 |
+| threes | normal, the product's sd | 5.47 | 0.6805 | 4333, 59.6 | 2156, 54.5 | 2177, 64.7 | 2.95 | 0.5175 | 4888, 60.2 |
+| threes | normal, var = a + b * mean, level corrected | 6.88 | 0.6807 | 4556, 59.2 | 2280, 52.1 | 2276, 66.3 | 3.64 | 0.515 | 5010, 59.6 |
+| threes | same with the skew term | 1.35 | 0.6712 | 2982, 61.0 | 609, 60.6 | 2373, 61.1 | 1.28 | 0.5111 | 4679, 60.0 |
+| threes | neg. binomial, var = phi * mean | 0.98 | 0.6713 | 2907, 60.6 | 338, 62.4 | 2569, 60.3 | 0.76 | 0.5112 | 4887, 60.2 |
+| threes | neg. binomial, var = a + b * mean | 1.01 | 0.6727 | 2492, 60.4 | 0, nan | 2492, 60.4 | 0.76 | 0.5118 | 4730, 60.1 |

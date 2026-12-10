@@ -1,0 +1,200 @@
+{
+ "home": {
+  "id": "leicester",
+  "name": "Leicester",
+  "elo": 1466,
+  "elo_basis": "measured",
+  "league": "Championship",
+  "country": "England",
+  "elo_effective": 1466,
+  "elo_delta": 0
+ },
+ "away": {
+  "id": "sheffield-weds",
+  "name": "Sheffield Weds",
+  "elo": 1295,
+  "elo_basis": "measured",
+  "league": "Championship",
+  "country": "England",
+  "elo_effective": 1295,
+  "elo_delta": 0
+ },
+ "neutral_venue": false,
+ "expected_goals": {
+  "home": 1.91,
+  "away": 0.89
+ },
+ "model_detail": {
+  "dc": [
+   1.81,
+   0.98
+  ],
+  "elo": [
+   1.95,
+   0.86
+  ],
+  "elo_weight": 0.75,
+  "elo_diff": 171.0,
+  "uses_xg": false,
+  "first_half_share": 0.4447
+ },
+ "context_applied": null,
+ "verdict": {
+  "call": "Leicester win",
+  "confidence": 0.604,
+  "predicted_score": "1-1"
+ },
+ "margin_note": "Tough to call: 58% of the time this ends level or is settled by a single goal, so expect it tight either way.",
+ "markets": {
+  "one_x_two": {
+   "home": 0.604,
+   "draw": 0.2377,
+   "away": 0.1584,
+   "fair_odds": {
+    "home": 1.66,
+    "draw": 4.21,
+    "away": 6.31
+   }
+  },
+  "double_chance": {
+   "1X": 0.8416,
+   "X2": 0.396,
+   "12": 0.7623,
+   "fair_odds": {
+    "1X": 1.19,
+    "X2": 2.53,
+    "12": 1.31
+   }
+  },
+  "draw_no_bet": {
+   "home": 0.7923,
+   "away": 0.2077
+  },
+  "totals": {
+   "0.5": {
+    "over": 0.9289,
+    "under": 0.0711,
+    "fair_over": 1.08,
+    "fair_under": 14.06
+   },
+   "1.5": {
+    "over": 0.7792,
+    "under": 0.2208,
+    "fair_over": 1.28,
+    "fair_under": 4.53
+   },
+   "2.5": {
+    "over": 0.5305,
+    "under": 0.4695,
+    "fair_over": 1.89,
+    "fair_under": 2.13
+   },
+   "3.5": {
+    "over": 0.308,
+    "under": 0.692,
+    "fair_over": 3.25,
+    "fair_under": 1.45
+   },
+   "4.5": {
+    "over": 0.1523,
+    "under": 0.8477,
+    "fair_over": 6.57,
+    "fair_under": 1.18
+   }
+  },
+  "btts": {
+   "yes": 0.5117,
+   "no": 0.4883,
+   "fair_yes": 1.95,
+   "fair_no": 2.05
+  },
+  "clean_sheet": {
+   "home": 0.4117,
+   "away": 0.1477,
+   "fair_odds": {
+    "home": 2.43,
+    "away": 6.77
+   }
+  },
+  "handicaps": {
+   "home -2.5": 0.1779,
+   "home -1.5": 0.3671,
+   "home +1.5": 0.946,
+   "home +2.5": 0.9867
+  },
+  "margins": {
+   "home_by_2_plus": 0.3671,
+   "home_by_1": 0.2369,
+   "draw": 0.2377,
+   "away_by_1": 0.1044,
+   "away_by_2_plus": 0.054
+  },
+  "correct_scores": [
+   {
+    "score": "1-1",
+    "prob": 0.1135,
+    "fair_odds": 8.81
+   },
+   {
+    "score": "2-0",
+    "prob": 0.1112,
+    "fair_odds": 8.99
+   },
+   {
+    "score": "1-0",
+    "prob": 0.106,
+    "fair_odds": 9.43
+   },
+   "... 5 more"
+  ],
+  "first_goal": {
+   "home": 0.6345,
+   "away": 0.2944,
+   "none": 0.0711
+  },
+  "half_time": {
+   "home": 0.435,
+   "draw": 0.4123,
+   "away": 0.1527,
+   "score": "0-0",
+   "score_prob": 0.2976,
+   "over_05": 0.7024,
+   "over_15": 0.3633
+  }
+ },
+ "score_matrix": [
+  [
+   0.07114,
+   0.04365,
+   0.02395,
+   "... 4 more"
+  ],
+  [
+   0.106,
+   0.11354,
+   0.04579,
+   "... 4 more"
+  ],
+  [
+   0.11123,
+   0.0987,
+   0.04379,
+   "... 4 more"
+  ],
+  "... 4 more"
+ ],
+ "likely_scorers": {
+  "Leicester": [],
+  "Sheffield Weds": []
+ },
+ "likely_assisters": {
+  "Leicester": [],
+  "Sheffield Weds": []
+ },
+ "absences": {
+  "home": [],
+  "away": []
+ },
+ "caveats": [],
+ "elo_note": "Ratings are re-learned from every new result at each data refresh (last: 2026-12-10T01:21:03); the effective numbers additionally discount players missing today."
+}

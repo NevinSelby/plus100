@@ -1,0 +1,133 @@
+{
+ "summary": {
+  "played": 4,
+  "wins_home": 2,
+  "draws": 2,
+  "wins_away": 0,
+  "goals_home": 6,
+  "goals_away": 3,
+  "avg_goals_per_match": 2.25,
+  "first_meeting": "2023-11-29"
+ },
+ "meetings": [
+  {
+   "date": "2026-04-06",
+   "home": "Sheffield Weds",
+   "away": "Leicester",
+   "score": "1-1"
+  },
+  {
+   "date": "2025-08-10",
+   "home": "Leicester",
+   "away": "Sheffield Weds",
+   "score": "2-1"
+  },
+  {
+   "date": "2024-02-13",
+   "home": "Leicester",
+   "away": "Sheffield Weds",
+   "score": "2-0"
+  },
+  "... 1 more"
+ ],
+ "form": {
+  "home": [
+   {
+    "date": "2026-05-02",
+    "opponent": "Blackburn",
+    "venue": "A",
+    "score": "1-0",
+    "result": "W"
+   },
+   {
+    "date": "2026-04-24",
+    "opponent": "Millwall",
+    "venue": "H",
+    "score": "1-1",
+    "result": "D"
+   },
+   {
+    "date": "2026-04-21",
+    "opponent": "Hull",
+    "venue": "H",
+    "score": "2-2",
+    "result": "D"
+   },
+   "... 5 more"
+  ],
+  "away": [
+   {
+    "date": "2026-05-02",
+    "opponent": "West Brom",
+    "venue": "H",
+    "score": "2-1",
+    "result": "W"
+   },
+   {
+    "date": "2026-04-25",
+    "opponent": "Oxford",
+    "venue": "A",
+    "score": "1-4",
+    "result": "L"
+   },
+   {
+    "date": "2026-04-22",
+    "opponent": "Middlesbrough",
+    "venue": "A",
+    "score": "0-1",
+    "result": "L"
+   },
+   "... 5 more"
+  ]
+ },
+ "elo_history": {
+  "home": [
+   [
+    "2025-02-15",
+    1512
+   ],
+   [
+    "2025-02-21",
+    1497
+   ],
+   [
+    "2025-02-27",
+    1490
+   ],
+   "... 57 more"
+  ],
+  "away": [
+   [
+    "2025-02-15",
+    1424
+   ],
+   [
+    "2025-02-21",
+    1416
+   ],
+   [
+    "2025-02-28",
+    1407
+   ],
+   "... 57 more"
+  ]
+ },
+ "teams": {
+  "home": {
+   "name": "Leicester",
+   "league": "Championship",
+   "elo": 1466.2,
+   "country": "England",
+   "matches_in_data": 472,
+   "last_match": "2026-05-02"
+  },
+  "away": {
+   "name": "Sheffield Weds",
+   "league": "Championship",
+   "elo": 1295.2,
+   "country": "England",
+   "matches_in_data": 460,
+   "last_match": "2026-05-02"
+  }
+ }
+}

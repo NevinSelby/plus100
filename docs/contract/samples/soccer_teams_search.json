@@ -1,0 +1,32 @@
+[
+ {
+  "id": "arsenal",
+  "name": "Arsenal",
+  "league": "Premier League",
+  "country": "England",
+  "scope": "club",
+  "elo": 2063.8,
+  "elo_basis": "measured",
+  "active": true
+ },
+ {
+  "id": "arsenal-sarandi",
+  "name": "Arsenal Sarandi",
+  "league": "Primera División",
+  "country": "Argentina",
+  "scope": "club",
+  "elo": 1549.2,
+  "elo_basis": "estimate",
+  "active": false
+ },
+ {
+  "id": "arsenal-tula",
+  "name": "Arsenal Tula",
+  "league": "Premier League",
+  "country": "Russia",
+  "scope": "club",
+  "elo": 1256.9,
+  "elo_basis": "measured",
+  "active": false
+ }
+]

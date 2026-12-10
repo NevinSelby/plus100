@@ -1,0 +1,33 @@
+{
+ "games": 6917,
+ "data_from": "2021-10-19",
+ "data_to": "2026-12-09",
+ "season": "2026-27",
+ "eval": {
+  "season": "2025-26",
+  "games": 1316,
+  "accuracy": 0.671,
+  "brier": 0.209,
+  "spread_mae": 11.54,
+  "method": "parameters fitted on the seasons before the evaluated season"
+ },
+ "fit": {
+  "points_per_elo": 0.034,
+  "home_court_pts": 1.98,
+  "home_elo": 59.5,
+  "sd_margin": 14.15,
+  "sd_total": 19.88,
+  "half_share": 0.502,
+  "league_total": 229.9,
+  "b2b_pts": 1.4,
+  "seasons": [
+   2022,
+   2023,
+   2024,
+   "... 3 more"
+  ],
+  "games": 6917,
+  "method": "margin regressed on the raw Elo gap over every stored non-neutral game: slope = points per Elo point, intercept = home court; the Elo home bonus is intercept / slope. League total and its spread are from the latest two seasons. Back-to-back cost (1.4 points) is assumed, not fitted."
+ },
+ "note": "Elo with a margin-of-victory multiplier, re-fitted on every refresh. The slope from rating gap to points and both spreads are measured on the stored games, not assumed. Walk-forward accuracy is on the most recent full season."
+}

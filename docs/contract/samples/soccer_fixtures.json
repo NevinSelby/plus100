@@ -1,0 +1,56 @@
+{
+ "fixtures": [
+  {
+   "home_id": "leicester",
+   "away_id": "sheffield-weds",
+   "home": "Leicester",
+   "away": "Sheffield Weds",
+   "home_elo": 1466.2,
+   "away_elo": 1295.2,
+   "league": "E2",
+   "country": "",
+   "kickoff": "2026-12-10T20:00+00:00",
+   "time_tbc": false,
+   "kicked_off": false,
+   "odds": {
+    "home": 1.68,
+    "draw": 4.09,
+    "away": 4.23
+   },
+   "rank": 20
+  },
+  {
+   "home_id": "cruz-azul",
+   "away_id": "guadalajara-chivas",
+   "home": "Cruz Azul",
+   "away": "Guadalajara Chivas",
+   "home_elo": 1786.1,
+   "away_elo": 1729.4,
+   "league": "Liga MX",
+   "country": "Mexico",
+   "kickoff": "2026-12-11T02:00+00:00",
+   "time_tbc": false,
+   "kicked_off": false,
+   "odds": null,
+   "rank": 12
+  },
+  {
+   "home_id": "corum",
+   "away_id": "amedspor",
+   "home": "Corum",
+   "away": "Amedspor",
+   "home_elo": 1350.9,
+   "away_elo": 1399.6,
+   "league": "Super Lig",
+   "country": "Turkey",
+   "kickoff": "2026-12-11T17:00+00:00",
+   "time_tbc": false,
+   "kicked_off": false,
+   "odds": null,
+   "rank": 9
+  },
+  "... 9 more"
+ ],
+ "count": 65,
+ "note": "Live listings straight from the sportsbooks, refreshed every half hour."
+}

@@ -1,0 +1,15 @@
+Pinnacle rows on/after 2025-07-23: main close 2282  extra close 1686  main pre 2267
+closing   2019-07 to 2025-07-22    main  n= 33258  LL Pinnacle 0.9876  LL average 0.9880  Pinnacle minus average -3.7e-4 [-6.0, -1.4]
+closing   2019-07 to 2025-07-22    extra n= 27177  LL Pinnacle 1.0056  LL average 1.0058  Pinnacle minus average -2.5e-4 [-5.1, +0.2]
+closing   2022-07 to 2025-07-22    main  n= 16688  LL Pinnacle 0.9791  LL average 0.9797  Pinnacle minus average -6.5e-4 [-9.8, -3.2]
+closing   2022-07 to 2025-07-22    extra n= 14545  LL Pinnacle 1.0053  LL average 1.0056  Pinnacle minus average -3.1e-4 [-6.7, +0.6]
+closing   2024-07 to 2025-07-22    main  n=  5480  LL Pinnacle 0.9817  LL average 0.9820  Pinnacle minus average -3.3e-4 [-8.9, +2.3]
+closing   2024-07 to 2025-07-22    extra n=  4996  LL Pinnacle 1.0059  LL average 1.0061  Pinnacle minus average -2.0e-4 [-7.8, +3.8]
+closing   from 2025-07-23          main  n=  2280  LL Pinnacle 0.9935  LL average 0.9934  Pinnacle minus average +1.2e-4 [-15.0, +17.3]
+closing   from 2025-07-23          extra n=  1606  LL Pinnacle 1.0084  LL average 1.0068  Pinnacle minus average +16.8e-4 [-12.2, +45.8]
+pre-match 2019-07 to 2025-07-22    main  n= 33159  LL Pinnacle 0.9912  LL average 0.9915  Pinnacle minus average -2.7e-4 [-4.6, -0.8]
+pre-match 2022-07 to 2025-07-22    main  n= 16674  LL Pinnacle 0.9830  LL average 0.9834  Pinnacle minus average -4.0e-4 [-6.7, -1.3]
+pre-match 2024-07 to 2025-07-22    main  n=  5482  LL Pinnacle 0.9852  LL average 0.9856  Pinnacle minus average -3.8e-4 [-8.5, +0.9]
+pre-match from 2025-07-23          main  n=  2266  LL Pinnacle 0.9951  LL average 0.9950  Pinnacle minus average +1.4e-4 [-9.0, +11.9]
+2022-07 to 2025-07-22: n=16669 mean abs move pre->close: Pinnacle 1.98 pts, average 1.78 pts; mean abs gap Pinnacle close vs average close 0.52 pts
+from 2025-07-23: n=2260 mean abs move pre->close: Pinnacle 1.59 pts, average 1.73 pts; mean abs gap Pinnacle close vs average close 0.90 pts

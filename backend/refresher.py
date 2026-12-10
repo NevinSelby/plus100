@@ -13,6 +13,7 @@ import datetime as dt
 import threading
 import time
 
+from . import sports
 from .data_store import CACHE, DATA, fetch_file, get_store, season_code, season_start, source_jobs
 
 REFRESH_HOURS = 3
@@ -115,6 +116,18 @@ def _start_prewarm() -> None:
         pass
 
 
+def refresh_leagues() -> None:
+    """Results, schedules and lines of every league that has its own module,
+    then a warm model for each so the first visitor does not wait for a build."""
+    for league in sports.module_leagues():
+        try:
+            mod = sports.module(league)
+            mod.refresh()
+            mod.model()
+        except Exception as e:  # noqa: BLE001 (one league failing must not stop the rest)
+            state["last_error"] = f"{league} refresh: {str(e)[:120]}"
+
+
 def refresh_now() -> None:
     """Download fresh data and hot-swap a rebuilt store into the app."""
     from . import app as app_module
@@ -126,11 +139,7 @@ def refresh_now() -> None:
             changed |= refresh_recent_results(app_module.store)
         except Exception as e:  # noqa: BLE001
             state["last_error"] = f"recent results: {e}"
-        try:
-            from .nba import refresh_games             # last night's NBA results
-            refresh_games()
-        except Exception as e:  # noqa: BLE001
-            state["last_error"] = f"nba refresh: {e}"
+        refresh_leagues()
         try:
             from .xg import refresh as refresh_xg      # live xG strengths + scorers
             changed |= refresh_xg(app_module.store.registry)
@@ -185,14 +194,7 @@ def start_background() -> None:
             state["last_ts"] = time.time()
             _start_prewarm()
 
-    def nba_first():
-        # the NBA append is a handful of scoreboard calls; it must not wait behind
-        # the football downloads, or a fresh instance serves last season's ratings
-        try:
-            from .nba import refresh_games
-            refresh_games()
-        except Exception as e:  # noqa: BLE001
-            state["last_error"] = f"nba boot refresh: {e}"
-
-    threading.Thread(target=nba_first, daemon=True, name="plus100-nba-boot").start()
+    # the league refreshes are a handful of calls each; they must not wait behind
+    # the soccer downloads, or a fresh instance serves stale ratings
+    threading.Thread(target=refresh_leagues, daemon=True, name="plus100-leagues-boot").start()
     threading.Thread(target=once, daemon=True, name="plus100-refresher").start()

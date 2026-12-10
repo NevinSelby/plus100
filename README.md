@@ -1,100 +1,57 @@
-# Plus100 — Football Match Predictor
+# Plus100
 
-A statistical football match predictor: pick any two teams (clubs or national sides,
-across 33 competitions) and get calibrated probabilities for every major market,
-plus full head-to-head history.
+Fair prices for soccer, basketball (NBA), football (NFL and college) and tennis,
+set beside the sportsbooks' prices. One FastAPI process serves the API and the
+website; the phone app in `mobile/` talks to the same API.
+
+## What it does
+
+- **Predict**: any match or game priced from real results. When a sportsbook
+  line exists the page prices from it and shows our model as a second opinion;
+  when none exists the model is the price. Every page carries the read (what
+  moves the number, how far to trust it) and a worked explanation written with
+  that game's own numbers.
+- **Edge board**: every posted price against the fair price worked out from all
+  the books (margin removed, sharp book weighted most). A bet is listed only
+  when the best available price beats it by enough to matter. Stakes are a
+  share of Kelly, capped per bet and per day.
+- **Journal**: your logged bets and their closing line value, kept on the device.
+- **Report card**: each league's model replayed on games it had not seen, beside
+  the closing line.
+
+The research behind those choices is in `docs/research/` (start with
+`pro-strategy.md` and `market-engine.md`). The short version: in every sport
+measured, the closing line beat the model, so value is only ever called from
+price against fair price.
+
+## Layout
+
+| Path | What lives there |
+|---|---|
+| `backend/sports.py` | the registry: sports, their leagues and the module behind each |
+| `backend/app.py` | routes; soccer's own, then one generic set for every other league |
+| `backend/edge.py` | the market engine: de-vig, fair price, value rule, stakes, shared scans |
+| `backend/stats.py`, `margin.py`, `analysis.py` | shared distributions, margin-league tables, the read |
+| `backend/nba.py`, `nfl.py`, `cfb.py`, `tennis.py` | one module per league |
+| `backend/model.py`, `data_store.py`, `bestbets.py`, `fpl.py`, `xg.py` | soccer |
+| `frontend/` | the website (plain HTML, CSS and JavaScript) |
+| `mobile/App.js` | the Expo app |
+| `docs/contract/` | the API contract and `verify_contract.py`, which checks a running server against it |
+| `data/` | results, schedules and lines; refreshed by the server while it runs |
 
 ## Run it
 
-```sh
-.venv/bin/uvicorn backend.app:app --port 8710
-# then open http://127.0.0.1:8710
+```
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+PLUS100_MIN_YEAR=2014 .venv/bin/uvicorn backend.app:app --port 8111
+.venv/bin/python docs/contract/verify_contract.py http://localhost:8111
 ```
 
-First startup after a data refresh takes ~10s (model rebuild); afterwards it loads
-from `data/store_cache.pkl` in ~2s.
+Live prices need The Odds API key in `ODDS_API_KEY` or `data/oddsapi_key.txt`
+(never committed). `deploy/README.md` covers hosting and the other variables.
 
-## Refresh data (do this weekly)
+## Honest limits
 
-```sh
-.venv/bin/python scripts/download_data.py   # fetches only new/changed files
-rm data/store_cache.pkl                     # force model rebuild
-```
-
-## What's inside
-
-| Piece | What it does |
-|---|---|
-| `scripts/download_data.py` | Downloads all sources (football-data.co.uk, international results, ClubElo) |
-| `backend/data_store.py` | Unifies 250k+ matches, computes Elo + time-weighted attack/defence strengths |
-| `backend/model.py` | Blends Elo and strength estimates into a Dixon-Coles Poisson score matrix; derives all markets |
-| `backend/app.py` | FastAPI: team search, predictions, H2H, logos (TheSportsDB), Reddit buzz |
-| `frontend/` | The website |
-| `scripts/backtest.py` | Walk-forward accuracy test vs bookmaker closing odds |
-
-## Data sources (xG layer)
-
-- **Understat shot data** (via the worldfootballR data releases on GitHub) — 570k
-  shots with xG values, player, and situation for the top-5 European leagues + RFPL,
-  2014 → Sep 2025. Powers the xG team strengths and club scorer probabilities.
-  Refresh: automatic. `backend/xg.py` pulls each league-season from understat's
-  JSON endpoint on every data refresh and rewrites `data/xg_precomputed.json.gz`
-  (team strengths + scorer shares); no shot files or R step are needed anymore.
-- **TheSportsDB player search** — used at prediction time to verify each predicted
-  scorer still plays for the club (drops verifiably departed players; cached in
-  `data/player_team_cache.json`).
-- **Google News RSS** — injury & team-news headlines per team (display only,
-  not part of the model).
-
-## Data sources
-
-- **football-data.co.uk** — 16 European divisions, 26 seasons each, plus MLS, Brazil,
-  Argentina, Mexico, Japan, China and 10 more leagues (includes bookmaker odds).
-- **github.com/martj42/international_results** — every international since 1872,
-  with goalscorers (powers the "likely scorers" panel for national teams).
-- **api.clubelo.com** — puts all European clubs on one Elo scale so cross-league
-  matchups (e.g. Real Madrid vs Bayern) are meaningful.
-- **TheSportsDB** — team badges/logos.
-- Non-European league strength anchors (MLS ≈ 1530, Brazil ≈ 1720, …) are documented
-  estimates in `data_store.py`, not fitted values.
-
-## Model
-
-1. **Elo ratings**: chronological pass over all matches; K scaled by margin of victory
-   and (for internationals) tournament importance; home advantage ≈ 60 points.
-2. **Elo → goals**: log-linear mapping fitted on the data itself
-   (`log E[goals] = a ± b·elodiff/400`).
-3. **Attack/defence strengths**: exponentially time-weighted (420-day half-life)
-   goals for/against relative to league average, shrunk toward the mean for thin
-   data. Where shot data exists, strengths are a 55/45 mix of xG-based and
-   goals-based values — xG is the better signal of underlying quality.
-4. **Blend**: Elo carries 75% of the weight within a league (validated on 10k
-   matches — Elo is the stronger 1X2 signal), 85% cross-league, 90% club-vs-nation
-   (flagged as indicative). The strengths part differentiates the totals /
-   BTTS / correct-score markets.
-5. **Score matrix**: Poisson grid with the Dixon-Coles low-score correction
-   (ρ = −0.10, confirmed optimal on a validation grid). Every market (1X2,
-   correct score, over/unders, BTTS, handicaps, clean sheets, draw-no-bet) is
-   read off this matrix.
-6. **Scorers**: expected team goals allocated by each player's recency-weighted
-   share of team xG (clubs) or of recent international goals (national teams),
-   then filtered against TheSportsDB current-club data to drop departed players.
-
-## Honest accuracy
-
-Live-conditions test (Oct 2025 – Jan 2026, 1,827 matches, all information frozen
-before the window — `scripts/eval_blend.py`):
-
-| | accuracy | Brier |
-|---|---|---|
-| full model (Elo + xG blend) | 50.4% | 0.6025 |
-| Elo backbone only | 50.1% | 0.6028 |
-| bookmaker closing odds | 51.0% | 0.5932 |
-
-Calibration verified on a separate 14,432-match walk-forward test (predicted vs
-realized frequencies match within ~1% in every decile). The model is ~0.6pt
-behind the bookmakers and does **not** beat them. Football is a high-variance
-sport: even the best models in the world sit around 50–53% on 1X2. Use the
-fair-odds output to spot prices that look generous, never as a guarantee.
-
-**Bet responsibly. Never stake money you cannot afford to lose.**
+Chances are not certainty and an edge is a long-run advantage, never a sure
+thing. Nothing here is financial advice. If betting stops being fun, call
+1-800-GAMBLER.

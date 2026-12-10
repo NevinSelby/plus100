@@ -1,0 +1,368 @@
+
+## A. Closing-line coverage (data/nba/lines.csv)
+| season | games | with_line | with_moneyline | median_books | providers |
+|---|---|---|---|---|---|
+| 2021-22 | 1317 | 1317 | 1317 | 12 | consensus (1004): 1316; DraftKings (40): 1 |
+| 2022-23 | 1314 | 1314 | 1314 | 13 | consensus (1004): 1314 |
+| 2023-24 | 1313 | 1313 | 1313 | 10 | DraftKings (40): 1248; ESPN BET (58): 65 |
+| 2024-25 | 1315 | 1314 | 1314 | 1 | ESPN BET (58): 1314 |
+| 2025-26 | 1316 | 1316 | 1311 | 1 | DraftKings (100): 1063; ESPN BET (58): 253 |
+| 2026-27 | 52 | 52 | 52 | 1 | DraftKings (100): 52 |
+
+walk-forward games with a closing line: 5309 (2022-23 to 2026-27)
+row book vs cross-book median on 2564 games with 3+ books: spread differs by more than 0.5 in 2.1%, total by more than 1 in 1.3%
+
+## B. Mean absolute error, product projection against the closing line (walk-forward)
+| sample | games | margin_mae_model | margin_mae_close | total_mae_model | total_mae_close | model_vs_close_margin_mad | model_vs_close_total_mad | total_bias_model | total_bias_close |
+|---|---|---|---|---|---|---|---|---|---|
+| all | 5309 | 11.05 | 10.53 | 15.14 | 14.24 | 3.06 | 4.97 | 0.54 | -0.53 |
+| 2022-23 | 1314 | 10.35 | 9.82 | 14.87 | 14.14 | 3.06 | 4.16 | -0.35 | -0.89 |
+| 2023-24 | 1313 | 11.15 | 10.67 | 15.3 | 14.17 | 2.76 | 5.89 | 2.42 | -0.19 |
+| 2024-25 | 1314 | 11.12 | 10.63 | 15.06 | 14.14 | 3.16 | 4.99 | -0.21 | -0.72 |
+| 2025-26 | 1316 | 11.54 | 11.0 | 15.36 | 14.5 | 3.23 | 4.92 | 0.24 | -0.46 |
+| 2026-27 | 52 | 12.1 | 10.94 | 14.48 | 14.19 | 3.41 | 2.92 | 2.21 | 3.15 |
+| regular season | 4974 | 10.96 | 10.43 | 14.97 | 14.27 | 3.03 | 4.47 | -0.27 | -0.58 |
+| playoffs | 335 | 12.39 | 12.03 | 17.73 | 13.81 | 3.5 | 12.49 | 12.63 | 0.19 |
+straight-up winner: model 65.0%, closing favourite 68.1% (pick'em lines excluded for the market)
+
+## C. Betting the model's side against the closing number at -110 (all walk-forward games)
+| market | gap | bets | w | l | push | win_pct | ci95 | roi_pct |
+|---|---|---|---|---|---|---|---|---|
+| spread | 0 to 1 | 1124 | 563 | 551 | 10 | 50.5 | 47.6 to 53.5 | -3.5 |
+| spread | 1 to 2 | 1035 | 506 | 521 | 8 | 49.3 | 46.2 to 52.3 | -5.9 |
+| spread | 2 to 3 | 921 | 446 | 469 | 6 | 48.7 | 45.5 to 52.0 | -6.9 |
+| spread | 3+ | 2229 | 1089 | 1122 | 18 | 49.3 | 47.2 to 51.3 | -5.9 |
+| spread | 1+ | 4185 | 2041 | 2112 | 32 | 49.1 | 47.6 to 50.7 | -6.1 |
+| spread | 2+ | 3150 | 1535 | 1591 | 24 | 49.1 | 47.4 to 50.9 | -6.2 |
+| spread | 4+ | 1535 | 739 | 781 | 15 | 48.6 | 46.1 to 51.1 | -7.1 |
+| spread | 5+ | 1005 | 491 | 507 | 7 | 49.2 | 46.1 to 52.3 | -6.0 |
+| spread | 6+ | 625 | 300 | 321 | 4 | 48.3 | 44.4 to 52.2 | -7.7 |
+| total | 0 to 1 | 696 | 362 | 329 | 5 | 52.4 | 48.7 to 56.1 | 0.0 |
+| total | 1 to 2 | 695 | 347 | 342 | 6 | 50.4 | 46.6 to 54.1 | -3.8 |
+| total | 2 to 3 | 634 | 311 | 318 | 5 | 49.4 | 45.5 to 53.4 | -5.6 |
+| total | 3+ | 3284 | 1646 | 1621 | 17 | 50.4 | 48.7 to 52.1 | -3.8 |
+| total | 1+ | 4613 | 2304 | 2281 | 28 | 50.3 | 48.8 to 51.7 | -4.0 |
+| total | 2+ | 3918 | 1957 | 1939 | 22 | 50.2 | 48.7 to 51.8 | -4.1 |
+| total | 4+ | 2690 | 1344 | 1333 | 13 | 50.2 | 48.3 to 52.1 | -4.1 |
+| total | 5+ | 2194 | 1084 | 1101 | 9 | 49.6 | 47.5 to 51.7 | -5.3 |
+| total | 6+ | 1736 | 858 | 873 | 5 | 49.6 | 47.2 to 51.9 | -5.4 |
+
+## C2. Same, by season (gaps of 2+ and 3+)
+| season | market | gap | bets | w | l | push | win_pct | ci95 | roi_pct |
+|---|---|---|---|---|---|---|---|---|---|
+| 2022-23 | spread | 3+ | 549 | 263 | 276 | 10 | 48.8 | 44.6 to 53.0 | -6.7 |
+| 2022-23 | spread | 2+ | 780 | 376 | 391 | 13 | 49.0 | 45.5 to 52.6 | -6.3 |
+| 2022-23 | total | 3+ | 731 | 375 | 346 | 10 | 52.0 | 48.4 to 55.7 | -0.7 |
+| 2022-23 | total | 2+ | 922 | 473 | 436 | 13 | 52.0 | 48.8 to 55.3 | -0.7 |
+| 2023-24 | spread | 3+ | 497 | 240 | 249 | 8 | 49.1 | 44.6 to 53.5 | -6.2 |
+| 2023-24 | spread | 2+ | 730 | 352 | 367 | 11 | 49.0 | 45.3 to 52.6 | -6.4 |
+| 2023-24 | total | 3+ | 927 | 473 | 447 | 7 | 51.4 | 48.2 to 54.6 | -1.8 |
+| 2023-24 | total | 2+ | 1062 | 539 | 514 | 9 | 51.2 | 48.2 to 54.2 | -2.3 |
+| 2024-25 | spread | 3+ | 579 | 299 | 280 | 0 | 51.6 | 47.6 to 55.7 | -1.4 |
+| 2024-25 | spread | 2+ | 809 | 412 | 397 | 0 | 50.9 | 47.5 to 54.4 | -2.8 |
+| 2024-25 | total | 3+ | 815 | 397 | 418 | 0 | 48.7 | 45.3 to 52.1 | -7.0 |
+| 2024-25 | total | 2+ | 969 | 472 | 497 | 0 | 48.7 | 45.6 to 51.9 | -7.0 |
+| 2025-26 | spread | 3+ | 579 | 275 | 304 | 0 | 47.5 | 43.4 to 51.6 | -9.3 |
+| 2025-26 | spread | 2+ | 800 | 379 | 421 | 0 | 47.4 | 43.9 to 50.8 | -9.6 |
+| 2025-26 | total | 3+ | 789 | 387 | 402 | 0 | 49.0 | 45.6 to 52.5 | -6.4 |
+| 2025-26 | total | 2+ | 935 | 457 | 478 | 0 | 48.9 | 45.7 to 52.1 | -6.7 |
+| 2026-27 | spread | 3+ | 25 | 12 | 13 | 0 | 48.0 | 28.4 to 67.6 | -8.4 |
+| 2026-27 | spread | 2+ | 31 | 16 | 15 | 0 | 51.6 | 34.0 to 69.2 | -1.5 |
+| 2026-27 | total | 3+ | 22 | 14 | 8 | 0 | 63.6 | 43.5 to 83.7 | 21.5 |
+| 2026-27 | total | 2+ | 30 | 16 | 14 | 0 | 53.3 | 35.5 to 71.2 | 1.8 |
+
+## C3. Direction of the disagreement (gap 3+)
+| side (gap 3+) | bets | w | l | win_pct | roi_pct |
+|---|---|---|---|---|---|
+| model says over | 1892 | 949 | 936 | 50.3 | -3.9 |
+| model says under | 1392 | 697 | 685 | 50.4 | -3.7 |
+| model likes home | 1103 | 524 | 568 | 48.0 | -8.3 |
+| model likes away | 1126 | 565 | 554 | 50.5 | -3.6 |
+
+## D. Regression of the result on the closing number and the model (walk-forward projections)
+| target | games | coef_close | coef_model | intercept | blend_weight_model | rmse_close | rmse_model | rmse_best_blend | close_alone_slope | model_alone_slope |
+|---|---|---|---|---|---|---|---|---|---|---|
+| margin | 5309 | 1.013 (se 0.048) | 0.006 (se 0.060) | -0.04 (se 0.20) | -0.015 (95% -0.109 to 0.075) | 13.541 | 14.108 | 13.541 | 1.017 (se 0.025) | 1.082 (se 0.032) |
+| total | 5309 | 1.034 (se 0.042) | -0.122 (se 0.082) | 20.82 (se 12.94) | 0.005 (95% -0.067 to 0.078) | 17.943 | 19.033 | 17.943 | 0.985 (se 0.027) | 1.420 (se 0.055) |
+
+## D2. Constrained model weight by season
+| season | games | w_model_margin | w_model_total |
+|---|---|---|---|
+| 2022-23 | 1314 | 0.054 | -0.034 |
+| 2023-24 | 1313 | -0.069 | 0.027 |
+| 2024-25 | 1314 | 0.046 | 0.004 |
+| 2025-26 | 1316 | -0.08 | -0.007 |
+| 2026-27 | 52 | -0.394 | 0.893 |
+
+## E. Standard deviation of the result around the closing number and around the model
+| sample | games | sd_margin_vs_close | mean | excess_kurtosis | sd_total_vs_close | mean_t | excess_kurtosis_t | sd_margin_vs_model | sd_total_vs_model | product_sd_margin | product_sd_total |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 5309 | 13.54 | -0.0 | 0.42 | 17.94 | 0.53 | 0.28 | 14.11 | 19.03 | 14.0 | 19.9 |
+| 2022-23 | 1314 | 12.54 | 0.27 | 0.28 | 18.21 | 0.89 | 1.0 | 13.05 | 19.06 | 14.39 | 19.9 |
+| 2023-24 | 1313 | 13.74 | 0.14 | 0.37 | 17.64 | 0.19 | 0.05 | 14.24 | 18.85 | 13.74 | 19.71 |
+| 2024-25 | 1314 | 13.73 | -0.09 | 0.45 | 17.65 | 0.72 | -0.03 | 14.25 | 18.79 | 13.91 | 20.14 |
+| 2025-26 | 1316 | 14.05 | -0.25 | 0.38 | 18.23 | 0.46 | 0.0 | 14.73 | 19.33 | 13.98 | 19.84 |
+| 2026-27 | 52 | 14.62 | -1.88 | 1.01 | 17.51 | -3.15 | 0.3 | 15.57 | 17.37 | 14.13 | 19.83 |
+| regular season | 4974 | 13.41 | -0.03 | 0.42 | 17.97 | 0.58 | 0.3 | 13.99 | 18.84 | 14.0 | 19.89 |
+| playoffs | 335 | 15.32 | 0.4 | 0.24 | 17.41 | -0.19 | -0.04 | 15.63 | 17.6 | 14.0 | 20.0 |
+
+## E2. Is a normal curve adequate? Share of results within k points of the close
+| within_points | margin_actual_pct | margin_normal_pct | total_actual_pct | total_normal_pct |
+|---|---|---|---|---|
+| 3 | 20.4 | 17.5 | 13.9 | 13.3 |
+| 5 | 32.6 | 28.8 | 22.9 | 22.0 |
+| 7 | 42.5 | 39.5 | 30.8 | 30.4 |
+| 10 | 57.2 | 54.0 | 42.9 | 42.3 |
+| 15 | 74.5 | 73.2 | 60.3 | 59.7 |
+| 20 | 86.7 | 86.0 | 74.3 | 73.5 |
+| 25 | 93.1 | 93.5 | 84.1 | 83.7 |
+
+## E3. Spread of the margin by size of the closing spread
+| abs_spread | games | sd_margin_vs_close | fav_cover_pct |
+|---|---|---|---|
+| 0 to 3 | 1120 | 14.78 | 48.0 |
+| 3 to 6 | 1584 | 13.22 | 49.6 |
+| 6 to 9 | 1215 | 12.78 | 51.2 |
+| 9 to 12 | 756 | 13.18 | 50.3 |
+| 12 to 30 | 634 | 13.85 | 52.1 |
+
+## E4. Spread of the total by size of the closing total
+| closing_total | games | sd_total_vs_close | over_pct |
+|---|---|---|---|
+| 195.5 to 221.5 | 1236 | 17.29 | 50.7 |
+| 221.5 to 228.0 | 1410 | 17.56 | 52.0 |
+| 228.0 to 234.5 | 1330 | 18.04 | 50.5 |
+| 234.5 to 262.0 | 1333 | 18.77 | 48.7 |
+overtime games: 5.1%; sd of total vs close without them 17.21, with 17.94; home covered 50.3%, over 50.5%, spread pushes 0.8%, total pushes 0.6%
+
+## F. Probability blend p = w * market + (1 - w) * model, the form bestbets.grade_groups uses
+| market | games | brier_model | brier_close | logloss_model | logloss_close | best_market_weight | brier_at_0.75 | brier_at_1.00 |
+|---|---|---|---|---|---|---|---|---|
+| moneyline | 5304 | 0.2163 | 0.2035 | 0.6212 | 0.5921 | 1.0 | 0.2046 | 0.2035 |
+| spread at the close | 5267 | 0.2625 | 0.25 | 0.7201 | 0.6931 | 1.0 | 0.251 | 0.25 |
+| total at the close | 5276 | 0.2634 | 0.25 | 0.7227 | 0.6931 | 0.9500000000000001 | 0.2506 | 0.25 |
+Brier by market weight (0, 0.25, 0.5, 0.75, 0.9, 1.0):
+  moneyline: 0.2163, 0.2110, 0.2071, 0.2046, 0.2038, 0.2035
+  spread: 0.2625, 0.2573, 0.2534, 0.2510, 0.2502, 0.2500
+  total: 0.2634, 0.2573, 0.2531, 0.2506, 0.2500, 0.2500
+
+## F2. What the scanner's rule would have flagged at the closing number, -110 both sides
+| market | market_weight | edge_over | bets | share_of_games | win_pct | claimed_win_pct | roi_pct |
+|---|---|---|---|---|---|---|---|
+| spread | 0.75 | 1% | 1438 | 27.3 | 49.2 | 54.3 | -6.1 |
+| spread | 0.75 | 2% | 1044 | 19.8 | 49.7 | 54.7 | -5.1 |
+| spread | 0.75 | 3% | 715 | 13.6 | 49.0 | 55.2 | -6.5 |
+| spread | 0.75 | 5% | 319 | 6.1 | 46.4 | 56.1 | -11.4 |
+| spread | 0.5 | 1% | 3081 | 58.5 | 49.1 | 56.2 | -6.2 |
+| spread | 0.5 | 2% | 2719 | 51.6 | 49.7 | 56.7 | -5.2 |
+| spread | 0.5 | 3% | 2391 | 45.4 | 49.6 | 57.1 | -5.4 |
+| spread | 0.5 | 5% | 1805 | 34.3 | 49.3 | 57.9 | -5.9 |
+| spread | 0.0 | 1% | 4135 | 78.5 | 49.1 | 60.4 | -6.2 |
+| spread | 0.0 | 2% | 3930 | 74.6 | 49.4 | 60.8 | -5.7 |
+| spread | 0.0 | 3% | 3717 | 70.6 | 49.4 | 61.2 | -5.8 |
+| spread | 0.0 | 5% | 3369 | 64.0 | 49.2 | 61.9 | -6.1 |
+| total | 0.75 | 1% | 1785 | 33.8 | 49.5 | 54.5 | -5.5 |
+| total | 0.75 | 2% | 1347 | 25.5 | 51.2 | 54.9 | -2.3 |
+| total | 0.75 | 3% | 993 | 18.8 | 51.4 | 55.4 | -2.0 |
+| total | 0.75 | 5% | 489 | 9.3 | 52.1 | 56.3 | -0.4 |
+| total | 0.5 | 1% | 3320 | 62.9 | 50.2 | 56.8 | -4.1 |
+| total | 0.5 | 2% | 3009 | 57.0 | 50.0 | 57.2 | -4.6 |
+| total | 0.5 | 3% | 2703 | 51.2 | 49.9 | 57.6 | -4.7 |
+| total | 0.5 | 5% | 2163 | 41.0 | 49.5 | 58.4 | -5.6 |
+| total | 0.0 | 1% | 4281 | 81.1 | 50.0 | 61.5 | -4.6 |
+| total | 0.0 | 2% | 4098 | 77.7 | 49.9 | 61.9 | -4.7 |
+| total | 0.0 | 3% | 3918 | 74.3 | 50.2 | 62.3 | -4.2 |
+| total | 0.0 | 5% | 3572 | 67.7 | 50.1 | 63.0 | -4.3 |
+moneyline to spread: closing spread = 12.77 * z(de-vigged moneyline probability) on 5304 games (the sd the market itself uses to turn a spread into a win probability)
+
+
+# Situational effects: 4880 regular-season non-neutral walk-forward games, 4879 with a closing line
+
+## G0. How often each rest spot occurs (true US nights from tip-off times)
+| situation | home_games_pct | away_games_pct |
+|---|---|---|
+| back-to-back (2nd night) | 16.6 | 18.9 |
+| third game in four nights | 25.3 | 27.4 |
+| fourth game in six nights | 29.5 | 30.9 |
+product back-to-back flag (UTC dates) vs true nights: 1733 true team back-to-backs, the product misses 320 and flags 948 that are not; both sides right in 81.1% of games
+
+## G1. Back-to-back effect on the margin, in points (positive symmetric term = cost to the tired side)
+| model | term | points | se | t | n |
+|---|---|---|---|---|---|
+| margin ~ Elo gap + home court + b2b flags (true nights) | home side on a back-to-back | -2.56 | 0.54 | -4.7 | 810 |
+| margin ~ Elo gap + home court + b2b flags (true nights) | away side on a back-to-back | 2.69 | 0.52 | 5.2 | 923 |
+| margin ~ Elo gap + home court + symmetric b2b (true nights) | tired side (home b2b minus away b2b), per side | 2.63 | 0.4 | 6.6 | 4880 |
+| margin ~ Elo gap + home court + symmetric b2b (product flag) | symmetric b2b, product's UTC-date flag | 2.59 | 0.39 | 6.6 | 4880 |
+| closing spread ~ Elo gap + home court + symmetric b2b (what the market charges) | tired side (home b2b minus away b2b), per side | 2.17 | 0.11 | 19.9 | 4879 |
+| result minus closing spread ~ symmetric b2b (anything left after the market) | tired side (home b2b minus away b2b), per side | 0.46 | 0.38 | 1.2 | 4879 |
+| result minus closing spread ~ b2b flags | home side on a back-to-back | -0.54 | 0.52 | -1.0 | 810 |
+| result minus closing spread ~ b2b flags | away side on a back-to-back | 0.39 | 0.5 | 0.8 | 923 |
+
+## G2. Fitted back-to-back cost by season
+| season | games | fitted_b2b_pts | se | market_b2b_pts | market_se |
+|---|---|---|---|---|---|
+| 2022-23 | 1213 | 2.66 | 0.77 | 2.55 | 0.22 |
+| 2023-24 | 1213 | 2.91 | 0.8 | 2.31 | 0.2 |
+| 2024-25 | 1209 | 3.17 | 0.8 | 1.91 | 0.22 |
+| 2025-26 | 1209 | 1.55 | 0.84 | 1.88 | 0.23 |
+
+## G3. Other rest spots (each term is home-positive: points gained by the home side)
+| model | term | points | se | t | n |
+|---|---|---|---|---|---|
+| margin ~ Elo gap + home court + all rest terms | tired side b2b (sym) | 2.21 | 0.46 | 4.8 | 4880 |
+| margin ~ Elo gap + home court + all rest terms | third game in four nights (sym) | 0.36 | 0.44 | 0.8 | 4880 |
+| margin ~ Elo gap + home court + all rest terms | fourth game in six nights (sym) | 0.56 | 0.39 | 1.4 | 4880 |
+| margin ~ Elo gap + home court + all rest terms | 3+ nights of rest (sym, for the rested side) | 0.29 | 0.9 | 0.3 | 4880 |
+| closing spread ~ same terms (market price) | tired side b2b (sym) | 2.0 | 0.12 | 16.1 | 4879 |
+| closing spread ~ same terms (market price) | third game in four nights (sym) | 0.15 | 0.12 | 1.2 | 4879 |
+| closing spread ~ same terms (market price) | fourth game in six nights (sym) | 0.22 | 0.11 | 2.1 | 4879 |
+| closing spread ~ same terms (market price) | 3+ nights of rest (sym, for the rested side) | 0.16 | 0.24 | 0.7 | 4879 |
+| result minus closing spread ~ same terms | tired side b2b (sym) | 0.21 | 0.44 | 0.5 | 4879 |
+| result minus closing spread ~ same terms | third game in four nights (sym) | 0.22 | 0.43 | 0.5 | 4879 |
+| result minus closing spread ~ same terms | fourth game in six nights (sym) | 0.34 | 0.38 | 0.9 | 4879 |
+| result minus closing spread ~ same terms | 3+ nights of rest (sym, for the rested side) | 0.2 | 0.86 | 0.2 | 4879 |
+
+## G4. Rest advantage as a single term
+| model | term | points | se | t | n |
+|---|---|---|---|---|---|
+| margin ~ Elo gap + home court + rest advantage | rest advantage, per night (home minus away, nights capped at 4) | 1.22 | 0.23 | 5.3 | 4880 |
+| closing spread ~ same (market price) | rest advantage, per night | 1.02 | 0.06 | 16.2 | 4879 |
+| result minus closing spread ~ same | rest advantage, per night | 0.2 | 0.22 | 0.9 | 4879 |
+
+## G5. Mean residual by rest advantage (home nights minus away nights)
+| rest_advantage_home | games | mean_vs_close | se | home_cover_pct | mean_vs_rest_blind_model | se_m |
+|---|---|---|---|---|---|---|
+| -2 | 163 | 0.1 | 1.1 | 48.1 | -1.5 | 1.16 |
+| -1 | 794 | -0.46 | 0.49 | 49.7 | -1.9 | 0.51 |
+| 0 | 2691 | 0.19 | 0.26 | 50.4 | 0.05 | 0.27 |
+| 1 | 956 | -0.58 | 0.43 | 48.0 | 0.71 | 0.45 |
+| 2 | 222 | 2.5 | 0.81 | 59.5 | 3.96 | 0.87 |
+| 3 | 38 | -3.12 | 2.05 | 47.2 | -1.18 | 2.22 |
+
+## G6. Back-to-backs and the total
+| model | term | points | se | t | n |
+|---|---|---|---|---|---|
+| total minus closing total ~ b2b flags | home side on a back-to-back | -0.08 | 0.7 | -0.1 | 810 |
+| total minus closing total ~ b2b flags | away side on a back-to-back | 0.57 | 0.66 | 0.9 | 923 |
+| total minus model total ~ b2b flags | home side on a back-to-back | -0.55 | 0.73 | -0.8 | 810 |
+| total minus model total ~ b2b flags | away side on a back-to-back | -0.05 | 0.7 | -0.1 | 923 |
+
+## G7. Does the back-to-back term change accuracy? (walk-forward)
+| season | games | b2b_fitted_on_earlier_seasons | mae_no_rest_term | mae_product_1.4_utc_flag | mae_1.4_true_nights | mae_fitted_true_nights |
+|---|---|---|---|---|---|---|
+| 2023-24 | 1213 | 2.84 | 11.137 | 11.077 | 11.069 | 11.03 |
+| 2024-25 | 1209 | 2.87 | 11.033 | 10.96 | 10.977 | 10.955 |
+| 2025-26 | 1209 | 2.96 | 11.466 | 11.464 | 11.454 | 11.477 |
+
+## G8. Home court by season (regular season, non-neutral)
+| season | games | home_win_pct | mean_home_margin | se | market_home_court (mean closing home spread) | intercept_given_elo_gap | product_fit_used_that_season |
+|---|---|---|---|---|---|---|---|
+| 2021-22 | 1230 | 54.4 | 1.72 | 0.44 | 2.27 | None | None |
+| 2022-23 | 1229 | 58.1 | 2.52 | 0.39 | 2.23 | 2.56 (se 0.37) | 1.75 |
+| 2023-24 | 1228 | 54.3 | 2.14 | 0.45 | 2.05 | 2.22 (se 0.40) | 2.15 |
+| 2024-25 | 1225 | 54.4 | 1.69 | 0.45 | 1.89 | 1.61 (se 0.40) | 2.2 |
+| 2025-26 | 1225 | 55.4 | 1.73 | 0.47 | 1.89 | 1.65 (se 0.42) | 2.12 |
+| 2026-27 | 52 | 50.0 | 0.79 | 2.32 | 2.67 | None | 2.04 |
+
+
+# Opening lines: 3901 walk-forward games carry an opening spread and total (2023-24 to 2026-27)
+
+## H1. Opening number, closing number and the model
+| target | games | mae_open | mae_close | mae_model | mean_abs_move_open_to_close | moved_1_plus_pct | moved_2_plus_pct | model_weight_beside_open | close_weight_beside_open | move_per_point_of_model_gap | corr_gap_with_move |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| margin | 3901 | 11.043 | 10.816 | 11.33 | 1.64 | 72.3 | 36.9 | 0.175 (95% 0.051 to 0.303) | 1.141 | 0.159 (se 0.010) | 0.237 |
+| total | 3901 | 14.631 | 14.285 | 15.234 | 2.89 | 86.5 | 64.0 | 0.180 (95% 0.093 to 0.268) | 1.076 | 0.130 (se 0.010) | 0.209 |
+
+## H2. Betting the model's side at the OPENING number at -110
+| market | gap | bets | w | l | push | win_pct | ci95 | roi_pct |
+|---|---|---|---|---|---|---|---|---|
+| spread at the opener | 1 to 2 | 800 | 399 | 396 | 5 | 50.2 | 46.7 to 53.7 | -4.2 |
+| spread at the opener | 2 to 3 | 703 | 336 | 364 | 3 | 48.0 | 44.3 to 51.7 | -8.3 |
+| spread at the opener | 3+ | 1474 | 755 | 713 | 6 | 51.4 | 48.9 to 54.0 | -1.8 |
+| spread at the opener | 1+ | 2977 | 1490 | 1473 | 14 | 50.3 | 48.5 to 52.1 | -4.0 |
+| spread at the opener | 2+ | 2177 | 1091 | 1077 | 9 | 50.3 | 48.2 to 52.4 | -3.9 |
+| spread at the opener | 5+ | 602 | 312 | 289 | 1 | 51.9 | 47.9 to 55.9 | -0.9 |
+| total at the opener | 1 to 2 | 574 | 300 | 272 | 2 | 52.4 | 48.4 to 56.5 | 0.1 |
+| total at the opener | 2 to 3 | 516 | 262 | 254 | 0 | 50.8 | 46.5 to 55.1 | -3.1 |
+| total at the opener | 3+ | 2283 | 1180 | 1098 | 5 | 51.8 | 49.7 to 53.9 | -1.1 |
+| total at the opener | 1+ | 3373 | 1742 | 1624 | 7 | 51.8 | 50.1 to 53.4 | -1.2 |
+| total at the opener | 2+ | 2799 | 1442 | 1352 | 5 | 51.6 | 49.8 to 53.5 | -1.5 |
+| total at the opener | 5+ | 1486 | 803 | 679 | 4 | 54.2 | 51.6 to 56.7 | 3.4 |
+
+## H3. Closing line value of the model's side taken at the opener
+| market | gap | bets | mean_move_toward_model_pts | moved_toward_pct | moved_away_pct | unchanged_pct |
+|---|---|---|---|---|---|---|
+| spread | 1+ | 2977 | 0.382 | 42.7 | 36.4 | 20.9 |
+| spread | 2+ | 2177 | 0.477 | 42.4 | 36.2 | 21.4 |
+| spread | 3+ | 1474 | 0.604 | 43.3 | 35.6 | 21.1 |
+| spread | 5+ | 602 | 1.051 | 45.5 | 35.2 | 19.3 |
+| total | 1+ | 3373 | 0.606 | 48.8 | 40.7 | 10.5 |
+| total | 2+ | 2799 | 0.708 | 49.3 | 40.4 | 10.4 |
+| total | 3+ | 2283 | 0.874 | 50.5 | 39.4 | 10.1 |
+| total | 5+ | 1486 | 1.194 | 52.2 | 36.6 | 11.2 |
+
+## H4. Line moves: the side the market moved toward, graded at the closing and at the opening number
+| market | line_moved | games | with_the_move_at_close_win_pct | with_the_move_at_open_win_pct |
+|---|---|---|---|---|
+| spread | 1+ | 2822 | 51.8 | 58.6 |
+| spread | 2+ | 1439 | 51.1 | 60.9 |
+| spread | 3+ | 772 | 51.4 | 63.5 |
+| total | 1+ | 3373 | 50.4 | 57.4 |
+| total | 2+ | 2495 | 51.0 | 59.6 |
+| total | 3+ | 1746 | 51.4 | 61.9 |
+
+
+# A better-built version of the same model: 3995 games (2023-24 to 2026-27), coefficients from earlier seasons only
+
+## I0. Coefficients fitted on the seasons before each season
+| season | b2b_cost_pts | total_intercept | total_slope | playoff_total_offset |
+|---|---|---|---|---|
+| 2023-24 | 2.84 | -0.72 | 1.367 | -11.47 |
+| 2024-25 | 2.87 | -1.86 | 1.593 | -11.45 |
+| 2025-26 | 2.96 | -0.46 | 1.474 | -12.48 |
+| 2026-27 | 2.6 | -0.37 | 1.467 | -12.58 |
+
+## I1. Product projection against the refitted one (w = weight beside the closing number)
+| sample | games | margin_mae_product | total_mae_product | total_bias_product | w_margin_product | w_total_product | margin_mae_refitted | total_mae_refitted | total_bias_refitted | w_margin_refitted | w_total_refitted | margin_mae_close | total_mae_close |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 3995 | 11.281 | 15.231 | 0.83 | -0.038 | 0.013 | 11.266 | 14.902 | -0.86 | -0.035 | -0.01 | 10.766 | 14.271 |
+| regular season | 3744 | 11.179 | 15.075 | -0.0 | -0.049 | -0.024 | 11.163 | 15.016 | -0.94 | -0.046 | -0.052 | 10.653 | 14.302 |
+| playoffs | 251 | 12.802 | 17.566 | 13.32 | 0.114 | 0.102 | 12.802 | 13.199 | 0.38 | 0.114 | 0.727 | 12.454 | 13.815 |
+refitted margin: weight beside the close -0.035 (95% -0.140 to 0.076)
+refitted total: weight beside the close -0.010 (95% -0.113 to 0.093)
+
+## I2. Betting the refitted model's side against the closing number at -110
+| market | gap | bets | w | l | push | win_pct | ci95 | roi_pct |
+|---|---|---|---|---|---|---|---|---|
+| spread, refitted | 1 to 2 | 768 | 387 | 377 | 4 | 50.7 | 47.1 to 54.2 | -3.3 |
+| spread, refitted | 2 to 3 | 673 | 326 | 346 | 1 | 48.5 | 44.7 to 52.3 | -7.4 |
+| spread, refitted | 3+ | 1688 | 831 | 848 | 9 | 49.5 | 47.1 to 51.9 | -5.5 |
+| spread, refitted | 5+ | 763 | 376 | 385 | 2 | 49.4 | 45.9 to 53.0 | -5.7 |
+| total, refitted | 1 to 2 | 562 | 265 | 294 | 3 | 47.4 | 43.3 to 51.5 | -9.4 |
+| total, refitted | 2 to 3 | 495 | 262 | 225 | 8 | 53.8 | 49.4 to 58.2 | 2.7 |
+| total, refitted | 3+ | 2360 | 1159 | 1198 | 3 | 49.2 | 47.2 to 51.2 | -6.1 |
+| total, refitted | 5+ | 1440 | 706 | 732 | 2 | 49.1 | 46.5 to 51.7 | -6.3 |
+
+## J1. Calibration of the home win probability
+| home_win_probability | closing moneyline (de-vigged) | model |
+|---|---|---|
+| 0 to 20% | said 15.1%, won 12.1% (n 282) | said 16.6%, won 5.7% (n 53) |
+| 20 to 30% | said 25.5%, won 22.9% (n 384) | said 26.0%, won 17.1% (n 269) |
+| 30 to 40% | said 35.2%, won 36.3% (n 608) | said 35.7%, won 34.3% (n 592) |
+| 40 to 50% | said 44.9%, won 44.7% (n 739) | said 45.4%, won 45.3% (n 954) |
+| 50 to 60% | said 55.2%, won 56.6% (n 858) | said 55.0%, won 56.6% (n 1324) |
+| 60 to 70% | said 64.7%, won 63.5% (n 919) | said 64.7%, won 64.9% (n 1127) |
+| 70 to 80% | said 74.8%, won 75.5% (n 838) | said 74.7%, won 78.0% (n 694) |
+| 80 to 100% | said 85.4%, won 85.1% (n 676) | said 84.3%, won 84.5% (n 291) |
+sd that best turns a number into a win probability (maximum likelihood on 5309 results): closing spread 12.5, model margin 12.2 (the product uses its residual sd, 14.0)
+bookmaker margin on the closing moneyline: median 4.24%
+
+## K1. Worth of a better number than the close (both sides pooled; break-even at -110 is 52.38%)
+| extra_points_on_the_close | spread_cover_pct | normal_curve_says | total_cover_pct | normal_curve_says_total |
+|---|---|---|---|---|
+| 0.5 | 51.78 | 51.47 | 51.2 | 51.11 |
+| 1.0 | 53.49 | 52.94 | 52.34 | 52.22 |
+| 1.5 | 55.15 | 54.41 | 53.45 | 53.33 |
+| 2.0 | 56.85 | 55.87 | 54.51 | 54.44 |
+| 3.0 | 59.87 | 58.77 | 56.72 | 56.64 |
+per point near the close: spread 2.89% of results per integer margin within 2 of the number (normal curve 2.95%), total 1.89% (normal curve 2.22%)

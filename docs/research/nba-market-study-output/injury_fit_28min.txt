@@ -1,0 +1,51 @@
+# Absent players averaging 28+ minutes: 2417 regular-season non-neutral games, 2024-25 and 2025-26
+absent scoring per side (points a game of pool players who did not play): mean 18.8, median 16.2, none absent 38%, 20+ 40%, 40+ 15%
+of which fresh (first 5 team games of an absence): mean 10.8; long: mean 8.1
+
+## N1. The cost of absent scoring on the margin (the product assumes 0.55 for a player listed Out)
+| model | term | coef | se | t | games |
+|---|---|---|---|---|---|
+| result minus rest-blind Elo projection | back-to-back (tired side) | 2.053 | 0.573 | 3.6 | 2417 |
+| result minus rest-blind Elo projection | absent scoring, away minus home (share of a point of margin per point a game) | 0.088 | 0.011 | 8.4 | 2417 |
+| same, absences split by age | fresh absences (first 5 team games) | 0.098 | 0.014 | 7.1 | 2417 |
+| same, absences split by age | long absences | 0.077 | 0.015 | 5.2 | 2417 |
+| closing spread minus Elo projection (what the market charges) | back-to-back | 1.629 | 0.139 | 11.7 | 2417 |
+| closing spread minus Elo projection (what the market charges) | absent scoring | 0.075 | 0.003 | 29.4 | 2417 |
+| same, split by age | fresh absences | 0.089 | 0.003 | 26.6 | 2417 |
+| same, split by age | long absences | 0.059 | 0.004 | 16.7 | 2417 |
+| result minus closing spread (anything left after the market) | fresh absences | 0.01 | 0.013 | 0.8 | 2417 |
+| result minus closing spread (anything left after the market) | long absences | 0.018 | 0.014 | 1.3 | 2417 |
+| same, absences split by the player's scoring | absent players scoring 20+ a game | 0.093 | 0.014 | 6.9 | 2417 |
+| same, absences split by the player's scoring | absent players scoring under 20 | 0.082 | 0.016 | 5.0 | 2417 |
+| result minus Elo projection on the COUNT of absent players | absent players, count (away minus home): points of margin per player | 1.57 | 0.199 | 7.9 | 2417 |
+| closing spread minus Elo projection on the count | absent players, count: what the market charges per player | 1.36 | 0.049 | 27.9 | 2417 |
+
+## N2. Absent scoring and the total (the product takes 0.6 x 0.55 = 0.33 off the side's points)
+| model | term | coef | se | t | games |
+|---|---|---|---|---|---|
+| total minus the product's total | absent scoring, both sides (points of total per point a game) | -0.053 | 0.013 | -4.1 | 2417 |
+| closing total minus the product's total (market) | absent scoring, both sides | -0.062 | 0.004 | -17.1 | 2417 |
+| total minus closing total | absent scoring, both sides | 0.008 | 0.012 | 0.7 | 2417 |
+
+## N3. Is the cost a straight line in the absent scoring?
+| absent scoring, away minus home | games | mean_gap | mean_result_minus_elo | se | market_minus_elo | result_minus_close |
+|---|---|---|---|---|---|---|
+| below to -30 | 286 | -46.1 | -3.8 | 0.78 | -3.65 | -0.27 |
+| -30 to -15 | 384 | -21.8 | -1.78 | 0.72 | -2.08 | 0.21 |
+| -15 to -5 | 244 | -10.5 | -1.48 | 0.91 | -1.41 | 0.01 |
+| -5 to 5 | 565 | -0.0 | -1.36 | 0.59 | -0.33 | -1.02 |
+| 5 to 15 | 251 | 10.7 | -0.32 | 0.94 | 0.44 | -0.72 |
+| 15 to 30 | 386 | 21.7 | 1.42 | 0.74 | 1.4 | 0.12 |
+| 30 to above | 301 | 46.3 | 4.2 | 0.81 | 3.1 | 1.24 |
+
+## N4. With absences known in hindsight: accuracy and the weight beside the closing spread (cross-fitted)
+| fitted_on | applied_to | games | model | shares (b2b, one, fresh, long) | margin_mae | close_mae | mean_abs_gap_to_close | weight_beside_close | ats_gap_3_plus |
+|---|---|---|---|---|---|---|---|---|---|
+| 2024-25 | 2025-26 | 1209 | no absences priced | 2.77, 0.09, 0.09, 0.10 | 11.473 | 10.891 | 3.17 | -0.125 (se 0.098) | 255-276 (48.0%) |
+| 2024-25 | 2025-26 | 1209 | product rule (0.55, capped at 10 a side) | 2.77, 0.09, 0.09, 0.10 | 12.121 | 10.891 | 4.83 | -0.072 (se 0.067) | 353-397 (47.1%) |
+| 2024-25 | 2025-26 | 1209 | one fitted share | 2.77, 0.09, 0.09, 0.10 | 11.365 | 10.891 | 2.8 | -0.163 (se 0.114) | 220-251 (46.7%) |
+| 2024-25 | 2025-26 | 1209 | fitted fresh and long shares | 2.77, 0.09, 0.09, 0.10 | 11.373 | 10.891 | 2.81 | -0.166 (se 0.113) | 220-251 (46.7%) |
+| 2025-26 | 2024-25 | 1208 | no absences priced | 1.24, 0.08, 0.10, 0.05 | 10.976 | 10.483 | 3.12 | 0.049 (se 0.098) | 272-257 (51.4%) |
+| 2025-26 | 2024-25 | 1208 | product rule (0.55, capped at 10 a side) | 1.24, 0.08, 0.10, 0.05 | 11.761 | 10.483 | 5.09 | -0.000 (se 0.063) | 380-400 (48.7%) |
+| 2025-26 | 2024-25 | 1208 | one fitted share | 1.24, 0.08, 0.10, 0.05 | 10.782 | 10.483 | 2.75 | 0.204 (se 0.113) | 231-217 (51.6%) |
+| 2025-26 | 2024-25 | 1208 | fitted fresh and long shares | 1.24, 0.08, 0.10, 0.05 | 10.785 | 10.483 | 2.71 | 0.164 (se 0.115) | 232-219 (51.4%) |

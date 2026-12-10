@@ -1,0 +1,197 @@
+total-rating best configs on 2002-2014: [(13.637, (0.04, 0.3, 99, 0.002)), (13.638, (0.04, 0.3, 28, 0.002)), (13.64, (0.03, 0.2, 99, 0.002)), (13.641, (0.04, 0.2, 28, 0.002))]
+total-rating best configs on 2002-2026: [(13.635, (0.04, 0.4, 99, 0.002)), (13.637, (0.04, 0.3, 99, 0.002)), (13.64, (0.04, 0.4, 99, 0.005)), (13.64, (0.04, 0.4, 28, 0.002))]
+total model t_wf: n=3221 MAE 10.787 RMSE 13.634 bias +0.208
+total model odt_wf: n=3221 MAE 10.787 RMSE 13.634 bias +0.208
+total model total_line: n=3221 MAE 10.446 RMSE 13.229 bias +0.438
+check: model residual sd 13.46 (2015+ 13.05) ; market 13.16
+
+===== HOME-MARGIN residuals, 2002-2026 (positive = home did better than expected) =====
+  all games                                      vs line +0.04 +-0.16 (n=6692, t=+0.3)    | vs model -0.04 +-0.16 (n=6692, t=-0.3)
+  home rest advantage >= 6 days (bye vs normal)  vs line +0.35 +-0.69 (n=328, t=+0.5)     | vs model +1.06 +-0.69 (n=328, t=+1.5)
+  away rest advantage >= 6 days                  vs line -1.00 +-0.70 (n=321, t=-1.4)     | vs model -2.12 +-0.72 (n=321, t=-2.9)
+  home off bye (rest>=13), away not              vs line +0.30 +-0.67 (n=344, t=+0.5)     | vs model +1.04 +-0.66 (n=344, t=+1.6)
+  away off bye (rest>=13), home not              vs line -0.86 +-0.69 (n=336, t=-1.2)     | vs model -1.92 +-0.71 (n=336, t=-2.7)
+  both off bye                                   vs line +0.10 +-1.84 (n=56, t=+0.1)      | vs model -0.08 +-1.86 (n=56, t=-0.0)
+  home rest adv 1-3 days                         vs line +0.07 +-0.50 (n=599, t=+0.1)     | vs model +0.13 +-0.51 (n=599, t=+0.3)
+  away rest adv 1-3 days                         vs line +0.07 +-0.47 (n=794, t=+0.1)     | vs model -0.49 +-0.48 (n=794, t=-1.0)
+  short week both (rest<=4 each, Thursday)       vs line -0.46 +-0.75 (n=293, t=-0.6)     | vs model -0.48 +-0.78 (n=293, t=-0.6)
+  home short (<=5) vs away normal (>=6)          vs line -1.20 +-5.54 (n=5, t=-0.2)       | vs model -6.82 +-5.05 (n=5, t=-1.4)
+  away short (<=5) vs home normal (>=6)          vs line -8.50 +-5.86 (n=4, t=-1.4)       | vs model -9.69 +-7.60 (n=4, t=-1.3)
+  home long rest 9-11 (mini-bye) vs away <=8     vs line +0.38 +-0.71 (n=262, t=+0.5)     | vs model +0.47 +-0.74 (n=262, t=+0.6)
+  away long rest 9-11 (mini-bye) vs home <=8     vs line -0.53 +-0.68 (n=359, t=-0.8)     | vs model -0.92 +-0.69 (n=359, t=-1.3)
+  division game                                  vs line -0.38 +-0.26 (n=2399, t=-1.4)    | vs model -0.60 +-0.27 (n=2399, t=-2.2)
+  non-division game                              vs line +0.27 +-0.20 (n=4293, t=+1.4)    | vs model +0.27 +-0.21 (n=4293, t=+1.3)
+  neutral site                                   vs line -0.24 +-1.45 (n=100, t=-0.2)     | vs model -0.10 +-1.43 (n=100, t=-0.1)
+  playoffs (non-neutral)                         vs line +0.35 +-0.81 (n=251, t=+0.4)     | vs model +1.40 +-0.82 (n=251, t=+1.7)
+  roof dome/closed                               vs line -0.23 +-0.32 (n=1712, t=-0.7)    | vs model -0.21 +-0.32 (n=1712, t=-0.6)
+  roof outdoors/open                             vs line +0.13 +-0.19 (n=4980, t=+0.7)    | vs model +0.01 +-0.19 (n=4980, t=+0.1)
+  week 1                                         vs line -0.58 +-0.66 (n=399, t=-0.9)     | vs model -0.80 +-0.67 (n=399, t=-1.2)
+  weeks 2-4                                      vs line +0.17 +-0.39 (n=1160, t=+0.4)    | vs model +0.03 +-0.39 (n=1160, t=+0.1)
+  weeks 15+ regular season                       vs line +0.32 +-0.38 (n=1231, t=+0.9)    | vs model +0.17 +-0.40 (n=1231, t=+0.4)
+  Thursday                                       vs line -0.22 +-0.69 (n=330, t=-0.3)     | vs model -0.42 +-0.71 (n=330, t=-0.6)
+  Monday                                         vs line -0.38 +-0.65 (n=444, t=-0.6)     | vs model -0.54 +-0.67 (n=444, t=-0.8)
+  slope per day of rest advantage (clipped +-7) vs line: +0.098 +-0.067
+  slope per day of rest advantage (clipped +-7) vs model: +0.229 +-0.069
+  favourite margin vs line: division +0.14 +-0.26 (n=2399, t=+0.5) | non-division +0.16 +-0.20 (n=4293, t=+0.8)
+  model |error|: division 10.47, non-division 10.51 ; market |error|: division 10.08, non-division 10.30
+
+===== TOTALS residuals, 2002-2026 (positive = more points than expected) =====
+  all games                                      vs total line +0.72 +-0.16 (n=6692, t=+4.4)    | vs model total +0.25 +-0.17 (n=6692, t=+1.5)
+  division game                                  vs total line +0.14 +-0.27 (n=2399, t=+0.5)    | vs model total -0.61 +-0.28 (n=2399, t=-2.2)
+  non-division                                   vs total line +1.05 +-0.20 (n=4293, t=+5.2)    | vs model total +0.73 +-0.21 (n=4293, t=+3.5)
+  roof dome/closed                               vs total line +1.33 +-0.32 (n=1712, t=+4.1)    | vs model total +1.64 +-0.33 (n=1712, t=+5.0)
+  roof outdoors/open                             vs total line +0.52 +-0.19 (n=4980, t=+2.7)    | vs model total -0.23 +-0.19 (n=4980, t=-1.2)
+  Thursday                                       vs total line +0.36 +-0.74 (n=330, t=+0.5)     | vs model total +0.11 +-0.75 (n=330, t=+0.1)
+  short week both                                vs total line +0.40 +-0.77 (n=293, t=+0.5)     | vs model total +0.05 +-0.78 (n=293, t=+0.1)
+  playoffs                                       vs total line +1.24 +-0.84 (n=276, t=+1.5)     | vs model total +1.07 +-0.85 (n=276, t=+1.2)
+  week 1                                         vs total line -0.30 +-0.67 (n=399, t=-0.4)     | vs model total -0.58 +-0.68 (n=399, t=-0.9)
+  weeks 15+ reg                                  vs total line +0.89 +-0.39 (n=1231, t=+2.3)    | vs model total -0.34 +-0.40 (n=1231, t=-0.8)
+   outdoor games with weather recorded: 4637 of 4980
+  wind 0-4 mph                                   vs total line +1.40 +-0.45 (n=988, t=+3.1)     | vs model total +1.03 +-0.45 (n=988, t=+2.3)
+  wind 5-9 mph                                   vs total line +1.00 +-0.29 (n=1998, t=+3.4)    | vs model total +0.35 +-0.30 (n=1998, t=+1.2)
+  wind 10-14 mph                                 vs total line +0.06 +-0.40 (n=1068, t=+0.1)    | vs model total -0.80 +-0.41 (n=1068, t=-2.0)
+  wind 15-19 mph                                 vs total line -1.78 +-0.65 (n=430, t=-2.7)     | vs model total -3.21 +-0.67 (n=430, t=-4.8)
+  wind 20-60 mph                                 vs total line -0.95 +-1.10 (n=151, t=-0.9)     | vs model total -3.47 +-1.16 (n=151, t=-3.0)
+  wind >= 15 mph                                 vs total line -1.59 +-0.56 (n=583, t=-2.9)     | vs model total -3.30 +-0.58 (n=583, t=-5.7)
+  wind >= 13 mph                                 vs total line -1.04 +-0.47 (n=877, t=-2.2)     | vs model total -2.47 +-0.48 (n=877, t=-5.2)
+  temp -20..24 F                                 vs total line +0.81 +-1.26 (n=127, t=+0.6)     | vs model total -1.92 +-1.28 (n=127, t=-1.5)
+  temp 25..32 F                                  vs total line +1.22 +-0.92 (n=220, t=+1.3)     | vs model total -0.50 +-0.94 (n=220, t=-0.5)
+  temp 33..45 F                                  vs total line +0.81 +-0.50 (n=799, t=+1.6)     | vs model total -0.41 +-0.51 (n=799, t=-0.8)
+  temp 46..60 F                                  vs total line +0.23 +-0.37 (n=1312, t=+0.6)    | vs model total -0.38 +-0.38 (n=1312, t=-1.0)
+  temp 61..75 F                                  vs total line +0.65 +-0.35 (n=1382, t=+1.9)    | vs model total +0.14 +-0.35 (n=1382, t=+0.4)
+  temp 76..120 F                                 vs total line +0.36 +-0.46 (n=797, t=+0.8)     | vs model total -0.08 +-0.48 (n=797, t=-0.2)
+   OLS total line residual ~ const +0.90 + -0.274(+-0.061) per mph over 10 + +0.032(+-0.070) per F below 32
+   OLS total line residual ~ const +2.87 + -0.191(+-0.037) per mph + -0.012(+-0.011) per F
+   OLS model total residual ~ const +0.35 + -0.382(+-0.062) per mph over 10 + -0.090(+-0.071) per F below 32
+   OLS model total residual ~ const +1.39 + -0.257(+-0.038) per mph + +0.009(+-0.012) per F
+   under when wind >= 15 mph (actual game-time wind, not a forecast): 327-248-8  win% 0.569 (n=575, z vs 50% +3.29)  ROI@-110 +8.452%
+
+===== HOME-MARGIN residuals, 2015-2026 (positive = home did better than expected) =====
+  all games                                      vs line +0.00 +-0.22 (n=3221, t=+0.0)    | vs model -0.24 +-0.23 (n=3221, t=-1.1)
+  home rest advantage >= 6 days (bye vs normal)  vs line -0.36 +-0.90 (n=145, t=-0.4)     | vs model +0.49 +-0.89 (n=145, t=+0.6)
+  away rest advantage >= 6 days                  vs line -0.94 +-1.02 (n=149, t=-0.9)     | vs model -2.50 +-1.04 (n=149, t=-2.4)
+  home off bye (rest>=13), away not              vs line -0.47 +-0.85 (n=158, t=-0.6)     | vs model +0.39 +-0.83 (n=158, t=+0.5)
+  away off bye (rest>=13), home not              vs line -0.75 +-1.00 (n=160, t=-0.8)     | vs model -2.20 +-1.01 (n=160, t=-2.2)
+  both off bye                                   vs line -1.64 +-2.54 (n=29, t=-0.6)      | vs model -2.34 +-2.56 (n=29, t=-0.9)
+  home rest adv 1-3 days                         vs line +0.49 +-0.62 (n=337, t=+0.8)     | vs model +0.47 +-0.65 (n=337, t=+0.7)
+  away rest adv 1-3 days                         vs line +0.23 +-0.61 (n=418, t=+0.4)     | vs model -0.32 +-0.62 (n=418, t=-0.5)
+  short week both (rest<=4 each, Thursday)       vs line -0.40 +-0.89 (n=189, t=-0.5)     | vs model -0.73 +-0.93 (n=189, t=-0.8)
+  home short (<=5) vs away normal (>=6)          vs line -7.83 +-4.97 (n=3, t=-1.6)       | vs model -12.39 +-4.62 (n=3, t=-2.7)
+  away short (<=5) vs home normal (>=6)          vs line -18.50 +-1.50 (n=2, t=-12.3)     | vs model -22.37 +-4.17 (n=2, t=-5.4)
+  home long rest 9-11 (mini-bye) vs away <=8     vs line +0.68 +-0.86 (n=174, t=+0.8)     | vs model +0.89 +-0.89 (n=174, t=+1.0)
+  away long rest 9-11 (mini-bye) vs home <=8     vs line -1.19 +-0.80 (n=218, t=-1.5)     | vs model -1.54 +-0.82 (n=218, t=-1.9)
+  division game                                  vs line -0.26 +-0.37 (n=1134, t=-0.7)    | vs model -0.65 +-0.39 (n=1134, t=-1.7)
+  non-division game                              vs line +0.14 +-0.28 (n=2087, t=+0.5)    | vs model -0.02 +-0.28 (n=2087, t=-0.1)
+  neutral site                                   vs line +1.16 +-1.68 (n=70, t=+0.7)      | vs model +1.27 +-1.68 (n=70, t=+0.8)
+  playoffs (non-neutral)                         vs line +1.14 +-1.13 (n=121, t=+1.0)     | vs model +1.74 +-1.14 (n=121, t=+1.5)
+  roof dome/closed                               vs line -0.58 +-0.42 (n=915, t=-1.4)     | vs model -0.86 +-0.44 (n=915, t=-2.0)
+  roof outdoors/open                             vs line +0.23 +-0.26 (n=2306, t=+0.9)    | vs model -0.00 +-0.27 (n=2306, t=-0.0)
+  week 1                                         vs line -1.26 +-0.98 (n=191, t=-1.3)     | vs model -1.53 +-0.98 (n=191, t=-1.6)
+  weeks 2-4                                      vs line -0.03 +-0.53 (n=571, t=-0.1)     | vs model -0.16 +-0.54 (n=571, t=-0.3)
+  weeks 15+ regular season                       vs line +0.73 +-0.51 (n=607, t=+1.4)     | vs model +0.35 +-0.54 (n=607, t=+0.6)
+  Thursday                                       vs line -0.39 +-0.82 (n=212, t=-0.5)     | vs model -0.91 +-0.86 (n=212, t=-1.1)
+  Monday                                         vs line -0.92 +-0.86 (n=223, t=-1.1)     | vs model -1.35 +-0.90 (n=223, t=-1.5)
+  slope per day of rest advantage (clipped +-7) vs line: +0.089 +-0.093
+  slope per day of rest advantage (clipped +-7) vs model: +0.248 +-0.096
+  favourite margin vs line: division -0.10 +-0.37 (n=1134, t=-0.3) | non-division -0.01 +-0.28 (n=2087, t=-0.0)
+  model |error|: division 10.25, non-division 10.06 ; market |error|: division 9.75, non-division 9.79
+
+===== TOTALS residuals, 2015-2026 (positive = more points than expected) =====
+  all games                                      vs total line +0.44 +-0.23 (n=3221, t=+1.9)    | vs model total +0.21 +-0.24 (n=3221, t=+0.9)
+  division game                                  vs total line +0.20 +-0.39 (n=1134, t=+0.5)    | vs model total -0.47 +-0.41 (n=1134, t=-1.2)
+  non-division                                   vs total line +0.57 +-0.29 (n=2087, t=+2.0)    | vs model total +0.58 +-0.30 (n=2087, t=+1.9)
+  roof dome/closed                               vs total line +1.36 +-0.45 (n=915, t=+3.0)     | vs model total +1.83 +-0.46 (n=915, t=+4.0)
+  roof outdoors/open                             vs total line +0.07 +-0.27 (n=2306, t=+0.3)    | vs model total -0.44 +-0.28 (n=2306, t=-1.6)
+  Thursday                                       vs total line +0.74 +-0.93 (n=212, t=+0.8)     | vs model total +0.55 +-0.94 (n=212, t=+0.6)
+  short week both                                vs total line +0.98 +-0.97 (n=189, t=+1.0)     | vs model total +0.68 +-0.98 (n=189, t=+0.7)
+  playoffs                                       vs total line +0.24 +-1.22 (n=133, t=+0.2)     | vs model total +0.34 +-1.23 (n=133, t=+0.3)
+  week 1                                         vs total line -0.29 +-0.95 (n=191, t=-0.3)     | vs model total +0.14 +-0.98 (n=191, t=+0.1)
+  weeks 15+ reg                                  vs total line +1.08 +-0.55 (n=607, t=+2.0)     | vs model total -0.22 +-0.56 (n=607, t=-0.4)
+   outdoor games with weather recorded: 2039 of 2306
+  wind 0-4 mph                                   vs total line +1.69 +-0.68 (n=463, t=+2.5)     | vs model total +1.74 +-0.69 (n=463, t=+2.5)
+  wind 5-9 mph                                   vs total line +0.59 +-0.43 (n=882, t=+1.4)     | vs model total +0.24 +-0.44 (n=882, t=+0.5)
+  wind 10-14 mph                                 vs total line -1.46 +-0.56 (n=466, t=-2.6)     | vs model total -2.19 +-0.57 (n=466, t=-3.8)
+  wind 15-19 mph                                 vs total line -2.64 +-0.94 (n=179, t=-2.8)     | vs model total -4.15 +-1.00 (n=179, t=-4.2)
+  wind 20-60 mph                                 vs total line +0.88 +-1.93 (n=48, t=+0.5)      | vs model total -1.57 +-2.14 (n=48, t=-0.7)
+  wind >= 15 mph                                 vs total line -1.94 +-0.85 (n=228, t=-2.3)     | vs model total -3.63 +-0.91 (n=228, t=-4.0)
+  wind >= 13 mph                                 vs total line -2.25 +-0.68 (n=358, t=-3.3)     | vs model total -3.66 +-0.72 (n=358, t=-5.1)
+  temp -20..24 F                                 vs total line -2.91 +-1.89 (n=58, t=-1.5)      | vs model total -5.10 +-1.92 (n=58, t=-2.7)
+  temp 25..32 F                                  vs total line +0.60 +-1.35 (n=84, t=+0.4)      | vs model total -0.72 +-1.40 (n=84, t=-0.5)
+  temp 33..45 F                                  vs total line +0.19 +-0.69 (n=381, t=+0.3)     | vs model total -0.88 +-0.71 (n=381, t=-1.2)
+  temp 46..60 F                                  vs total line -0.12 +-0.56 (n=551, t=-0.2)     | vs model total -0.57 +-0.58 (n=551, t=-1.0)
+  temp 61..75 F                                  vs total line +0.42 +-0.54 (n=576, t=+0.8)     | vs model total +0.24 +-0.55 (n=576, t=+0.4)
+  temp 76..120 F                                 vs total line +0.12 +-0.66 (n=389, t=+0.2)     | vs model total +0.11 +-0.69 (n=389, t=+0.2)
+   OLS total line residual ~ const +0.49 + -0.247(+-0.094) per mph over 10 + -0.146(+-0.098) per F below 32
+   OLS total line residual ~ const +1.64 + -0.237(+-0.057) per mph + +0.007(+-0.016) per F
+   OLS model total residual ~ const +0.20 + -0.366(+-0.097) per mph over 10 + -0.250(+-0.101) per F below 32
+   OLS model total residual ~ const +0.36 + -0.320(+-0.059) per mph + +0.032(+-0.017) per F
+   under when wind >= 15 mph (actual game-time wind, not a forecast): 127-98-3  win% 0.564 (n=225, z vs 50% +1.93)  ROI@-110 +7.656%
+
+===== HOME-MARGIN residuals, 2002-2014 (positive = home did better than expected) =====
+  all games                                      vs line +0.08 +-0.23 (n=3471, t=+0.3)    | vs model +0.14 +-0.23 (n=3471, t=+0.6)
+  home rest advantage >= 6 days (bye vs normal)  vs line +0.92 +-1.01 (n=183, t=+0.9)     | vs model +1.52 +-1.01 (n=183, t=+1.5)
+  away rest advantage >= 6 days                  vs line -1.06 +-0.96 (n=172, t=-1.1)     | vs model -1.79 +-1.00 (n=172, t=-1.8)
+  home off bye (rest>=13), away not              vs line +0.96 +-1.00 (n=186, t=+1.0)     | vs model +1.58 +-1.00 (n=186, t=+1.6)
+  away off bye (rest>=13), home not              vs line -0.95 +-0.96 (n=176, t=-1.0)     | vs model -1.66 +-1.00 (n=176, t=-1.7)
+  both off bye                                   vs line +1.96 +-2.67 (n=27, t=+0.7)      | vs model +2.35 +-2.68 (n=27, t=+0.9)
+  home rest adv 1-3 days                         vs line -0.47 +-0.82 (n=262, t=-0.6)     | vs model -0.30 +-0.83 (n=262, t=-0.4)
+  away rest adv 1-3 days                         vs line -0.11 +-0.73 (n=376, t=-0.1)     | vs model -0.68 +-0.74 (n=376, t=-0.9)
+  short week both (rest<=4 each, Thursday)       vs line -0.56 +-1.36 (n=104, t=-0.4)     | vs model -0.02 +-1.40 (n=104, t=-0.0)
+  home short (<=5) vs away normal (>=6)          vs line +8.75 +-8.25 (n=2, t=+1.1)       | vs model +1.53 +-8.65 (n=2, t=+0.2)
+  away short (<=5) vs home normal (>=6)          vs line +1.50 +-2.00 (n=2, t=+0.8)       | vs model +2.99 +-2.78 (n=2, t=+1.1)
+  home long rest 9-11 (mini-bye) vs away <=8     vs line -0.22 +-1.28 (n=88, t=-0.2)      | vs model -0.35 +-1.32 (n=88, t=-0.3)
+  away long rest 9-11 (mini-bye) vs home <=8     vs line +0.48 +-1.20 (n=141, t=+0.4)     | vs model +0.05 +-1.21 (n=141, t=+0.0)
+  division game                                  vs line -0.48 +-0.37 (n=1265, t=-1.3)    | vs model -0.56 +-0.38 (n=1265, t=-1.5)
+  non-division game                              vs line +0.40 +-0.29 (n=2206, t=+1.4)    | vs model +0.54 +-0.30 (n=2206, t=+1.8)
+  neutral site                                   vs line -3.52 +-2.75 (n=30, t=-1.3)      | vs model -3.28 +-2.64 (n=30, t=-1.2)
+  playoffs (non-neutral)                         vs line -0.38 +-1.17 (n=130, t=-0.3)     | vs model +1.08 +-1.17 (n=130, t=+0.9)
+  roof dome/closed                               vs line +0.18 +-0.47 (n=797, t=+0.4)     | vs model +0.54 +-0.49 (n=797, t=+1.1)
+  roof outdoors/open                             vs line +0.05 +-0.26 (n=2674, t=+0.2)    | vs model +0.02 +-0.27 (n=2674, t=+0.1)
+  week 1                                         vs line +0.06 +-0.90 (n=208, t=+0.1)     | vs model -0.13 +-0.92 (n=208, t=-0.1)
+  weeks 2-4                                      vs line +0.35 +-0.56 (n=589, t=+0.6)     | vs model +0.22 +-0.57 (n=589, t=+0.4)
+  weeks 15+ regular season                       vs line -0.07 +-0.56 (n=624, t=-0.1)     | vs model -0.02 +-0.58 (n=624, t=-0.0)
+  Thursday                                       vs line +0.08 +-1.24 (n=118, t=+0.1)     | vs model +0.46 +-1.27 (n=118, t=+0.4)
+  Monday                                         vs line +0.17 +-0.96 (n=221, t=+0.2)     | vs model +0.28 +-0.98 (n=221, t=+0.3)
+  slope per day of rest advantage (clipped +-7) vs line: +0.107 +-0.097
+  slope per day of rest advantage (clipped +-7) vs model: +0.211 +-0.099
+  favourite margin vs line: division +0.34 +-0.37 (n=1265, t=+0.9) | non-division +0.32 +-0.29 (n=2206, t=+1.1)
+  model |error|: division 10.67, non-division 10.93 ; market |error|: division 10.38, non-division 10.78
+
+===== TOTALS residuals, 2002-2014 (positive = more points than expected) =====
+  all games                                      vs total line +0.99 +-0.23 (n=3471, t=+4.3)    | vs model total +0.29 +-0.23 (n=3471, t=+1.2)
+  division game                                  vs total line +0.09 +-0.38 (n=1265, t=+0.2)    | vs model total -0.74 +-0.38 (n=1265, t=-1.9)
+  non-division                                   vs total line +1.51 +-0.29 (n=2206, t=+5.3)    | vs model total +0.87 +-0.29 (n=2206, t=+3.0)
+  roof dome/closed                               vs total line +1.29 +-0.47 (n=797, t=+2.7)     | vs model total +1.42 +-0.47 (n=797, t=+3.0)
+  roof outdoors/open                             vs total line +0.90 +-0.26 (n=2674, t=+3.5)    | vs model total -0.05 +-0.26 (n=2674, t=-0.2)
+  Thursday                                       vs total line -0.32 +-1.23 (n=118, t=-0.3)     | vs model total -0.68 +-1.26 (n=118, t=-0.5)
+  short week both                                vs total line -0.65 +-1.27 (n=104, t=-0.5)     | vs model total -1.10 +-1.28 (n=104, t=-0.9)
+  playoffs                                       vs total line +2.17 +-1.16 (n=143, t=+1.9)     | vs model total +1.74 +-1.19 (n=143, t=+1.5)
+  week 1                                         vs total line -0.31 +-0.93 (n=208, t=-0.3)     | vs model total -1.24 +-0.94 (n=208, t=-1.3)
+  weeks 15+ reg                                  vs total line +0.70 +-0.56 (n=624, t=+1.2)     | vs model total -0.45 +-0.57 (n=624, t=-0.8)
+   outdoor games with weather recorded: 2598 of 2674
+  wind 0-4 mph                                   vs total line +1.14 +-0.59 (n=525, t=+1.9)     | vs model total +0.40 +-0.59 (n=525, t=+0.7)
+  wind 5-9 mph                                   vs total line +1.32 +-0.40 (n=1116, t=+3.3)    | vs model total +0.44 +-0.40 (n=1116, t=+1.1)
+  wind 10-14 mph                                 vs total line +1.23 +-0.56 (n=602, t=+2.2)     | vs model total +0.28 +-0.56 (n=602, t=+0.5)
+  wind 15-19 mph                                 vs total line -1.17 +-0.89 (n=251, t=-1.3)     | vs model total -2.53 +-0.89 (n=251, t=-2.8)
+  wind 20-60 mph                                 vs total line -1.80 +-1.33 (n=103, t=-1.4)     | vs model total -4.35 +-1.37 (n=103, t=-3.2)
+  wind >= 15 mph                                 vs total line -1.37 +-0.74 (n=355, t=-1.9)     | vs model total -3.08 +-0.75 (n=355, t=-4.1)
+  wind >= 13 mph                                 vs total line -0.20 +-0.63 (n=519, t=-0.3)     | vs model total -1.65 +-0.63 (n=519, t=-2.6)
+  temp -20..24 F                                 vs total line +3.94 +-1.60 (n=69, t=+2.5)      | vs model total +0.76 +-1.66 (n=69, t=+0.5)
+  temp 25..32 F                                  vs total line +1.60 +-1.24 (n=136, t=+1.3)     | vs model total -0.36 +-1.25 (n=136, t=-0.3)
+  temp 33..45 F                                  vs total line +1.38 +-0.73 (n=418, t=+1.9)     | vs model total +0.03 +-0.73 (n=418, t=+0.0)
+  temp 46..60 F                                  vs total line +0.48 +-0.49 (n=761, t=+1.0)     | vs model total -0.24 +-0.50 (n=761, t=-0.5)
+  temp 61..75 F                                  vs total line +0.82 +-0.45 (n=806, t=+1.8)     | vs model total +0.06 +-0.46 (n=806, t=+0.1)
+  temp 76..120 F                                 vs total line +0.58 +-0.64 (n=408, t=+0.9)     | vs model total -0.26 +-0.66 (n=408, t=-0.4)
+   OLS total line residual ~ const +1.24 + -0.307(+-0.079) per mph over 10 + +0.208(+-0.099) per F below 32
+   OLS total line residual ~ const +3.98 + -0.166(+-0.049) per mph + -0.029(+-0.016) per F
+   OLS model total residual ~ const +0.47 + -0.403(+-0.080) per mph over 10 + +0.068(+-0.100) per F below 32
+   OLS model total residual ~ const +2.35 + -0.218(+-0.049) per mph + -0.010(+-0.016) per F
+   under when wind >= 15 mph (actual game-time wind, not a forecast): 200-150-5  win% 0.571 (n=350, z vs 50% +2.67)  ROI@-110 +8.963%
+
+== model vs market MAE by week bucket, 2015-2026 ==
+  week 1       n=191 model MAE 10.06  line MAE 10.03  gap +0.04  mean |model-line| 2.35
+  weeks 2-4    n=571 model MAE 10.05  line MAE 9.79  gap +0.26  mean |model-line| 2.36
+  weeks 5-9    n=854 model MAE 10.05  line MAE 9.73  gap +0.32  mean |model-line| 2.25
+  weeks 10-14  n=865 model MAE 10.01  line MAE 9.72  gap +0.29  mean |model-line| 2.09
+  weeks 15-18  n=607 model MAE 10.59  line MAE 9.89  gap +0.70  mean |model-line| 2.75
+  playoffs     n=133 model MAE 9.76  line MAE 9.57  gap +0.19  mean |model-line| 2.02

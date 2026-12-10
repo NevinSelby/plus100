@@ -303,10 +303,3 @@ def nba_gamelog(athlete_id: str, season: int) -> list[dict] | None:
     out.sort(key=lambda g: g["date"])
     return out
 
-
-def nba_schedule(team_id: str) -> list[dict]:
-    d = get(f"{NBA}/teams/{team_id}/schedule", ttl=6 * 3600)
-    return [{"id": e["id"], "date": e["date"], "name": e.get("shortName"),
-             "stype": (e.get("seasonType") or {}).get("type"),
-             "done": e["competitions"][0]["status"]["type"].get("completed")}
-            for e in (d or {}).get("events") or []]

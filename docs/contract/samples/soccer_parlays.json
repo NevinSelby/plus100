@@ -1,0 +1,55 @@
+{
+ "parlays": [
+  {
+   "name": "Fast start",
+   "legs": [
+    "first:home",
+    "home"
+   ],
+   "labels": [
+    "Leicester scores first",
+    "Leicester win"
+   ],
+   "joint_prob": 0.525,
+   "fair_odds": 1.9,
+   "min_quote": 1.99,
+   "correlation_boost": 1.37,
+   "n_legs": 2
+  },
+  {
+   "name": "Banker build",
+   "legs": [
+    "home",
+    "o:1.5"
+   ],
+   "labels": [
+    "Leicester win",
+    "Over 1.5 goals"
+   ],
+   "joint_prob": 0.4971,
+   "fair_odds": 2.01,
+   "min_quote": 2.11,
+   "correlation_boost": 1.058,
+   "n_legs": 2
+  },
+  {
+   "name": "Team firepower",
+   "legs": [
+    "home",
+    "home_o:1.5"
+   ],
+   "labels": [
+    "Leicester win",
+    "Leicester over 1.5 goals"
+   ],
+   "joint_prob": 0.4971,
+   "fair_odds": 2.01,
+   "min_quote": 2.11,
+   "correlation_boost": 1.445,
+   "n_legs": 2
+  },
+  "... 6 more"
+ ],
+ "n_sims": 150000,
+ "min_prob": 0.015
+}

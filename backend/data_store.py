@@ -673,8 +673,8 @@ class Store:
         for i in range(len(recent)):
             mat = score_matrix(float(lh[i]), float(la[i]))
             probs[i] = [np.tril(mat, -1).sum(), np.trace(mat), np.triu(mat, 1).sum()]
-        inv = np.column_stack([1 / recent.oddsH, 1 / recent.oddsD, 1 / recent.oddsA])
-        book = inv / inv.sum(axis=1, keepdims=True)
+        from . import edge, stats
+        book = edge.devig_matrix(np.column_stack([1 / recent.oddsH, 1 / recent.oddsD, 1 / recent.oddsA]), "power")
         gd = recent.hg.to_numpy() - recent.ag.to_numpy()
         outcome = np.where(gd > 0, 0, np.where(gd == 0, 1, 2))
         onehot = np.eye(3)[outcome]
@@ -685,6 +685,8 @@ class Store:
             "book_accuracy": round(float((book.argmax(1) == outcome).mean()), 4),
             "model_brier": round(float(((probs - onehot) ** 2).sum(1).mean()), 4),
             "book_brier": round(float(((book - onehot) ** 2).sum(1).mean()), 4),
+            "calibration": stats.calibration(probs[:, 0].tolist(), (outcome == 0).astype(int).tolist()),
+            "noise": round(float(np.median(np.abs(probs[:, 0] - book[:, 0]))), 4),
         }
 
     # ---------- queries ----------
@@ -698,7 +700,7 @@ class Store:
                  ((m.home_id == b) & (m.away_id == a))]
 
 
-STORE_CODE_VERSION = 6  # bump when Store gains new computed attributes
+STORE_CODE_VERSION = 7  # bump when Store gains new computed attributes
 
 
 # ---------- source files: one job list shared by first boot and every refresh ----------

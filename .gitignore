@@ -4,3 +4,7 @@ data/store_cache.pkl
 data/oddsapi_key.txt
 data/logo_cache.json
 data/player_team_cache.json
+data/scan_cache.json
+data/nfl/etag.txt
+data/usage.json
+data/lineup_cache.json

@@ -1,0 +1,53 @@
+{
+ "fitted": "2026-12-10",
+ "method": "maximum likelihood of set score and total games, main-draw matches from 2012 with standard sets",
+ "atp": {
+  "bo3 hard": {
+   "mu": 0.64,
+   "sigma": 0.04,
+   "n": 18228
+  },
+  "bo3 clay": {
+   "mu": 0.6,
+   "sigma": 0.03,
+   "n": 9968
+  },
+  "bo3 grass": {
+   "mu": 0.66,
+   "sigma": 0.04,
+   "n": 2556
+  },
+  "bo5 hard": {
+   "mu": 0.62,
+   "sigma": 0.03,
+   "n": 3773
+  },
+  "bo5 clay": {
+   "mu": 0.6,
+   "sigma": 0.03,
+   "n": 1833
+  },
+  "bo5 grass": {
+   "mu": 0.64,
+   "sigma": 0.03,
+   "n": 1698
+  }
+ },
+ "wta": {
+  "bo3 hard": {
+   "mu": 0.54,
+   "sigma": 0.04,
+   "n": 24902
+  },
+  "bo3 clay": {
+   "mu": 0.5,
+   "sigma": 0.04,
+   "n": 13408
+  },
+  "bo3 grass": {
+   "mu": 0.58,
+   "sigma": 0.04,
+   "n": 4254
+  }
+ }
+}

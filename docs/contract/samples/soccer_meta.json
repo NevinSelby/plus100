@@ -1,0 +1,33 @@
+{
+ "matches": 138828,
+ "teams": 1281,
+ "leagues": 33,
+ "data_from": "2014-01-01",
+ "data_to": "2026-12-09",
+ "season": "2026-27",
+ "xg_data_to": "2026-10-17",
+ "fantasy_eval": {
+  "pairs": 734,
+  "xg_only": 0.384,
+  "record_only": 0.525,
+  "blended": 0.543,
+  "measured": "2026-09-16",
+  "note": "Rank correlation with what players actually scored the FOLLOWING season, measured on 734 real season-to-season pairs. Projecting from shot quality alone ranks players at 0.38; a player's own scoring record alone at 0.53; the shipped blend of both at 0.54."
+ },
+ "live_eval": {
+  "matches": 2177,
+  "from": "2026-07-31",
+  "to": "2026-12-09",
+  "model_accuracy": 0.5094,
+  "book_accuracy": 0.5301,
+  "model_brier": 0.5951,
+  "book_brier": 0.5848,
+  "note": "Rolling window check of the Elo-driven core (the component that decides match winners) against actual results and the books' closing odds. The full blend layers xG on top for totals and scorelines."
+ },
+ "refresh": {
+  "auto": "every 3 hours",
+  "last": "2026-12-10T01:21:03",
+  "refreshing": false,
+  "last_error": null
+ }
+}

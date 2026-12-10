@@ -575,6 +575,19 @@ def state_put(key: str, value, insert_only: bool = False) -> bool:
     return saved
 
 
+def _last_saved() -> dict | None:
+    """The record as last written to the repository copy. Shown while the
+    record store is unreachable; never advanced from there."""
+    try:
+        st = json.loads(STATE_FILE.read_text())["model_squad"]
+    except (OSError, ValueError, KeyError):
+        return None
+    return {"season": st.get("season"), "created_gw": st["created_gw"],
+            "through_gw": max((sc["gw"] for sc in st["scores"]), default=None),
+            "points": sum(sc["points"] for sc in st["scores"]), "scores": st["scores"],
+            "squad": [{"name": pl["name"], "pos": pl["pos"]} for pl in st["squad"]], "transfers": st["transfers"][-5:]}
+
+
 def _round_points(pid: int, rnd: int):
     """(points, minutes) one player scored in one finished round, or None."""
     try:
@@ -725,9 +738,9 @@ def _model_squad_locked(store: Store) -> dict:
 
     st = state_get("model_squad")
     if st is UNAVAILABLE:
-        return {"error": "state_unavailable",
-                "detail": "The model team's record store could not be reached just now. The squad lives "
-                          "there, so nothing is rebuilt; try again in a minute."}
+        return {"error": "state_unavailable", "last_saved": _last_saved(),
+                "detail": "The model team's record store cannot be reached. The squad lives there, so nothing is "
+                          "rebuilt or advanced until it is back; the last saved record is shown as it was."}
     if st and st.get("season") and st["season"] != season:
         # new season: element ids reshuffle, so last season's state would render
         # garbage. Archive it and build a fresh squad from this week's xPts.
