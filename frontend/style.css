@@ -1,6 +1,6 @@
 /* Plus100 web. One structure, four sports.
    <html data-sport="soccer|basketball|football|tennis"> picks the palette, class "dark" on the same element
-   picks the night version, and <body class="board"> gives every sport but soccer the scoreboard layout.
+   picks the night version. One layout for every sport: only the palette changes.
    Every colour below the token block is a token: layout rules never name a sport colour. */
 :root, [data-sport] {
   --font: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -105,7 +105,7 @@ a { color: var(--accent-ink); }
 /* ---------- shell ---------- */
 .shell { display: flex; min-height: 100vh; }
 .sidebar {
-  width: 232px; flex-shrink: 0; background: var(--panel);
+  width: 232px; flex-shrink: 0; background: var(--side-bg);
   border-right: 1px solid var(--line); padding: 22px 14px;
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
 }
@@ -116,7 +116,7 @@ a { color: var(--accent-ink); }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav button {
   display: flex; align-items: center; gap: 11px; padding: 10px 12px;
-  border-radius: 11px; color: var(--dim); font-weight: 600; text-align: left;
+  border-radius: 8px; color: var(--dim); font-weight: 600; text-align: left;
 }
 .nav button svg { width: 18px; height: 18px; stroke: currentColor; }
 .nav button:hover { background: var(--panel2); }
@@ -124,50 +124,50 @@ a { color: var(--accent-ink); }
 .side-foot { margin-top: auto; padding: 10px 12px; font-size: 12px; color: var(--muted); }
 .side-foot .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px;
   background: var(--warn); margin-right: 6px; }
-.side-foot .dot.ok { background: var(--accent); }
+.side-foot .dot.ok { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); animation: livepulse 3s ease-in-out infinite; }
 
 .main { flex: 1; min-width: 0; padding: 26px 30px 60px; }
 .page { display: none; max-width: 1220px; margin: 0 auto; }
 .page.on { display: block; }
-h1 { font-size: 26px; letter-spacing: -.5px; margin-bottom: 4px; }
-.sub { color: var(--dim); max-width: 760px; margin-bottom: 22px; }
-.sec { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex;
-  align-items: center; gap: 8px; }
-.sec .note { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 500; }
+h1 { font-family: var(--num); font-size: 38px; font-weight: 600; letter-spacing: .2px;
+  text-transform: uppercase; line-height: 1; margin-bottom: 8px; }
+.sub { color: var(--dim); max-width: 760px; margin-bottom: 22px; font-size: 14.5px; }
+.sec { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.sec .note { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
 
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
   padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px; }
 .grid2 { display: grid; grid-template-columns: minmax(0,1fr) 330px; gap: 22px; align-items: start; }
 .rail { position: sticky; top: 26px; }
 .btn {
-  background: var(--accent-fill); color: var(--on-accent); font-weight: 700;
-  border-radius: 13px; padding: 12px 22px; transition: transform .12s, box-shadow .12s;
+  background: var(--accent); color: var(--on-accent); font-weight: 800; box-shadow: var(--glow);
+  border-radius: 8px; padding: 12px 22px; transition: transform .12s, box-shadow .12s;
 }
 .btn:hover { transform: translateY(-1px); box-shadow: var(--glow), var(--shadow); }
-.btn:disabled { opacity: .45; pointer-events: none; }
+.btn:disabled { opacity: .45; pointer-events: none; box-shadow: none; }
 
 /* ---------- matchup builder ---------- */
 .slots { display: grid; grid-template-columns: 1fr 60px 1fr; gap: 12px; align-items: stretch; }
-.slot { border: 1.5px solid var(--line); border-radius: 15px; padding: 14px; position: relative; min-width: 0; }
-.slot.filled { border-color: var(--accent); background: var(--accent-soft); }
-.slot label { display: inline-block; font-size: 11px; letter-spacing: 1.4px; font-weight: 800;
-  color: var(--accent-ink); background: var(--accent-soft); border: 1px solid var(--accent);
-  border-radius: 999px; padding: 3px 11px; }
+.slot { border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 14px; position: relative; min-width: 0; }
+.slot.filled { border-color: var(--accent); }
+.slot label { display: inline-block; font-family: var(--num); font-size: 12px; letter-spacing: 2px; font-weight: 600; color: var(--accent-ink); }
+.slot input::placeholder { color: var(--muted); }
 .slot .pick { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .slot img.badge { width: 40px; height: 40px; border-radius: 20px; object-fit: contain; }
 .slot input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 16px;
   font-weight: 600; min-width: 0; }
 .slot .meta { font-size: 12px; color: var(--muted); margin-top: 5px; min-height: 16px; }
 .vscol { display: grid; place-items: center; align-content: center; gap: 8px; }
-.vs { font-style: italic; font-weight: 900; color: var(--dim); font-size: 18px; }
+.vs { font-family: var(--num); font-weight: 600; color: var(--muted); font-size: 18px; letter-spacing: 1px; }
 .swapbtn { display: inline-flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--panel); color: var(--dim); cursor: pointer;
+  background: var(--panel2); color: var(--dim); cursor: pointer;
   transition: border-color .15s, transform .12s; }
 .swapbtn:hover { border-color: var(--accent); color: var(--accent-ink); transform: translateY(-1px); }
 .swapbtn:disabled { opacity: .4; pointer-events: none; }
 .dd { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--panel);
-  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--dd-shadow);
   z-index: 30; overflow: hidden; }
 .dd button { display: block; width: 100%; text-align: left; padding: 10px 14px; }
 .dd button:hover { background: var(--panel2); }
@@ -175,14 +175,17 @@ h1 { font-size: 26px; letter-spacing: -.5px; margin-bottom: 4px; }
 .controls { display: flex; align-items: center; gap: 18px; margin-top: 16px; flex-wrap: wrap; }
 
 /* ---------- fixtures rail ---------- */
-.fx { border: 1px solid var(--line); border-radius: 13px; padding: 12px 14px;
-  margin-bottom: 10px; cursor: pointer; transition: border-color .15s, transform .12s;
-  background: var(--panel); }
-.fx:hover { border-color: var(--accent); transform: translateY(-1px); }
-.fx .lg { font-size: 11px; font-weight: 700; color: var(--accent-ink); letter-spacing: .3px; }
-.fx .teams { font-weight: 700; margin: 3px 0 2px; font-size: 14px; }
-.fx .when { font-size: 12px; color: var(--muted); }
-.fx .odds { font-size: 11.5px; color: var(--dim); margin-top: 4px; }
+/* the schedule rail: one hairline row per game */
+.rail .card { padding: 4px 14px 2px; }
+.fx { border-bottom: 1px solid var(--line); padding: 11px 4px; cursor: pointer; transition: background .15s; }
+.fx:hover { background: var(--panel2); }
+.fx .lg { font-family: var(--num); font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; }
+.fx .lg .live { color: var(--accent); }
+.fx .teams { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-weight: 600; font-size: 14px; margin: 5px 0 0; }
+.fx .teams .tm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx .teams .tm small { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 1px; margin-left: 6px; }
+.fx .teams .ln { font-family: var(--num); font-size: 15px; color: var(--dim); text-align: right; }
+.fx .when { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
 /* ---------- hero ---------- */
 .hero { position: relative; border-radius: var(--r); overflow: hidden; color: #F8F9FA;
@@ -200,8 +203,9 @@ h1 { font-size: 26px; letter-spacing: -.5px; margin-bottom: 4px; }
 .hero .drawlbl { letter-spacing: 2.5px; font-size: 11px; color: rgba(248,249,250,.75);
   margin-top: 26px; }
 .hero .draw { font-size: 26px; font-weight: 800; color: #D8E4DA; }
-.stack { height: 13px; border-radius: 7px; overflow: hidden; display: flex;
-  margin: 18px 0 6px; background: rgba(248,249,250,.18); }
+.stack { overflow: hidden; display: flex; }
+.hero .stack { height: 13px; border-radius: 7px; margin: 18px 0 6px; background: rgba(248,249,250,.18); }
+.sb-bar .stack { height: 6px; border-radius: 3px; margin: 0 0 8px; background: var(--track); }
 .stack div { transition: width .8s cubic-bezier(.2,.7,.3,1); }
 .hero .venue { text-align: center; font-size: 13px; color: rgba(248,249,250,.78); margin-top: 8px; }
 .hero .sidetag { display: inline-block; font-size: 10px; letter-spacing: 2px; font-weight: 800;
@@ -258,12 +262,12 @@ td.num, th.num { text-align: right; }
   font-size: 13px; padding: 3px 9px; min-width: 42px; text-align: center; }
 
 /* ---------- bars & meters ---------- */
-.hbar { height: 8px; border-radius: 4px; background: var(--panel2); overflow: hidden; }
-.hbar div { height: 100%; border-radius: 4px; transition: width .7s cubic-bezier(.2,.7,.3,1); }
-.pair { display: grid; grid-template-columns: 74px 1fr 46px; gap: 10px; align-items: center;
+.hbar { height: 7px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.hbar div { height: 100%; border-radius: 2px; transition: width .7s cubic-bezier(.2,.7,.3,1); }
+.pair { display: grid; grid-template-columns: minmax(96px,auto) 1fr 52px; gap: 10px; align-items: center;
   margin-top: 8px; }
-.pair .tag { font-size: 11.5px; color: var(--muted); }
-.pair .val { font-size: 13px; text-align: right; font-weight: 700; }
+.pair .tag { font-size: 13px; color: var(--dim); }
+.pair .val { font-family: var(--num); font-size: 16px; font-weight: 600; color: var(--ink); text-align: right; }
 .betcard.good { border-color: var(--accent); background: var(--accent-soft); }
 
 .caveat { display: flex; gap: 8px; color: var(--warn); font-size: 13.5px; margin-top: 10px; }
@@ -271,20 +275,15 @@ td.num, th.num { text-align: right; }
 .err { color: var(--neg); margin-top: 12px; }
 .loading { display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: 30px 0; color: var(--dim); }
-.ball { animation: drop .86s cubic-bezier(.5,.05,.5,1) infinite; line-height: 0; }
-@keyframes drop { 0%, 100% { transform: translateY(-18px) rotate(0deg); }
-  50% { transform: translateY(0) rotate(140deg); } }
-.ballshadow { width: 28px; height: 5px; border-radius: 50%; background: var(--ink);
-  margin-top: 5px; animation: land .86s cubic-bezier(.5,.05,.5,1) infinite; }
-@keyframes land { 0%, 100% { transform: scaleX(.45); opacity: .15; }
-  50% { transform: scaleX(1.15); opacity: .4; } }
+.ball { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--track); border-top-color: var(--accent);
+  animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .heat td { text-align: center; border: 0; padding: 4px; font-size: 12px; font-weight: 600; }
 .heat .cell { border-radius: 7px; padding: 7px 0; }
 .scores { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-.scores .sc { background: var(--panel2); border: 1px solid var(--line); border-radius: 11px;
+.scores .sc { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
   padding: 8px 16px; text-align: center; }
 .scores b { font-size: 16px; } .scores span { font-size: 12px; color: var(--muted); display: block; }
-
 
 @media (max-width: 780px) {
   /* phones and small tablets: brand + sport switch on one row, then a full-width tab bar,
@@ -324,29 +323,33 @@ td.num, th.num { text-align: right; }
 @keyframes tilt { from { opacity: 0; transform: perspective(850px) rotateX(22deg) translateY(24px); }
   to { opacity: 1; transform: none; } }
 .btn:active, .fx:active, .swapbtn:active, .mathbtn:active { transform: scale(.97); }
-.sec svg { width: 16px; height: 16px; stroke: var(--muted); flex-shrink: 0; }
+.sec svg { width: 16px; height: 16px; stroke: var(--accent); flex-shrink: 0; }
 button:focus-visible, .fx:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .slot:focus-within { border-color: var(--accent); }
 button, .fx, .pdot { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { text-wrap: balance; }
-.mathbtn:hover { border-color: #F8F9FA; }
 .skip { position: absolute; left: 12px; top: -48px; z-index: 200; background: var(--panel); color: var(--ink);
   border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-weight: 700; }
 .skip:focus { top: 12px; }
 @media (prefers-reduced-motion: reduce) {
-  .a-rise, .a-pop, .a-tilt, .ball, .ballshadow { animation: none !important; }
+  .a-rise, .a-pop, .a-tilt, .ball { animation: none !important; }
 }
 
-/* ---------- the math modal (one shell for both sports) ---------- */
-.mathbtn { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
-  border: 1px solid rgba(248,249,250,.4); border-radius: 12px; padding: 10px 16px;
-  color: #F8F9FA; font-weight: 700; font-size: 13.5px; }
-.mathbtn svg { width: 15px; height: 15px; stroke: #F8F9FA; }
+/* ---------- the explanation modal ---------- */
+/* the "how these numbers were made" button: on the soccer photo, and on a scoreboard */
+.mathbtn { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.mathbtn svg { width: 15px; height: 15px; }
+.hero .mathbtn { margin-top: 16px; border: 1px solid rgba(248,249,250,.4); border-radius: 12px; padding: 10px 16px; color: #F8F9FA; font-size: 13.5px; }
+.hero .mathbtn svg { stroke: #F8F9FA; }
+.hero .mathbtn:hover { border-color: #F8F9FA; }
+.sb .mathbtn { border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--panel2); padding: 9px 14px; font-size: 13px; }
+.sb .mathbtn svg { stroke: var(--accent); }
+.sb .mathbtn:hover { border-color: var(--accent); }
 .overlay { position: fixed; inset: 0; background: var(--overlay); z-index: 90;
   display: grid; place-items: center; padding: 24px; }
-.modal { background: var(--panel); border-radius: 18px; max-width: 780px; width: 100%;
-  max-height: 88vh; overflow: auto; overscroll-behavior: contain; padding: 28px 30px; box-shadow: var(--shadow); }
-.modal h2 { font-size: 21px; letter-spacing: -.4px; margin-bottom: 4px; }
+.modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 780px; width: 100%;
+  max-height: 88vh; overflow: auto; overscroll-behavior: contain; padding: 28px 30px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.modal h2 { font-family: var(--num); font-size: 26px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
 .modal p { color: var(--dim); margin-bottom: 10px; }
 .modal b.k { color: var(--accent-ink); }
 .modal .x { float: right; width: 40px; height: 40px; display: grid; place-items: center;
@@ -368,12 +371,13 @@ h1, h2, h3 { text-wrap: balance; }
 .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- sport switch ---------- */
-.sportsw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--panel2); border-radius: 12px; padding: 4px; margin: 0 6px 14px; }
-.sportsw button { flex: 1; min-height: 40px; padding: 8px 6px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--dim); }
-.sportsw button.on { background: var(--panel); color: var(--accent-ink); box-shadow: var(--shadow); }
-.board .soccer-only { display: none; }
+.sportsw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 4px; margin: 0 6px 14px; }
+.sportsw button { flex: 1; min-height: 40px; padding: 8px 6px; border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--dim); }
+.sportsw button.on { background: var(--panel); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--line); }
+.dark .sportsw button.on { background: var(--panel2); }
+html:not([data-sport="soccer"]) .soccer-only, [hidden] { display: none !important; }
 
-/* ---------- basketball result rows (they only ever render in NBA mode) ---------- */
+/* ---------- line tables and injury rows ---------- */
 .linerow { display: grid; grid-template-columns: 64px 1fr 48px 1fr 48px; align-items: center; gap: 10px;
   font-size: 13.5px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .linerow b, .linerow span { font-family: var(--num); font-size: 16px; font-weight: 600; }
@@ -415,19 +419,9 @@ h1, h2, h3 { text-wrap: balance; }
 .props-mkt .btn { font-size: 14px; }
 
 /* =====================================================================
-   BASKETBALL MODE. Two palettes, one structure.
-   Light (default): cream hardwood, warm ink, one orange accent.
-   Dark (.dark, chosen in the sidebar or by the system): arena scoreboard,
-   near-black charcoal, warm off-white ink, the same orange.
+   THE SCOREBOARD: the result header of every sport but soccer.
    Every colour below is a token so the layout rules never mention a sport colour.
    ===================================================================== */
-.board .sidebar { background: var(--side-bg); }
-.board .nav button { border-radius: 8px; }
-.board .sportsw { background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; }
-.board .sportsw button { border-radius: 6px; }
-.board .sportsw button.on { background: var(--panel); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--line); }
-.dark .board .sportsw button.on { background: var(--panel2); }
-.board .side-foot .dot.ok { box-shadow: 0 0 0 3px var(--accent-soft); animation: livepulse 3s ease-in-out infinite; }
 @keyframes livepulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 
 /* appearance switch: every sport has a day and a night palette */
@@ -436,50 +430,9 @@ h1, h2, h3 { text-wrap: balance; }
   background: var(--panel2); border: 1px solid var(--line); }
 .themesw button.on { color: var(--accent-ink); background: var(--panel); }
 
-.board h1 { font-family: var(--num); font-size: 38px; font-weight: 600; letter-spacing: .2px;
-  text-transform: uppercase; line-height: 1; margin-bottom: 8px; }
-.board .sub { font-size: 14.5px; }
-.board .sec { font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); font-weight: 700; }
-.board .sec svg { stroke: var(--accent); }
-.board .sec .note { text-transform: none; letter-spacing: 0; }
-
-.board .btn { background: var(--accent); color: var(--on-accent); border-radius: 8px; font-weight: 800; box-shadow: var(--glow); }
-.board .btn:hover { transform: translateY(-1px); box-shadow: var(--glow), 0 6px 18px rgba(185,71,14,.25); }
-.board .btn:disabled { box-shadow: none; }
-
-/* matchup builder */
-.board .slot { border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; }
-.board .slot.filled { border-color: var(--accent); background: var(--panel2); }
-.board .slot label { color: var(--accent-ink); background: transparent; border: 0; padding: 0; border-radius: 0;
-  font-family: var(--num); font-size: 12px; letter-spacing: 2px; font-weight: 600; }
-.board .slot input::placeholder { color: var(--muted); }
-.board .vs { font-family: var(--num); font-style: normal; color: var(--muted); font-weight: 600; letter-spacing: 1px; }
-.board .swapbtn { background: var(--panel2); }
-.board .dd { background: var(--panel); border-color: var(--line); box-shadow: var(--dd-shadow); }
-.board .dd button:hover { background: var(--panel2); }
-
-/* schedule rail: a broadcast ticker, one hairline row per game */
-.board .fx { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
-  padding: 11px 4px; margin: 0; transition: background .15s; }
-.board .fx:hover { background: var(--panel2); transform: none; }
-.board .fx .lg { font-family: var(--num); color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; }
-.board .fx .lg .live { color: var(--accent); }
-.board .fx .teams { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-weight: 600; font-size: 14px; margin: 5px 0 0; }
-.board .fx .teams .tm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.board .fx .teams .tm small { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 1px; margin-left: 6px; }
-.board .fx .teams .ln { font-family: var(--num); font-size: 15px; color: var(--dim); text-align: right; }
-.board .fx .when { margin-top: 4px; }
-.board .rail .card { padding: 4px 14px 2px; }
-
-/* loader: a basketball drawn in CSS (the JS injects no SVG in this mode) */
-.board .ball { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--track); border-top-color: var(--accent);
-  animation: spin .8s linear infinite; }
-.board .ballshadow { display: none; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
 /* ---- the scoreboard ---- */
-.board .hero { background: var(--hero-bg); border: 1px solid var(--hero-line); border-radius: var(--r);
-  padding: 0; color: var(--ink); box-shadow: var(--shadow); }
+.sb { background: var(--hero-bg); border: 1px solid var(--hero-line); border-radius: var(--r); overflow: hidden;
+  color: var(--ink); box-shadow: var(--shadow); margin-bottom: 18px; }
 .sb-top { display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 12px 18px; border-bottom: 1px solid var(--line); font-family: var(--num);
   font-size: 12.5px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -500,7 +453,6 @@ h1, h2, h3 { text-wrap: balance; }
   letter-spacing: -1px; color: var(--ink); }
 .sb-row.fav .pts { color: var(--fav); }
 .sb-bar { padding: 14px 18px 4px; }
-.board .stack { height: 6px; border-radius: 3px; background: var(--track); margin: 0 0 8px; }
 .sb-bar .cap { display: flex; justify-content: space-between; font-family: var(--num); font-size: 12px; letter-spacing: 1.4px;
   text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .sb-cells { display: grid; grid-template-columns: repeat(3,1fr); border-top: 1px solid var(--line); margin-top: 10px; }
@@ -511,28 +463,9 @@ h1, h2, h3 { text-wrap: balance; }
 .sb-cells .on b { color: var(--fav); }
 .sb-foot { padding: 10px 18px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sb-foot .note { font-size: 13px; color: var(--dim); }
-.board .mathbtn { margin: 0; border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
-  background: var(--panel2); padding: 9px 14px; font-size: 13px; }
-.board .mathbtn svg { stroke: var(--accent); }
-.board .mathbtn:hover { border-color: var(--accent); }
-
-/* market rows and bars */
-.board .hbar { background: var(--track); border-radius: 2px; height: 7px; }
-.board .hbar div { border-radius: 2px; }
-.board .pair { grid-template-columns: minmax(96px,auto) 1fr 52px; }
-.board .pair .tag { color: var(--dim); font-size: 13px; }
-.board .pair .val { font-family: var(--num); font-size: 16px; font-weight: 600; color: var(--ink); }
-
-/* vs market in basketball mode */
-.board .scores .sc { border-radius: 8px; }
-
-/* the math modal */
-.board .overlay { background: var(--overlay); }
-.board .modal { border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
-.board .modal h2 { font-family: var(--num); text-transform: uppercase; letter-spacing: .5px; font-size: 26px; font-weight: 600; }
 
 @media (max-width: 780px) {
-  .board h1 { font-size: 30px; }
+  h1 { font-size: 30px; }
   .sb-row { grid-template-columns: 36px minmax(0,1fr) 72px 76px; gap: 10px; padding: 12px 14px; }
   .sb-row img, .sb-row .ph { width: 32px; height: 32px; }
   .sb-row .nm { font-size: 15px; }
@@ -545,13 +478,12 @@ h1, h2, h3 { text-wrap: balance; }
   .props-cols { grid-template-columns: minmax(0, 1fr); }
   .pcells { grid-template-columns: repeat(4, 44px); }
 }
-@media (prefers-reduced-motion: reduce) { .board .side-foot .dot.ok { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .side-foot .dot.ok { animation: none; } }
 
 /* =====================================================================
    Shared pieces every sport uses: league and option switches, the analysis
    panel, the Edge board, the bet journal and the report card.
    ===================================================================== */
-.board .soccer-only, [hidden] { display: none !important; }
 .seg { display: inline-flex; gap: 2px; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 3px; }
 .seg button { min-height: 34px; padding: 5px 13px; border-radius: calc(var(--r-ctl) - 2px); font-size: 13px; font-weight: 700; color: var(--dim); }
 .seg button.on { background: var(--panel); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--line); }

@@ -1,7 +1,6 @@
-/* Plus100 mobile: quantitative decision engine (Expo Go, latest SDK).
-   Data-dense dashboard: probability visuals, real formulas with this match's
-   numbers, H2H / form / Elo-history analytics. Backend: FastAPI on Mac or
-   cloud (server address editable in Settings). */
+/* Plus100 mobile (Expo Go, latest SDK): four sports, one layout, a palette per sport.
+   The server writes the numbers and the words; this file lays them out.
+   Server address is editable in Settings. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -97,7 +96,7 @@ const THEMES = {
   },
 };
 for (const [sport, modes] of Object.entries(THEMES))
-  for (const [mode, t] of Object.entries(modes)) Object.assign(t, { sport, key: sport + mode, board: sport !== "soccer" });
+  for (const [mode, t] of Object.entries(modes)) Object.assign(t, { sport, key: sport + mode });
 let C = THEMES.soccer.light;      // the live theme: set by Root on every render
 
 /* the brand mark: a plus inside a ring with one segment per sport. Fixed colours on every screen. */
@@ -592,7 +591,7 @@ function BallLoader({ label }) {
       <Animated.View style={{ transform: [
         { translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) },
         { rotate: y.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "140deg"] }) }] }}>
-        <Ionicons name={{ soccer: "football", basketball: "basketball", football: "american-football", tennis: "tennisball" }[C.sport]} size={36} color={C.board ? C.accent : C.ink} />
+        <Ionicons name={{ soccer: "football", basketball: "basketball", football: "american-football", tennis: "tennisball" }[C.sport]} size={36} color={C.accent} />
       </Animated.View>
       <Animated.View style={{ width: 28, height: 5, borderRadius: 3, backgroundColor: C.ink,
         marginTop: 5,
@@ -1478,7 +1477,7 @@ function SbSlot({ slot, label, team, active, onPress }) {
   return (
     <PressScale style={[s.slotCard, active && s.slotCardOn]} containerStyle={{ flex: 1 }}
       onPress={onPress} accessibilityLabel={`${slot} team`}>
-      <View style={[s.slotSideTag, s.slotSideTagNba]}><Text style={s.slotSideTxt}>{label || slot.toUpperCase()}</Text></View>
+      <View style={s.slotSideTag}><Text style={s.slotSideTxt}>{label || slot.toUpperCase()}</Text></View>
       {team?.logo ? <Image source={{ uri: team.logo }} style={s.slotBadge} />
         : <View style={s.slotBadgePh}><Feather name="plus" size={20} color={C.muted} /></View>}
       <Text style={[s.slotName, { fontSize: 14, lineHeight: 18 }]} numberOfLines={2} adjustsFontSizeToFit>
@@ -1991,7 +1990,7 @@ function LeagueScreen({ api, sport, league, setLeague, game, patchGame, cache, c
           {!!teams?.error && <Text style={s.errTxt}>{teams.error}</Text>}
         </View>
       )}
-      <PressScale disabled={!home || !away || busy} onPress={() => run()} style={[s.cta, s.ctaNba, (!home || !away || busy) && s.btnOff]}>
+      <PressScale disabled={!home || !away || busy} onPress={() => run()} style={[s.cta, (!home || !away || busy) && s.btnOff]}>
         <Feather name="zap" size={17} color={C.onAccent} />
         <Text style={s.ctaTxt}>{busy ? "Computing…" : "Predict this game"}</Text>
       </PressScale>
@@ -2103,7 +2102,7 @@ function TennisScreen({ api, game, patchGame, cache, cacheSet }) {
         <Seg options={[["hard", "Hard"], ["clay", "Clay"], ["grass", "Grass"]]} value={surface} onPick={(v) => setOpt({ surface: v })} />
         <Seg options={[[3, "Best of 3"], [5, "Best of 5"]]} value={bestOf} onPick={(v) => setOpt({ best_of: v })} />
       </View>
-      <PressScale disabled={!p1 || !p2 || busy} onPress={() => run()} style={[s.cta, s.ctaNba, (!p1 || !p2 || busy) && s.btnOff]}>
+      <PressScale disabled={!p1 || !p2 || busy} onPress={() => run()} style={[s.cta, (!p1 || !p2 || busy) && s.btnOff]}>
         <Feather name="zap" size={17} color={C.onAccent} />
         <Text style={s.ctaTxt}>{busy ? "Computing…" : "Predict this match"}</Text>
       </PressScale>
@@ -2661,7 +2660,7 @@ function AboutScreen({ api, meta, league, cache, cacheSet }) {
 }
 
 /* ================= styles ================= */
-const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n * C.rScale); return StyleSheet.create({
+const makeStyles = (C) => { const rad = (n) => Math.round(n * C.rScale); return StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, gap: 12 },
@@ -2669,24 +2668,22 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   sportBtn: { flex: 1, alignItems: "center", paddingHorizontal: 4, paddingVertical: 6, borderRadius: 8, minHeight: 36, justifyContent: "center" },
   sportBtnOn: { backgroundColor: C.panel, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 4, elevation: 1 },
   sportTxt: { fontSize: 12.5, fontWeight: "600", color: C.dim },
-  sportTxtOn: { color: nba ? C.accentInk : C.accent, fontWeight: "800" },
+  sportTxtOn: { color: C.accentInk, fontWeight: "800" },
   wordmark: { color: C.ink, fontSize: 22, fontWeight: "800", letterSpacing: -0.4 },
   srvBanner: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20,
     marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
     backgroundColor: C.panel, borderWidth: 1, borderColor: C.line },
   srvBannerTxt: { color: C.dim, fontSize: 13, lineHeight: 18, flex: 1 },
   nav: { flexDirection: "row", borderTopWidth: 1, borderTopColor: C.line,
-    backgroundColor: nba ? C.panel : C.bg, paddingHorizontal: 8, paddingTop: 6 },
+    backgroundColor: C.panel, paddingHorizontal: 8, paddingTop: 6 },
   navBtn: { flex: 1, alignItems: "center", paddingVertical: 9, gap: 3, minHeight: 52,
     borderRadius: 13, marginHorizontal: 2 },
   navBtnOn: { backgroundColor: C.accentSoft },
   navTxt: { color: C.muted, fontSize: 11, fontWeight: "600", letterSpacing: 0.2 },
   scroll: { padding: 20, paddingBottom: 56 },
 
-  h2: nba ? { ...NUM, color: C.ink, fontSize: 30, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 10 }
-    : { color: C.ink, fontSize: 24, fontWeight: "800", letterSpacing: -0.5, marginBottom: 10 },
-  h3: nba ? { color: C.dim, fontSize: 12, fontWeight: "700", letterSpacing: 1.6, textTransform: "uppercase" }
-    : { color: C.ink, fontSize: 15, fontWeight: "700", letterSpacing: 0.1 },
+  h2: { ...NUM, color: C.ink, fontSize: 30, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 10 },
+  h3: { color: C.dim, fontSize: 12, fontWeight: "700", letterSpacing: 1.6, textTransform: "uppercase" },
   secTitleRow: { flexDirection: "row", alignItems: "center", marginTop: 6, marginBottom: 13 },
   secNote: { color: C.muted, fontSize: 12, marginLeft: "auto" },
   dimTxt: { color: C.dim, fontSize: 14.5, lineHeight: 22 },
@@ -2694,7 +2691,7 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   errTxt: { color: C.neg, fontSize: 14, marginTop: 12, lineHeight: 21 },
 
   card: { backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: rad(18),
-    padding: nba ? 16 : 20, marginTop: 16 },
+    padding: 16, marginTop: 16 },
   cardGood: { borderColor: C.pos, backgroundColor: C.accentSoft },
   tileRow: { flexDirection: "row", gap: 10, marginTop: 18 },
   tile: { flex: 1, backgroundColor: C.panel2, borderRadius: rad(14), paddingVertical: 14,
@@ -2715,10 +2712,10 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
     textAlign: "center" },
   slotSub: { color: C.muted, fontSize: 12, marginTop: 3 },
   vsWrap: { alignItems: "center", justifyContent: "center", width: 52 },
-  vsTxt: nba ? { ...NUM, color: C.muted, fontSize: 17, letterSpacing: 1.5 }
-    : { color: C.dim, fontSize: 17, fontWeight: "900", fontStyle: "italic", letterSpacing: 1 },
+  vsTxt: { ...NUM, color: C.muted, fontSize: 17, letterSpacing: 1.5 },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9,
-    borderRadius: rad(16), minHeight: 54, marginTop: 14, overflow: nba ? "visible" : "hidden" },
+    borderRadius: rad(16), minHeight: 54, marginTop: 14, backgroundColor: C.accent,
+    shadowColor: C.accent, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
   ctaTxt: { color: C.onAccent, fontSize: 16.5, fontWeight: "800", letterSpacing: 0.2 },
 
   heroCard: { borderColor: C.heroLine, overflow: "hidden", backgroundColor: C.heroBg },
@@ -2755,7 +2752,7 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   bannerSub: { color: C.heroDim, fontSize: 12.5, marginTop: 7 },
 
   mqCard: { backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: rad(16),
-    paddingHorizontal: 14, paddingVertical: 12, width: nba ? 196 : 168 },
+    paddingHorizontal: 14, paddingVertical: 12, width: 196 },
   mqTag: { color: C.accent, fontSize: 12, fontWeight: "800", letterSpacing: 0.3 },
   mqNames: { color: C.dim, fontSize: 12, marginTop: 8 },
 
@@ -2791,11 +2788,8 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   btnOff: { opacity: 0.4 },
   btnTxt: { color: C.onAccent, fontWeight: "700", letterSpacing: 0.2, fontSize: 15.5 },
 
-  slotSideTag: { alignSelf: "center", backgroundColor: C.accentSoft,
-    borderWidth: 1, borderColor: C.accent, borderRadius: 999,
-    paddingHorizontal: 10, paddingVertical: 2, marginBottom: 8 },
+  slotSideTag: { alignSelf: "center", marginBottom: 6 },
   slotSideTxt: { color: C.accentInk, fontSize: 10, fontWeight: "800", letterSpacing: 1.6 },
-  slotSideTagNba: { backgroundColor: "transparent", borderWidth: 0, paddingHorizontal: 0, marginBottom: 6 },
   heroSideTag: { alignSelf: "center", backgroundColor: "rgba(248,249,250,0.16)",
     borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, marginTop: 3 },
   heroSideTxt: { color: "rgba(248,249,250,0.85)", fontSize: 9, fontWeight: "800",
@@ -2820,8 +2814,7 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   mktRow: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
   mktLabel: { color: C.ink, fontSize: 13.5, lineHeight: 18, flex: 1 },
   mktBar: { flexBasis: 90, flexGrow: 0, flexShrink: 0, marginHorizontal: 10 },
-  mktVal: nba ? { ...NUM, color: C.ink, fontSize: 15, width: 44, textAlign: "right" }
-    : { color: C.dim, fontSize: 13, width: 38, textAlign: "right" },
+  mktVal: { ...NUM, color: C.ink, fontSize: 15, width: 44, textAlign: "right" },
   mktFair: { color: C.market, fontSize: 13, width: 46, textAlign: "right", fontWeight: "600" },
 
   /* player props: hairline rows, name column plus four fixed cells */
@@ -2895,8 +2888,6 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   viewTag: { color: C.muted, fontSize: 11, fontWeight: "500", letterSpacing: 0 },
   factor: { paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line },
   gradeBox: { width: 40, height: 40, borderRadius: rad(12), alignItems: "center", justifyContent: "center", backgroundColor: C.accentSoft },
-  ctaNba: { backgroundColor: C.accent, shadowColor: C.accent, shadowOpacity: 0.35, shadowRadius: 14,
-    shadowOffset: { width: 0, height: 0 }, elevation: 6 },
 }); };
 const SHEETS = {};
 const sheetFor = (theme) => SHEETS[theme.key] || (SHEETS[theme.key] = makeStyles(theme));

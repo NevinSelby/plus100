@@ -1,7 +1,6 @@
 /* Plus100 web app: four sports on one page. The server writes the numbers and the words; this file lays them out. */
 "use strict";
 const ICONS = {
-  ball: `<svg viewBox="0 0 512 512" width="34" height="34" fill="currentColor"><path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm143 304h-45.22a8 8 0 01-6.91-4l-16.14-27.68a8 8 0 01-.86-6l14.86-59.92a8 8 0 014.65-5.45l28.1-11.9a8 8 0 018.34 1.3l41.63 35.82a8 8 0 012.69 7.26 174.75 174.75 0 01-24.28 66.68A8 8 0 01399 352zM134.52 237.13l28.1 11.9a8 8 0 014.65 5.45l14.86 59.92a8 8 0 01-.86 6L165.13 348a8 8 0 01-6.91 4H113a8 8 0 01-6.82-3.81 174.75 174.75 0 01-24.28-66.68 8 8 0 012.69-7.26l41.63-35.82a8 8 0 018.3-1.3zm256.94-87.24l-18.07 51.38A8 8 0 01369 206l-29.58 12.53a8 8 0 01-8.26-1.24L274.9 170.1a8 8 0 01-2.9-6.1v-33.58a8 8 0 013.56-6.65l42.83-28.54a8 8 0 017.66-.67A176.92 176.92 0 01390 142a8 8 0 011.46 7.89zM193.6 95.23l42.84 28.54a8 8 0 013.56 6.65V164a8 8 0 01-2.86 6.13l-56.26 47.19a8 8 0 01-8.26 1.24L143 206a8 8 0 01-4.43-4.72L120.5 149.9a8 8 0 011.5-7.9 176.92 176.92 0 0164-47.48 8 8 0 017.6.71zm17.31 327.46L191.18 373a8 8 0 01.52-7l15.17-26a8 8 0 016.91-4h84.44a8 8 0 016.91 4l15.18 26a8 8 0 01.53 7l-19.59 49.67a8 8 0 01-5.69 4.87 176.58 176.58 0 01-79 0 8 8 0 01-5.65-4.85z"/></svg>`,
   pin: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1116 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
   warn: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>`,
   up: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-2px"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>`,
@@ -20,8 +19,7 @@ Object.assign(ICONS, {
   check: FE('<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-9 -9"/>'),
   dollar: FE('<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>'),
 });
-/* soccer bounces its ball; every other sport spins a ring drawn in CSS */
-const LOADER = (label) => `<div class="loading"><div class="ball">${kindNow() === "soccer" ? ICONS.ball : ""}</div><div class="ballshadow"></div>${label}</div>`;
+const LOADER = (label) => `<div class="loading"><div class="ball"></div>${label}</div>`;
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const api = (p, q) => {
@@ -363,9 +361,9 @@ function loadSoccerFixtures() {
       : hasOffset ? ko.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : f.kickoff.slice(11, 16) + " UK";
     const when = (f.kicked_off ? "in play · " : "") + dayOf(ko) + " · " + clock;
     return fxCard(`<div class="lg">${esc(f.league)}</div>
-       <div class="teams">${esc(f.home)} <span style="color:var(--muted)">v</span> ${esc(f.away)}</div>
-       <div class="when">${esc(when)}</div>` +
-      (f.odds ? `<div class="odds">books: H ${odds(f.odds.home)} · D ${odds(f.odds.draw)} · A ${odds(f.odds.away)}</div>` : ""),
+       <div class="teams"><span class="tm">${esc(f.home)}<small>HOME</small></span><span class="ln">${f.odds ? odds(f.odds.home) : ""}</span>
+       <span class="tm">${esc(f.away)}<small>AWAY</small></span><span class="ln">${f.odds ? odds(f.odds.away) : ""}</span></div>
+       <div class="when">${esc(when)}${f.odds ? ` · draw ${odds(f.odds.draw)}` : ""}</div>`,
       () => {
         pickTeam("home", { id: f.home_id, name: f.home, elo: f.home_elo, scope: "club", league: f.league });
         pickTeam("away", { id: f.away_id, name: f.away, elo: f.away_elo, scope: "club", league: f.league });
@@ -879,12 +877,10 @@ function applySport() {
   S.league = sp.leagues.some(l => l.id === S.league) ? S.league : sp.leagues.some(l => l.id === saved) ? saved : sp.leagues[0].id;
   const c = COPY[S.league];
   document.documentElement.dataset.sport = sp.id;
-  document.body.classList.toggle("board", kind !== "soccer");
   drawSwitches(); drawTennisOpts(); applyTheme();
   $("#predict-h1").textContent = c.h1;
   document.title = `Plus100 · ${leagueLabel()}`;
   $("#railtitle").textContent = c.rail;
-  $("#fixtures").classList.toggle("card", kind !== "soccer");
   $("#edge-sub").textContent = EDGE_SUB;
   const narrow = matchMedia("(max-width: 780px)").matches;   // phones: a placeholder that fits the slot
   [["#slot-home", kind === "tennis" ? "PLAYER 1" : "HOME"], ["#slot-away", kind === "tennis" ? "PLAYER 2" : "AWAY"]].forEach(([id, label]) => {
@@ -988,7 +984,7 @@ function renderMargin(out, p) {
     : p.key_numbers ? `<details class="card fold"><summary class="sec">${ICONS.star} Key numbers <span class="note">chance the game ends exactly this far apart</span></summary>
         ${p.key_numbers.map(k => bar(`by exactly ${k.margin}`, k.prob, "var(--accent)", Math.max(...p.key_numbers.map(x => x.prob)))).join("")}
         <div class="mini" style="margin-top:10px">Scoring comes in threes and sevens, so half a point through 3 or 7 is worth far more than half a point anywhere else. Every spread on this page already counts that.</div></details>` : "";
-  out.innerHTML = `<div class="hero">
+  out.innerHTML = `<div class="sb">
     <div class="sb-top"><span><b>Projected final</b>${neutral ? " · " + esc(c.neutral) : ""}${p.league ? " · " + esc(p.league) : ""}</span>
       <span class="ln">${esc(spreadTxt)} · O/U ${pr.total.toFixed(1)}${mk ? ` <i class="mk">books ${esc(mk.text || "")}${mk.total != null ? ` · O/U ${mk.total}` : ""}</i>` : ""}</span></div>
     ${row("home", kh, "home")}
@@ -1085,7 +1081,7 @@ function renderTennis(out, p) {
   const smax = Math.max(...p.sets.map(s => s.prob));
   const formList = (pl) => (pl.form || []).length ? pl.form.map(f => `<div class="inj"><span>${esc(f.date)} · <b>${f.won ? "beat" : "lost to"}</b> ${esc(f.opp)}${f.surface ? ` <span class="mini">${esc(f.surface)}</span>` : ""}</span><span class="st score">${esc(f.score)}</span></div>`).join("")
     : `<div class="mini" style="margin:4px 0">No recent matches on record.</div>`;
-  out.innerHTML = `<div class="hero">
+  out.innerHTML = `<div class="sb">
     <div class="sb-top"><span><b>Match winner</b> · ${esc(p.tour.toUpperCase())} · ${esc(p.surface)} · best of ${p.best_of}</span>
       <span class="ln">fair ${fmtOdds(w.fair_odds.p1)} / ${fmtOdds(w.fair_odds.p2)}</span></div>
     ${row("p1", k1)}${row("p2", k2)}
