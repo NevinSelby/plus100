@@ -1,4 +1,4 @@
--- Plus100 analytics: run this ONCE in your Supabase project's SQL editor.
+-- Plus100 analytics: run this in your Supabase project's SQL editor. Safe to re-run.
 -- Creates the events table and the stats function the admin dashboard reads.
 
 create table if not exists usage_events (
@@ -32,6 +32,13 @@ language sql security definer set search_path = public as $$
           'visitors', count(distinct visitor)) as j
         from usage_events where ts > now() - interval '30 days'
         group by ts::date) d),
+    'monthly', (select coalesce(jsonb_agg(m.j order by m.month desc), '[]'::jsonb) from (
+        select date_trunc('month', ts) as month, jsonb_build_object(
+          'month', to_char(date_trunc('month', ts), 'YYYY-MM'),
+          'requests', count(*) filter (where kind = 'request'),
+          'predictions', count(*) filter (where kind = 'prediction'),
+          'visitors', count(distinct visitor)) as j
+        from usage_events group by 1) m),
     'top_matchups', (select coalesce(jsonb_agg(m.j order by m.n desc), '[]'::jsonb) from (
         select count(*) as n, jsonb_build_object(
           'matchup', home || ' v ' || away, 'n', count(*)) as j

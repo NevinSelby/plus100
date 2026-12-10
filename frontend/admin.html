@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex">
 <title>Plus100 · Admin</title>
 <link rel="icon" type="image/png" href="/static/favicon.png?v=2">
-<link rel="stylesheet" href="/static/style.css?v=55">
+<link rel="stylesheet" href="/static/style.css?v=61">
 <style>
   body { background: var(--bg); }
   .wrap { max-width: 1020px; margin: 0 auto; padding: 40px 24px; }
   .loginbox { max-width: 380px; margin: 12vh auto 0; }
   .loginbox input { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px;
     border: 1.5px solid var(--line); font-size: 15px; background: #F8F9FA; }
-  .loginbox input:focus { outline: none; border-color: var(--green); }
+  .loginbox input:focus { outline: none; border-color: var(--accent); }
   .loginbox .btn { width: 100%; margin-top: 14px; justify-content: center; }
   .err { color: #D33; font-size: 13.5px; margin-top: 10px; min-height: 18px; }
   .headrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
@@ -32,7 +32,7 @@
   .bars { display: flex; align-items: flex-end; gap: 6px; height: 130px; margin-top: 14px; }
   .bcol { flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
     align-items: center; gap: 3px; height: 100%; }
-  .b1 { width: 100%; background: var(--green); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .b1 { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
   .b2 { width: 100%; background: #8FBFF7; border-radius: 4px 4px 0 0; min-height: 2px; }
   .bcol { min-width: 0; }
   .bdate { font-size: 9.5px; color: var(--muted); white-space: nowrap; max-width: 100%; overflow: hidden; min-height: 14px; }
@@ -83,6 +83,7 @@ async function dash() {
     const r = await fetch("/api/admin/stats", { headers: { "X-Admin-Token": tok } });
     if (r.status === 401) { localStorage.removeItem(TOKEN_KEY); return loginView("session expired, sign in again"); }
     d = await r.json();
+    if (!r.ok) { root.innerHTML = `<div class="card loginbox"><h3 class="sec">No analytics to show</h3><div class="err">${d.detail}</div></div>`; return; }
   } catch (e) { return loginView("server unreachable: " + e.message); }
 
   const since = new Date(d.since * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -102,15 +103,22 @@ async function dash() {
       <button class="btn" id="out" style="background:var(--panel);color:var(--dim);border:1px solid var(--line)">Sign out</button>
     </div>
     <div class="tiles4">
-      <div class="stat"><b>${d.unique_visitors}</b><span>unique visitors</span></div>
-      <div class="stat"><b>${d.total_predictions}</b><span>predictions run</span></div>
-      <div class="stat"><b>${d.total_requests}</b><span>requests served</span></div>
+      <div class="stat"><b>${d.unique_visitors}</b><span>unique visitors, all time</span></div>
+      <div class="stat"><b>${d.total_predictions}</b><span>predictions run, all time</span></div>
+      <div class="stat"><b>${d.total_requests}</b><span>requests served, all time</span></div>
       <div class="stat"><b style="font-size:16px;margin-top:7px">${since}</b><span>tracking since</span></div>
     </div>
     <div class="card" style="margin-top:16px">
-      <h3 class="sec">Daily activity</h3>
+      <h3 class="sec">All time, by month</h3>
+      <div class="tscroll"><table><tr><th>month</th><th>visitors</th><th>predictions</th><th>requests</th></tr>
+      ${!d.monthly ? "<tr><td colspan=4 class='mini'>Run deploy/supabase_setup.sql in the Supabase SQL editor to see this.</td></tr>"
+        : d.monthly.map(m => `<tr><td class="m">${m.month}</td><td>${m.visitors}</td><td>${m.predictions}</td><td>${m.requests}</td></tr>`).join("")
+        || "<tr><td colspan=4 class='mini'>none yet</td></tr>"}</table></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 class="sec">Last 30 days</h3>
       <div class="bars">${bars || '<div class="mini">nothing yet</div>'}</div>
-      <div class="legend"><span><span class="sw" style="background:var(--green)"></span>predictions</span>
+      <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>predictions</span>
         <span><span class="sw" style="background:#8FBFF7"></span>all requests</span></div>
     </div>
     <div class="twocol">
@@ -140,7 +148,9 @@ async function dash() {
         <td>${v.n}</td><td>${v.last ? fmtT(v.last) : "–"}</td></tr>`).join("")}</table></div>
       <div class="mini" style="margin-top:8px">One row per device (same IP with two browsers shows twice). Events older than the ip migration show "unknown".</div>
     </div>` : ""}
-    <p class="mini" style="margin-top:14px">${d.note}</p>`;
+    <p class="mini" style="margin-top:14px">Every count is read from the database, so it survives restarts and deploys.
+      A visitor is one device (address plus browser). Scripts, crawlers and failed requests are not counted.
+      No third-party trackers; visitor IP addresses are recorded for the site owner.</p>`;
   $("#out").onclick = () => { localStorage.removeItem(TOKEN_KEY); loginView(); };
   clearTimeout(window.__t); window.__t = setTimeout(dash, 60000);
 }

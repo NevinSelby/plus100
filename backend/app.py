@@ -88,6 +88,8 @@ def _keepalive() -> None:
         time.sleep(600)
         try:
             requests.get(f"{url}/healthz", timeout=20)
+            if SB_URL and SB_KEY:   # a free Supabase project is paused after a week with no calls
+                requests.get(f"{SB_URL}/rest/v1/usage_events?select=id&limit=1", headers=_sb_headers(), timeout=10)
         except requests.RequestException:
             pass
 
@@ -339,7 +341,8 @@ def predict_endpoint(request: Request, home: str, away: str, neutral: bool = Fal
     except Exception:  # noqa: BLE001
         pass
     p |= _soccer_read(p, home, away)
-    _log_prediction(request, p, context, neutral)
+    _track(request, "prediction", home=p["home"]["name"], away=p["away"]["name"],
+           context=context if context not in ("", "none") else "regular", neutral=bool(neutral))
     return p
 
 
@@ -937,47 +940,42 @@ def soccer_report():
     }
 
 
-# ---------- usage analytics + admin (no database: a JSON file on disk) ----------
-# The free host wipes its disk on every deploy or restart, so this is honest
-# "since the last restart" analytics, and the dashboard says so.
-
-USAGE_FILE = ROOT / "data" / "usage.json"
-_usage_lock = threading.Lock()
-try:
-    _usage = json.loads(USAGE_FILE.read_text())
-    assert isinstance(_usage.get("daily"), dict)
-except Exception:  # noqa: BLE001
-    _usage = {"since": time.time(), "daily": {}, "recent": []}
-_usage_dirty = 0
-
-# ---------- durable analytics: Supabase (falls back to the local file) ----------
-# Events stream into a `usage_events` table via PostgREST, batched off-thread so a
-# slow or missing database can never slow a page down. The dashboard reads a
-# `usage_stats()` SQL function; if Supabase is unconfigured or down, it serves
-# the local on-disk aggregates instead.
+# ---------- usage analytics + admin: one store, a Supabase table ----------
+# Events are batched off-thread into `usage_events`, so a slow database never
+# slows a page. The dashboard reads the `usage_stats()` SQL function
+# (deploy/supabase_setup.sql). No second copy is kept here: when the database
+# is down the dashboard says so, it does not show a different count.
 
 SB_URL, SB_KEY = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY", "")
 _sb_queue: list[dict] = []
 _sb_lock = threading.Lock()
 _sb_flusher_started = False
+_SCRIPT_UA = re.compile(r"bot|crawl|spider|monitor|uptime|python|curl|wget|headless", re.I)
 
 
 def _sb_headers() -> dict:
     return {"apikey": SB_KEY, "Authorization": f"Bearer {SB_KEY}", "Content-Type": "application/json", "Prefer": "return=minimal"}
 
 
-def _sb_log(evt: dict) -> None:
-    if not (SB_URL and SB_KEY):
-        return
+def _track(request: Request, kind: str, **fields) -> None:
+    """Queue one event, unless the caller is a script or a crawler."""
     global _sb_flusher_started
-    with _sb_lock:
-        _sb_queue.append(evt)
-        if len(_sb_queue) > 2000:          # backstop if the database is unreachable
-            del _sb_queue[:1000]
-        if not _sb_flusher_started:
-            _sb_flusher_started = True
-            threading.Thread(target=_sb_flusher, daemon=True,
-                             name="plus100-usage-flush").start()
+    try:
+        ua = request.headers.get("user-agent", "")
+        if not (SB_URL and SB_KEY and ua) or _SCRIPT_UA.search(ua):
+            return
+        evt = {"kind": kind, "path": request.url.path[:80], "visitor": _visitor_id(request),
+               "ip": _client_ip(request)} | fields
+        with _sb_lock:
+            _sb_queue.append(evt)
+            if len(_sb_queue) > 2000:          # backstop if the database is unreachable
+                del _sb_queue[:1000]
+            if not _sb_flusher_started:
+                _sb_flusher_started = True
+                threading.Thread(target=_sb_flusher, daemon=True,
+                                 name="plus100-usage-flush").start()
+    except Exception:  # noqa: BLE001 (analytics must never break the site)
+        pass
 
 
 def _sb_flusher() -> None:
@@ -992,39 +990,11 @@ def _sb_flusher() -> None:
         cols = ("kind", "path", "visitor", "ip", "home", "away", "context", "neutral")
         batch = [{c: e.get(c) for c in cols} for e in batch]
         try:
-            r = requests.post(f"{SB_URL}/rest/v1/usage_events", json=batch,
-                              headers=_sb_headers(), timeout=10)
-            if r.status_code == 400:
-                # most likely the ip column migration hasn't been run yet:
-                # keep the analytics flowing without it rather than dropping
-                slim = [{k: v for k, v in e.items() if k != "ip"} for e in batch]
-                r = requests.post(f"{SB_URL}/rest/v1/usage_events", json=slim,
-                                  headers=_sb_headers(), timeout=10)
-            if r.status_code >= 500:          # transient server-side: retry once
-                raise RuntimeError(f"supabase {r.status_code}")
+            requests.post(f"{SB_URL}/rest/v1/usage_events", json=batch,
+                          headers=_sb_headers(), timeout=10).raise_for_status()
         except Exception:  # noqa: BLE001 (re-queue once so a blip loses nothing)
             with _sb_lock:
                 _sb_queue[:0] = batch[-500:]
-
-
-def _sb_stats() -> dict | None:
-    if not (SB_URL and SB_KEY):
-        return None
-    try:
-        r = requests.post(f"{SB_URL}/rest/v1/rpc/usage_stats", json={},
-                          headers=_sb_headers(), timeout=12)
-        if r.status_code != 200:
-            return None
-        d = r.json()
-        if not isinstance(d, dict):
-            return None
-        d.setdefault("since", time.time())
-        d["note"] = ("Stored durably in Supabase; survives every restart and deploy. "
-                     "No third-party trackers; visitor IP addresses are recorded "
-                     "for the site owner.")
-        return d
-    except Exception:  # noqa: BLE001
-        return None
 
 
 ADMIN_USER = "nevinselby"
@@ -1054,26 +1024,6 @@ def _visitor_id(request: Request) -> str:
     return hashlib.sha256(f"{_client_ip(request)}|{ua}".encode()).hexdigest()[:12]
 
 
-def _day_bucket(day: str) -> dict:
-    return _usage["daily"].setdefault(day, {"requests": 0, "visitors": {}, "predictions": 0})
-
-
-def _flush_usage() -> None:
-    try:
-        USAGE_FILE.write_text(json.dumps(_usage))
-    except OSError:
-        pass
-
-
-def _mark_dirty() -> None:
-    """Call with _usage_lock held: write the file on every 25th change."""
-    global _usage_dirty
-    _usage_dirty += 1
-    if _usage_dirty >= 25:
-        _usage_dirty = 0
-        _flush_usage()
-
-
 @app.middleware("http")
 async def _track_usage(request: Request, call_next):
     if warmup["ready"]:
@@ -1083,47 +1033,12 @@ async def _track_usage(request: Request, call_next):
         except Exception:  # noqa: BLE001
             pass
     response = await call_next(request)
-    try:
-        path = request.url.path
-        if not (path.startswith("/static") or path.startswith("/api/admin")
-                or path in ("/healthz", "/favicon.ico")):
-            vid = _visitor_id(request)
-            ip = _client_ip(request)
-            _sb_log({"kind": "request", "path": path[:80], "visitor": vid, "ip": ip})
-            with _usage_lock:
-                d = _day_bucket(time.strftime("%Y-%m-%d"))
-                d["requests"] += 1
-                d["visitors"][vid] = d["visitors"].get(vid, 0) + 1
-                ips = _usage.setdefault("ips", {})
-                v = ips.setdefault(vid, {"ip": ip, "n": 0})
-                v.update(ip=ip, last=int(time.time()), n=v.get("n", 0) + 1)
-                if len(ips) > 500:              # keep only the newest 500 visitors
-                    for k in sorted(ips, key=lambda k: ips[k].get("last", 0))[:len(ips) - 500]:
-                        del ips[k]
-                _mark_dirty()
-    except Exception:  # noqa: BLE001 (analytics must never break the site)
-        pass
+    path = request.url.path
+    # failed requests are scanners probing for pages that do not exist, not visits
+    if response.status_code < 400 and not (path.startswith(("/static", "/api/admin"))
+                                           or path in ("/healthz", "/favicon.ico")):
+        _track(request, "request")
     return response
-
-
-def _log_prediction(request: Request, p: dict, context: str, neutral: bool) -> None:
-    try:
-        _sb_log({"kind": "prediction", "path": "/api/predict",
-                 "visitor": _visitor_id(request), "ip": _client_ip(request),
-                 "home": p["home"]["name"], "away": p["away"]["name"],
-                 "context": context if context not in ("", "none") else "regular",
-                 "neutral": bool(neutral)})
-        with _usage_lock:
-            _day_bucket(time.strftime("%Y-%m-%d"))["predictions"] += 1
-            _usage["recent"] = ([{
-                "ts": int(time.time()), "home": p["home"]["name"], "away": p["away"]["name"],
-                "context": context if context not in ("", "none") else "regular",
-                "neutral": bool(neutral), "visitor": _visitor_id(request),
-                "ip": _client_ip(request),
-            }] + _usage["recent"])[:500]
-            _mark_dirty()
-    except Exception:  # noqa: BLE001
-        pass
 
 
 class AdminLogin(BaseModel):
@@ -1165,39 +1080,15 @@ def _require_admin(request: Request) -> None:
 @app.get("/api/admin/stats")
 def admin_stats(request: Request):
     _require_admin(request)
-    sb = _sb_stats()
-    if sb is not None:
-        return sb
-    with _usage_lock:
-        daily = [{"date": k, "requests": v["requests"], "visitors": len(v["visitors"]),
-                  "predictions": v.get("predictions", 0)}
-                 for k, v in sorted(_usage["daily"].items())]
-        allv: set = set()
-        for v in _usage["daily"].values():
-            allv.update(v["visitors"].keys())
-        matchups: dict[str, int] = {}
-        for r in _usage["recent"]:
-            key = f"{r['home']} v {r['away']}"
-            matchups[key] = matchups.get(key, 0) + 1
-        visitors = sorted(
-            ({"visitor": vid, "ip": v.get("ip"), "n": v.get("n", 0),
-              "last": v.get("last")} for vid, v in _usage.get("ips", {}).items()),
-            key=lambda x: -(x["last"] or 0))[:20]
-        return {
-            "since": _usage["since"],
-            "unique_visitors": len(allv),
-            "total_requests": sum(d["requests"] for d in daily),
-            "total_predictions": sum(d["predictions"] for d in daily),
-            "daily": daily[-30:],
-            "top_matchups": [{"matchup": k, "n": n} for k, n in
-                             sorted(matchups.items(), key=lambda x: -x[1])[:10]],
-            "recent": _usage["recent"][:100],
-            "visitors": visitors,
-            "note": ("Counted on the server itself, no third-party trackers; visitor "
-                     "IP addresses are recorded for the site owner. The free host "
-                     "wipes its disk on every deploy or restart, so history starts "
-                     "over at that point."),
-        }
+    if not (SB_URL and SB_KEY):
+        raise HTTPException(503, "Analytics are off: SUPABASE_URL and SUPABASE_SERVICE_KEY are not set on this server.")
+    try:
+        r = requests.post(f"{SB_URL}/rest/v1/rpc/usage_stats", json={}, headers=_sb_headers(), timeout=12)
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(503, "The analytics database did not answer, so visits are not being recorded "
+                                 f"right now ({type(e).__name__}). Check the Supabase project is running.")
 
 
 # ---------- every league but soccer: one set of routes, one module per league ----------
@@ -1220,14 +1111,6 @@ def _run(fn, *args, **kw):
         raise HTTPException(404, "unknown team or player")
     except (OSError, RuntimeError, ValueError, requests.RequestException) as e:
         raise HTTPException(503, f"data unavailable: {str(e)[:120]}")
-
-
-def _log_league(request: Request, league: str, a: str, b: str, neutral: bool = False) -> None:
-    try:
-        _sb_log({"kind": "prediction", "path": f"/api/{league}/predict", "visitor": _visitor_id(request),
-                 "ip": _client_ip(request), "home": a, "away": b, "context": league, "neutral": bool(neutral)})
-    except Exception:  # noqa: BLE001 (analytics must never fail a prediction)
-        pass
 
 
 @app.get("/api/sports")
@@ -1255,7 +1138,7 @@ def tennis_predict(request: Request, p1: str, p2: str, surface: str = "hard", be
     if tour not in ("atp", "wta"):
         raise HTTPException(400, "tour is atp or wta")
     out = _run(_league("tennis").predict, p1, p2, surface, best_of, tour, date)
-    _log_league(request, "tennis", p1, p2)
+    _track(request, "prediction", home=p1, away=p2, context="tennis")
     return out
 
 
@@ -1306,7 +1189,7 @@ def league_predict(request: Request, league: str, home: str, away: str, neutral:
     if home == away:
         raise HTTPException(400, "pick two different teams")
     out = _run(_league(league).predict, home, away, neutral, date=date)
-    _log_league(request, league, home, away, neutral)
+    _track(request, "prediction", home=home, away=away, context=league, neutral=bool(neutral))
     return out
 
 

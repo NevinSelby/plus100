@@ -23,11 +23,10 @@ Environment variables:
 - `PLUS100_ADMIN_PASS`: password for `/admin`. Unset means admin is disabled.
 - `RENDER_EXTERNAL_URL`: the public URL; when set, the app pings its own
   `/healthz` every ten minutes so a free host does not put it to sleep.
-- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`: durable usage analytics. Without them
-  the counts fall back to a file in `data/`, which a free host wipes on every
-  restart.
+- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`: usage analytics. Without them, or
+  with the project paused, nothing is recorded and `/admin` says so.
 - `PLUS100_MIN_YEAR`: skip match files for seasons that started before this
   year (smaller hosts). Default: read everything from 2000.
 
-`deploy/supabase_setup.sql` and `deploy/supabase_add_ip.sql` create the tables
-the analytics expect.
+`deploy/supabase_setup.sql` creates the table and the stats function the
+analytics expect.
