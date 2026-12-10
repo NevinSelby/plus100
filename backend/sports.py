@@ -9,15 +9,18 @@ entry here, nothing else.
 """
 from __future__ import annotations
 
+import ctypes
+import gc
 import importlib
+import threading
 from types import ModuleType
 
-_NO_TOOLS = {"props": False, "parlays": False, "fantasy": False, "teasers": False}
+_NO_TOOLS = {"props": False, "parlays": False, "teasers": False}
 
 SPORTS: dict[str, dict] = {
     "soccer": {"label": "Soccer", "kind": "soccer", "entity": "team",
                "leagues": [{"id": "soccer", "label": "Soccer", "module": None,
-                            "tools": {**_NO_TOOLS, "props": True, "parlays": True, "fantasy": True}}]},
+                            "tools": {**_NO_TOOLS, "props": True, "parlays": True}}]},
     "basketball": {"label": "Basketball", "kind": "margin", "entity": "team",
                    "leagues": [{"id": "nba", "label": "NBA", "module": "nba", "tools": {**_NO_TOOLS, "props": True}}]},
     "football": {"label": "Football", "kind": "margin", "entity": "team",
@@ -37,6 +40,31 @@ def module(league_id: str) -> ModuleType:
     if name is None:
         raise KeyError(league_id)
     return importlib.import_module(f".{name}", __package__)
+
+
+BUILD = threading.Lock()      # one heavy build at a time across the whole process: the host has 512 MB
+
+
+def release_memory() -> None:
+    """Hand the memory a build used and freed back to the system (on Linux the
+    allocator otherwise keeps it, and several builds add up to the host's limit)."""
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass                      # not glibc: nothing to trim
+
+
+def ready(league_id: str) -> ModuleType:
+    """A league's module with its model built. Builds are serialised and each
+    one releases its working memory before the next request is served."""
+    mod = module(league_id)
+    if mod._model is None:
+        with BUILD:
+            if mod._model is None:
+                mod.model()
+                release_memory()
+    return mod
 
 
 def module_leagues() -> list[str]:

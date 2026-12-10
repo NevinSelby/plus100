@@ -146,7 +146,9 @@ def refresh_now() -> None:
             state["last_error"] = f"xg refresh: {e}"
         if changed:
             CACHE.unlink(missing_ok=True)
-            app_module.store = get_store(force=True)
+            with sports.BUILD:            # never alongside a league build: two stores are alive for a moment here
+                app_module.store = get_store(force=True)
+            sports.release_memory()
         state["last_refresh"] = dt.datetime.now().isoformat(timespec="seconds")
         state["last_ts"] = time.time()
     except Exception as e:  # noqa: BLE001 (a failed refresh must never kill the app)

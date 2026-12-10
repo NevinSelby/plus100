@@ -33,7 +33,7 @@ price against fair price.
 | `backend/edge.py` | the market engine: de-vig, fair price, value rule, stakes, shared scans |
 | `backend/stats.py`, `margin.py`, `analysis.py` | shared distributions, margin-league tables, the read |
 | `backend/nba.py`, `nfl.py`, `cfb.py`, `tennis.py` | one module per league |
-| `backend/model.py`, `data_store.py`, `bestbets.py`, `fpl.py`, `xg.py` | soccer |
+| `backend/model.py`, `data_store.py`, `bestbets.py`, `pl_feed.py`, `xg.py` | soccer |
 | `frontend/` | the website (plain HTML, CSS and JavaScript) |
 | `mobile/App.js` | the Expo app |
 | `docs/contract/` | the API contract and `verify_contract.py`, which checks a running server against it |
@@ -45,6 +45,7 @@ price against fair price.
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 PLUS100_MIN_YEAR=2014 .venv/bin/uvicorn backend.app:app --port 8111
 .venv/bin/python docs/contract/verify_contract.py http://localhost:8111
+.venv/bin/python docs/contract/verify_leakage.py
 ```
 
 Live prices need The Odds API key in `ODDS_API_KEY` or `data/oddsapi_key.txt`

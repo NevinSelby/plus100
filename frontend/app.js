@@ -168,7 +168,6 @@ $("#nav").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   $$("#nav button").forEach(x => x.classList.toggle("on", x === b));
   $$(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + b.dataset.page));
-  if (b.dataset.page === "fantasy" && !S.fplLoaded) loadFPL();
   if (b.dataset.page === "parlays") loadParlays();
   if (b.dataset.page === "journal") renderJournal();
   if (b.dataset.page === "about") renderAbout();
@@ -527,7 +526,7 @@ function goalRiver(p, kh, ka) {
   <div style="display:flex;justify-content:space-between" class="mini"><span>kick-off</span><span>half-time</span><span>90'+</span></div>`;
 }
 
-/* the turf, drawn once for both the line-up pitch and the fantasy pitch; H is the viewBox height */
+/* the turf behind the probable line-ups; H is the viewBox height */
 function pitchSVG(H) {
   const box = +(H * 0.112).toFixed(1), six = +(H * 0.042).toFixed(1), r = +(H * 0.079).toFixed(1), band = H / 8;
   return `<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
@@ -704,6 +703,8 @@ function renderEdge(out, d, pair) {
     || (d.fixtures ? "No price beats the fair price by enough to bet. That is the normal state, and passing costs nothing."
       : pair ? "No sportsbook lists this one yet. Prices usually appear a day or two before the start."
       : "No sportsbook is listing games in this window yet. Lines usually appear a day or two before the start."))}</div>`));
+  if (rows.length && d.cached && d.cache_age_s > 900)
+    out.append(h("div", "caveat", `${ICONS.warn} These prices were read ${Math.round(d.cache_age_s / 60)} minutes ago and lines move. Check the sportsbook now: a price is only still a bet at or above its "still a bet down to" number.`));
   rows.forEach(b => out.append(edgeRow(b)));
   if (watch.length) {
     out.append(h("h3", "sec", `Close, but not a bet <span class="note">best prices just short of the bar</span>`));
@@ -815,76 +816,6 @@ async function loadParlays() {
   } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 
-/* ---- fantasy ---- */
-async function loadFPL() {
-  const out = $("#fplout");
-  out.innerHTML = LOADER("loading the gameweek…");
-  try {
-    const [gw, team] = await Promise.all([api("/api/fpl/gw"), api("/api/fpl/squad")]);
-    if (gw.error) { out.innerHTML = `<div class="card mini">${esc(gw.detail || gw.error)}</div>`; return; }
-    $("#fpl-title").textContent = "Fantasy · " + gw.name;
-    S.gw = gw; S.team = team.error ? null : team; S.teamSaved = team.last_saved || null;
-    S.fplLoaded = !!S.team;
-    renderFPL(out);
-  } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
-}
-
-function renderFPL(out) {
-  const gw = S.gw, t = S.team;
-  if (!t) {
-    out.innerHTML = `<div class="grid2"><div class="card mini">The model team's record store cannot be reached, so the team is not being advanced. ${S.teamSaved ? `Last saved record: ${S.teamSaved.points} points from gameweek ${S.teamSaved.created_gw} through ${S.teamSaved.through_gw}. Squad then: ${esc(S.teamSaved.squad.map(x => x.name).join(", "))}.` : "It retries when you come back to this tab."}</div>
-      <div class="card" style="max-height:900px;overflow:auto"><h3 class="sec">Top projected players</h3>
-      ${gw.players.slice(0, 40).map(p => `<div class="mini" style="padding:6px 0;border-bottom:1px solid var(--panel2)"><b>${esc(p.name)}</b> ${esc(p.pos)} · ${esc(p.team)} ${p.home ? "vs" : "at"} ${esc(p.opp)} · £${p.price.toFixed(1)}m · ${p.xpts.toFixed(1)} xPts</div>`).join("")}</div></div>`;
-    return;
-  }
-  const byId = Object.fromEntries(t.squad.map(p => [p.id, p]));
-  const xi = t.xi.map(id => byId[id]).filter(Boolean);
-  const bench = t.squad.filter(p => !t.xi.includes(p.id));
-  const capName = byId[t.captain] ? byId[t.captain].name : "";
-  const XI_ROW = { GK: 0.9, DEF: 0.7, MID: 0.47, FWD: 0.22 };
-  const rows = { GK: [], DEF: [], MID: [], FWD: [] };
-  xi.forEach(p => rows[p.pos].push(p));
-  let dots = "";
-  Object.entries(rows).forEach(([pos, list]) => list.forEach((p, i) => {
-    const ini = esc(initialsOf(p.name));
-    dots += `<div class="pdot" tabindex="0" role="button" style="left:${(i+1)/(list.length+1)*100}%;top:${XI_ROW[pos]*100}%" title="${esc(p.name)}, ${esc(p.pos)} · ${esc(p.team)} ${p.home ? "vs" : "at"} ${esc(p.opp)} · ${p.xpts.toFixed(1)} xPts · £${p.price.toFixed(1)}m${p.id === t.captain ? " · captain" : ""}">
-      <div class="face" style="border-color:${p.id === t.captain ? "#FFD24A" : "#fff"}">
-        ${p.photo ? `<img src="${esc(p.photo)}" data-fallback="${ini}">` : ini}</div>
-      <span class="pill" style="background:${rateColor(p.xpts, 5, 3)}">${p.xpts.toFixed(1)}</span>
-      <div class="nm">${esc(p.name)}${p.id === t.captain ? " (C)" : ""}</div></div>`;
-  }));
-  const move = t.this_week.length
-    ? t.this_week.map(x => `<b>${esc(x.out)}</b> out, <b>${esc(x.in)}</b> in (+${x.gain} projected)`).join("; ")
-    : "held. No swap cleared the bar, so the free transfer banks for next week";
-  const table = (list, title) => `<h3 class="sec">${title}</h3><table>
-    <tr><th></th><th>Player</th><th>Fixture</th><th class="num">Price</th><th class="num">xPts</th></tr>
-    ${list.map(p => `<tr><td>${p.photo ? `<img class="face-s" loading="lazy" decoding="async" src="${esc(p.photo)}" data-hide>` : ""}</td>
-      <td><b>${esc(p.name)}</b> <span class="mini">${esc(p.pos)}</span></td>
-      <td class="mini">${esc(p.team)} ${p.home ? "vs" : "at"} ${esc(p.opp)}</td>
-      <td class="num">£${p.price.toFixed(1)}m</td>
-      <td class="num"><span class="pill" style="background:${rateColor(p.xpts, 5, 3)}">${p.xpts.toFixed(1)}</span></td></tr>`).join("")}</table>`;
-
-  out.innerHTML = `<div class="grid2">
-    <div class="card">
-      <h3 class="sec">${ICONS.star} The Plus100 team, playing by the rules</h3>
-      <div class="tiles" style="margin-top:12px">
-        <div class="tile"><b class="count">${t.season_points}</b><span>actual points so far</span></div>
-        <div class="tile"><b class="count">${t.live_gw_points}</b><span>live, this round</span></div>
-        <div class="tile"><b class="count">${t.projected_points}</b><span>projected next</span></div>
-        <div class="tile"><b>£${t.bank.toFixed(1)}m</b><span>in the bank · ${t.banked_transfers} free transfer${t.banked_transfers === 1 ? "" : "s"}</span></div>
-      </div>
-      <div class="mini" style="margin:10px 0 12px"><b>This week:</b> ${move}. Captain: <b style="color:var(--accent-ink)">${esc(capName)}</b>.</div>
-      <div class="pitchwrap" style="aspect-ratio:100/118">${pitchSVG(118)}${dots}</div>${PDOT_INFO}
-      <div class="bench"><span class="mini" style="margin-top:0">bench</span>
-        ${bench.map(p => `<div class="bp">${p.photo ? `<img loading="lazy" decoding="async" src="${esc(p.photo)}" data-hide>` : ""}<div>${esc(p.name)}</div><div>£${p.price.toFixed(1)}m</div></div>`).join("")}</div>
-      ${t.scores.length ? `<div class="mini" style="margin-top:8px">Finished rounds: ${t.scores.map(s => `GW${s.gw}: <b>${s.points}</b>`).join(" · ")}</div>` : ""}
-      <div class="mini" style="margin-top:8px">${esc(t.note)}${t.durable ? "" : " (Warning: durable storage is not connected on this server, so history resets on restart.)"}</div>
-    </div>
-    <div class="card" style="max-height:900px;overflow:auto">${table(gw.players.slice(0, 40), "Top projected players")}</div>
-  </div>`;
-  animateIn(out);
-}
-
 /* ---- About: what this is, and the current league's report card ---- */
 function reportHTML(r) {
   const vm = r.vs_market || {};
@@ -898,7 +829,7 @@ function reportHTML(r) {
     <p class="mini">${esc(r.method || "")}</p>${(r.notes || []).map(n => `<p class="mini">${esc(n)}</p>`).join("")}`;
 }
 async function renderAbout() {
-  const lg = S.league, fe = S.meta.soccer?.fantasy_eval;
+  const lg = S.league;
   $("#aboutout").innerHTML = `
     <p class="sub">Plus100 is a statistics tool. It estimates the chance of soccer, basketball, football and tennis outcomes from historical results and compares them with sportsbook prices. It is not a sportsbook, takes no bets, and has no tie to any operator.</p>
     <h3 class="sec">Where an edge really comes from</h3>
@@ -906,7 +837,6 @@ async function renderAbout() {
     <h3 class="sec">Chances are not certainty</h3>
     <p class="sub">A 60% chance fails 4 times in 10. Even the strongest flagged bet loses regularly; an edge only shows across many bets. There is no 100% win rate, here or anywhere.</p>
     <div id="reportbox">${LOADER("grading the model…")}</div>
-    ${lg === "soccer" && fe ? `<h3 class="sec" style="margin-top:18px">How good the fantasy projections are</h3><p class="sub">${fe.measured ?? fe.pairs > 0 ? "" : "Not yet measured against real results on this server, so treat the projections as estimates. "}${esc(fe.note || "")}</p>` : ""}
     <h3 class="sec" style="margin-top:18px">Play it safe</h3>
     <p class="sub">Only bet money you can afford to lose. If it stops being fun, call 1-800-GAMBLER: free, confidential, always open. Nothing here is financial advice; you alone decide whether and how much to bet.</p>`;
   try {
@@ -960,7 +890,7 @@ function applySport() {
   $("#tennis-opts").hidden = kind !== "tennis";
   $("#marketout").innerHTML = "";
   const onPage = $$(".page").find(p => p.classList.contains("on"));
-  if (kind !== "soccer" && onPage && (onPage.id === "page-parlays" || onPage.id === "page-fantasy")) $$("#nav button")[0].click();
+  if (kind !== "soccer" && onPage?.id === "page-parlays") $$("#nav button")[0].click();
   clearSlots();
   metaCopy();
   leagueMeta().then(metaCopy).catch(() => {});

@@ -51,6 +51,7 @@ FCS_START = -28.0              # FCS level before the first season has set it
 INDEP = "18"                   # ESPN's group id for FBS independents (not a conference)
 EARLY_WEEKS = 4                # the conference term applies in regular-season weeks 1 to 4
 EVAL_FROM = 2021               # first season predicted walk-forward (one season is needed for priors)
+REPORT_FROM = 2023             # first season graded on the report card: the ridge strengths were chosen on 2020-22
 
 BANDS = [(1, 3), (4, 7), (8, 14), (15, 24), (25, None)]
 KEY_MARGINS = (3, 7, 10, 14, 17, 21, 4, 1)
@@ -246,48 +247,70 @@ def _fit(g: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
     return out, pd.DataFrame(wf, index=g.index)
 
 
+def _scalars(q: pd.DataFrame) -> dict:
+    """The fitted scalars on a set of walk-forward rows: the early-season
+    conference slope, the spreads of error and the win-probability spread."""
+    early = q[q.wf_gap.notna()]
+    slope = float((early.wf_gap * (early.res - early.wf_margin)).sum() / (early.wf_gap ** 2).sum()) if len(early) > 100 else 0.0
+    pred = q.wf_margin + slope * q.wf_gap.fillna(0.0)
+    err = q.res - pred
+    opener = q.wf_opener == 1
+    sd_margin = float(np.sqrt((err[~opener] ** 2).mean()))
+    won, preds = (q.res > 0).astype(int).tolist(), pred.tolist()
+    return {"early_slope": slope, "sd_margin": sd_margin,
+            "sd_opener": float(np.sqrt((err[opener] ** 2).mean())) if opener.sum() >= 100 else sd_margin,
+            "sd_win": min((x / 4 for x in range(48, 97)), key=lambda sd: stats.log_loss([stats.ncdf(v / sd) for v in preds], won))}
+
+
 def _measure(g: pd.DataFrame, wf: pd.DataFrame) -> dict:
-    """Everything fitted from the walk-forward predictions: the early-season
-    conference term, spreads of error, the win-probability spread, key-number
-    weights, and the model's record beside the closing line."""
+    """Two things, kept apart on purpose.
+    For pricing: the scalars, spreads and key-number weights fitted on every
+    walk-forward row there is.
+    For the report card: seasons from REPORT_FROM only (the ridge strengths
+    were chosen on earlier seasons), each graded with scalars fitted on the
+    seasons before it, so nothing is graded on games it was fitted on."""
     lines = pd.read_csv(LINES, dtype={"espn_id": str}).set_index("espn_id")
     q = g.join(wf.add_prefix("wf_"))
     q = q[(q.status == "F") & q.wf_margin.notna() & (q.home_fbs == 1) & (q.away_fbs == 1)].copy()
     q["res"] = q.hs - q.as_
     q["tot"] = q.hs + q.as_
-    early = q[q.wf_gap.notna()]
-    slope = float((early.wf_gap * (early.res - early.wf_margin)).sum() / (early.wf_gap ** 2).sum()) if len(early) > 100 else 0.0
-    q["pred"] = q.wf_margin + slope * q.wf_gap.fillna(0.0)
-    err = q.res - q.pred
-    opener = q.wf_opener == 1
-    sd_margin = float(np.sqrt((err[~opener] ** 2).mean()))
-    sd_opener = float(np.sqrt((err[opener] ** 2).mean())) if opener.sum() >= 100 else sd_margin
-    won = (q.res > 0).astype(int).tolist()
-    preds = q.pred.tolist()
-    sd_win = min((x / 4 for x in range(48, 97)), key=lambda sd: stats.log_loss([stats.ncdf(p / sd) for p in preds], won))
-    probs = [stats.ncdf(p / sd_win) for p in preds]
+    q = q.join(lines[["spread", "total"]].rename(columns={"spread": "home_spread", "total": "total_line"}), on="espn_id")
+    q["line"] = -q.home_spread                                # points the home side was favoured by
+    out = _scalars(q)
     tq = q[q.wf_total.notna()]
-    out = {"early_slope": slope, "sd_margin": sd_margin, "sd_opener": sd_opener, "sd_win": sd_win,
-           "sd_total": float(np.sqrt(((tq.tot - tq.wf_total) ** 2).mean())),
-           "n": len(q), "window": f"{int(q.season.min())} to {int(q.season.max())} seasons, walk-forward",
-           "accuracy": sum((p > 0.5) == bool(o) for p, o in zip(probs, won)) / len(won), "brier": stats.brier(probs, won),
-           "mae": float(err.abs().mean()), "total_mae": float((tq.tot - tq.wf_total).abs().mean()),
-           "calibration": stats.calibration(probs, won)}
-    k = q.join(lines[["spread", "total"]].rename(columns={"total": "total_line"}), on="espn_id").dropna(subset=["spread"])
-    k["line"] = -k.spread                                   # points the home side was favoured by
-    out["sd_market"] = float(np.sqrt(((k.res - k.line) ** 2).mean()))
+    k = q.dropna(subset=["line"])
+    kt = k.dropna(subset=["total_line", "wf_total"])
+    out.update(sd_total=float(np.sqrt(((tq.tot - tq.wf_total) ** 2).mean())),
+               sd_market=float(np.sqrt(((k.res - k.line) ** 2).mean())),
+               sd_total_market=float(np.sqrt(((kt.tot - kt.total_line) ** 2).mean())))
+    out["weights"] = stats.fit_key_weights(k.res.astype(int).tolist(), k.line.tolist(), out["sd_market"])
+
+    parts = []
+    for season in sorted(x for x in q.season.unique() if x >= REPORT_FROM):
+        sc = _scalars(q[q.season < season])
+        r = q[q.season == season].copy()
+        r["pred"] = r.wf_margin + sc["early_slope"] * r.wf_gap.fillna(0.0)
+        r["prob"] = [stats.ncdf(v / sc["sd_win"]) for v in r.pred]
+        parts.append(r)
+    r = pd.concat(parts)
+    won = (r.res > 0).astype(int).tolist()
+    probs = r.prob.tolist()
+    rt = r[r.wf_total.notna()]
+    out.update(n=len(r), window=f"{int(r.season.min())} to {int(r.season.max())} seasons, walk-forward",
+               accuracy=sum((p > 0.5) == bool(o) for p, o in zip(probs, won)) / len(won), brier=stats.brier(probs, won),
+               mae=float((r.res - r.pred).abs().mean()), total_mae=float((rt.tot - rt.wf_total).abs().mean()),
+               calibration=stats.calibration(probs, won))
+    k = r.dropna(subset=["line"])
     out["mae_market"] = float((k.res - k.line).abs().mean())
     out["mae_same_games"] = float((k.res - k.pred).abs().mean())
-    out["accuracy_market"] = float((((k.line > 0) == (k.res > 0)) | (k.line == 0) * 0.5).mean())
+    out["accuracy_market"] = float(((k.line > 0) == (k.res > 0))[k.line != 0].mean())
     out["model_weight"] = stats.ols_two(k.res.tolist(), k.pred.tolist(), k.line.tolist())[0]
     gap = k[(k.pred - k.line).abs() >= GAP_FLAG]
     side = np.sign(gap.pred - gap.line) * (gap.res - gap.line)
     out["gap_wins"], out["gap_losses"] = int((side > 0).sum()), int((side < 0).sum())
     out["noise"] = float((k.pred - k.line).abs().median())
     out["n_lines"] = len(k)
-    out["weights"] = stats.fit_key_weights(k.res.astype(int).tolist(), k.line.tolist(), out["sd_market"])
     kt = k.dropna(subset=["total_line", "wf_total"])
-    out["sd_total_market"] = float(np.sqrt(((kt.tot - kt.total_line) ** 2).mean()))
     out["total_mae_market"] = float((kt.tot - kt.total_line).abs().mean())
     out["total_weight"] = stats.ols_two(kt.tot.tolist(), kt.wf_total.tolist(), kt.total_line.tolist())[0]
     out["noise_total"] = float((kt.wf_total - kt.total_line).abs().median())
@@ -678,7 +701,8 @@ def report() -> dict:
                                {"label": f"Our side when {GAP_FLAG:g}+ points from the close", "value": f"{ev['gap_wins']}-{ev['gap_losses']} ({ev['gap_wins'] / n_gap:.1%})"},
                                {"label": "Total error, ours and the closing total", "value": f"{ev['total_mae']:.1f} and {ev['total_mae_market']:.1f} pts"}]},
         "method": "Every week is predicted from the finals that kicked off before it, with priors from earlier seasons only.",
-        "notes": ["The four ridge strengths are tuning constants chosen on 2020-22 and confirmed on 2023-26; everything else is fitted at build.",
+        "notes": [f"The four ridge strengths were chosen on 2020-22, so the card grades {REPORT_FROM} onward only; every other fitted number "
+                  "used on a season comes from the seasons before it.",
                   "The stored line is the last value ESPN kept before kick-off, from one sportsbook in recent seasons.",
                   "There is no injury, depth-chart or weather input for college football."],
     }

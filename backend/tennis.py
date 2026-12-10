@@ -366,9 +366,12 @@ def _build_tour(tour: str, fit: dict) -> dict:
     won = [1 if p > 0.5 else 0 for p in probs]            # p is the winner's probability
     n = len(probs)
     today = dt.date.today().toordinal()
+    active = {k for k, p in w["P"].items() if p[4] and today - p[4] <= ACTIVE_DAYS}
+    for store in ("hist", "form"):               # rating charts and recent form only for players still playing
+        w[store] = {k: v for k, v in w[store].items() if k in active}
     return {**w, "slope": slopes[season + 1], "slopes": slopes, "season": season, "table": table,
             "pid_key": {pid: k for k, i in w["info"].items() for pid in i["pids"]},
-            "active": {k for k, p in w["P"].items() if p[4] and today - p[4] <= ACTIVE_DAYS},
+            "active": active,
             "layoff": {"expected": layoff[0] / layoff[2], "actual": layoff[1] / layoff[2], "n": layoff[2]} if layoff[2] >= 200 else None,
             "eval": {"window": f"{EVAL_FROM} to {season} seasons, main-draw matches", "n": n,
                      "accuracy": sum(won) / n, "brier": stats.brier(fav, won), "log_loss": stats.log_loss(fav, won),
@@ -629,7 +632,7 @@ def predict(p1: str, p2: str, surface: str = "hard", best_of: int = 3, tour: str
     def side(card: dict, key: str) -> dict:
         p = t["P"][key]
         return {**card, "elo_surface": round(p[1][surf]), "matches_surface": p[3][surf],
-                "days_since": (today - dt.date.fromisoformat(p[5])).days if p[5] else None, "form": list(t["form"][key])[::-1]}
+                "days_since": (today - dt.date.fromisoformat(p[5])).days if p[5] else None, "form": list(t["form"].get(key, []))[::-1]}
 
     s1, s2 = side(c1, k1), side(c2, k2)
     need = bo // 2 + 1
@@ -715,7 +718,7 @@ def predict(p1: str, p2: str, surface: str = "hard", best_of: int = 3, tour: str
         "inputs": {"rating_gap": round(e1 - e2, 1), "slope": t["slope"], "surface_weight": SURFACE_WEIGHT, "serve_point": mu,
                    "day_form_sd": sigma, "hold": round(hold, 3), "bo3_prob": round(p3, 4)},
         "explain": explain, "analysis": read, "h2h": meetings,
-        "elo_history": {"p1": list(t["hist"][k1]), "p2": list(t["hist"][k2])}, "caveats": caveats,
+        "elo_history": {"p1": list(t["hist"].get(k1, [])), "p2": list(t["hist"].get(k2, []))}, "caveats": caveats,
     }
 
 

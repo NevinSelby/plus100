@@ -68,7 +68,7 @@ no new client code beyond the registry entry it gets from `/api/sports`.
 Existing soccer endpoints keep their paths and shapes (additive fields only):
 `/api/teams`, `/api/predict`, `/api/lineup`, `/api/h2h`, `/api/teamstate`,
 `/api/logo`, `/api/fixtures/upcoming`, `/api/parlay/suggest`, `/api/bestbets`,
-`/api/fpl/*`, `/api/meta`, `/healthz`, `/api/admin/*`.
+`/api/meta`, `/healthz`, `/api/admin/*`.
 
 Generic league endpoints (`{sport}` in the paths below is a LEAGUE route id: `nba`, `nfl`, `cfb`, `tennis`, and `soccer` where noted; unknown id -> 404):
 

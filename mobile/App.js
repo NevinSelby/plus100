@@ -232,7 +232,6 @@ function Root() {
   const [server, setServer] = useState(DEFAULT_SERVER);
   const [oddsFormat, setOddsFormat] = useState("decimal");
   const [bankroll, setBankroll] = useState("");
-  const [fplId, setFplId] = useState("");
   const [sport, setSport] = useState("soccer");           // soccer | basketball | football | tennis
   const [footballLeague, setFootballLeague] = useState("nfl");
   const [kelly, setKelly] = useState("0.25");             // share of full Kelly behind every stake shown
@@ -253,7 +252,7 @@ function Root() {
   const game = games[league] || NO_GAME;
   const patchGame = (patch) => setGames((cur) => ({ ...cur, [league]: { ...(cur[league] || NO_GAME), ...patch } }));
   // Fetched payloads that should survive a tab switch: fixtures rails, NBA teams,
-  // parlays, Vs Market scans, fantasy. Keyed by string; cleared when the server changes.
+  // parlays, Edge board scans. Keyed by string; cleared when the server changes.
   const [cache, setCache] = useState({});
   const cacheSet = (key, value) => setCache((cur) => ({ ...cur, [key]: value }));
   useEffect(() => { setCache({}); }, [server]);
@@ -340,7 +339,6 @@ function Root() {
           if (sv.server) setServer(sv.server);
           if (sv.oddsFormat) setOddsFormat(sv.oddsFormat);
           if (sv.bankroll != null) setBankroll(String(sv.bankroll));
-          if (sv.fplId != null) setFplId(String(sv.fplId));
           // before four sports the stored value "football" meant soccer
           if (sv.v === 2 ? THEMES[sv.sport] : sv.sport === "basketball") setSport(sv.sport);
           if (sv.footballLeague === "cfb") setFootballLeague("cfb");
@@ -359,12 +357,11 @@ function Root() {
   }, []);
 
   const saveSettings = (patch) => {
-    const merged = { v: 2, server, oddsFormat, bankroll, fplId, sport, footballLeague, kelly, appearance, ...patch };
+    const merged = { v: 2, server, oddsFormat, bankroll, sport, footballLeague, kelly, appearance, ...patch };
     AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(merged)).catch(() => {});
     if (patch.server != null) setServer(patch.server);
     if (patch.oddsFormat != null) setOddsFormat(patch.oddsFormat);
     if (patch.bankroll != null) setBankroll(patch.bankroll);
-    if (patch.fplId != null) setFplId(patch.fplId);
     if (patch.sport != null) setSport(patch.sport);
     if (patch.footballLeague != null) setFootballLeague(patch.footballLeague);
     if (patch.kelly != null) setKelly(patch.kelly);
@@ -374,14 +371,14 @@ function Root() {
   // Nothing is written back, so a fresh launch starts clean.
   const resetSettings = () => {
     AsyncStorage.removeItem(SETTINGS_KEY).catch(() => {});
-    setServer(DEFAULT_SERVER); setOddsFormat("decimal"); setBankroll(""); setFplId("");
+    setServer(DEFAULT_SERVER); setOddsFormat("decimal"); setBankroll("");
     setSport("soccer"); setFootballLeague("nfl"); setKelly("0.25"); setAppearance("auto");
   };
 
   const shared = {
     api, home, away, setHome, setAway, neutral, setNeutral,
     prediction, setPrediction, h2h, setH2h, meta, game, patchGame, cache, cacheSet,
-    server, srv, oddsFormat, bankroll, kelly, fplId, saveSettings, resetSettings, sport, league, appearance,
+    server, srv, oddsFormat, bankroll, kelly, saveSettings, resetSettings, sport, league, appearance,
     setLeague: (lg) => { springy(); saveSettings({ footballLeague: lg }); },
     openDetails: () => setShowDetails(true),
   };
@@ -389,13 +386,13 @@ function Root() {
   const TABS = [
     ["predict", "crosshair", "Predict"],
     ["bets", "bar-chart-2", "Edge"],
-    ...(sport === "soccer" ? [["parlays", "layers", "Parlays"], ["fpl", "award", "Fantasy"]] : []),
+    ...(sport === "soccer" ? [["parlays", "layers", "Parlays"]] : []),
     ["settings", "settings", "Settings"],
   ];
   const switchSport = (sp) => {
     if (sp === sport) return;
     springy(); saveSettings({ sport: sp });
-    if (sp !== "soccer" && (tab === "parlays" || tab === "fpl")) setTab("predict");
+    if (sp !== "soccer" && tab === "parlays") setTab("predict");
   };
 
   const sysScheme = useColorScheme();
@@ -442,7 +439,6 @@ function Root() {
           : sport === "tennis" ? <TennisScreen {...shared} /> : <LeagueScreen key={league} {...shared} />)}
         {tab === "bets" && <EdgeScreen {...shared} />}
         {tab === "parlays" && <ParlaysScreen {...shared} />}
-        {tab === "fpl" && <FPLScreen {...shared} />}
         {tab === "settings" && <SettingsScreen {...shared} />}
       </TabFade>
 
@@ -2257,6 +2253,10 @@ function EdgeResults({ data, bankroll, kelly, onLog, emptyNote }) {
             : emptyNote)}</Text>
         </Card>
       )}
+      {rows.length > 0 && data.cached && data.cache_age_s > 900 && (
+        <View style={s.caveatRow}><Feather name="alert-triangle" size={13} color={C.warn} />
+          <Text style={s.caveat}> These prices were read {Math.round(data.cache_age_s / 60)} minutes ago and lines move. Check the sportsbook now: a price is only still a bet at or above its "still a bet down to" number.</Text></View>
+      )}
       {rows.map((b, i) => <EdgeRow key={i} b={b} bankroll={bankroll} kelly={kelly} onLog={onLog} />)}
       {watch.length > 0 && <Text style={s.h3}>Close, but not a bet</Text>}
       {watch.map((b, i) => <EdgeRow key={`w${i}`} b={b} bankroll={bankroll} kelly={kelly} onLog={onLog} />)}
@@ -2422,231 +2422,6 @@ function ParlaysScreen({ api, home, away, neutral, cache, cacheSet }) {
   );
 }
 
-/* ================= fantasy: editable best XI ================= */
-
-const XI_ROW = { GK: 0.90, DEF: 0.70, MID: 0.47, FWD: 0.22 };
-
-/* ================= the persistent model team ================= */
-
-function ModelTeam({ api, cache, cacheSet }) {
-  const [w, setW] = useState(0);
-  const t = useCached(cache, cacheSet, "fplSquad", () => api("/api/fpl/squad"));
-  if (t?.error) return <Text style={s.dimTxt}>{t.detail || t.error}</Text>;
-  if (!t) return <BallLoader label="Fetching the team and its live score…" />;
-  const byId = Object.fromEntries(t.squad.map((p) => [p.id, p]));
-  const xi = t.xi.map((id) => byId[id]).filter(Boolean);
-  const bench = t.squad.filter((p) => !t.xi.includes(p.id));
-  const capName = byId[t.captain] ? byId[t.captain].name : "";
-  const rows = { GK: [], DEF: [], MID: [], FWD: [] };
-  xi.forEach((p) => rows[p.pos].push(p));
-  const h = Math.round(w * 1.15);
-  const move = t.this_week.length
-    ? t.this_week.map((x) => `${x.out} out, ${x.in} in (+${x.gain})`).join("; ")
-    : "held, nothing cleared the bar, so the free transfer banks";
-  return (
-    <View>
-      <View style={s.tileRow}>
-        <StatTile label="actual points" value={t.season_points} color={C.pos} />
-        <StatTile label="live this round" value={t.live_gw_points} color={C.accent} />
-        <StatTile label="projected next" value={t.projected_points} />
-      </View>
-      <View style={[s.rowBetween, { marginTop: 10 }]}>
-        <Text style={[s.smallLabel, TNUM]}>£{t.bank.toFixed(1)}m banked · {t.banked_transfers} free transfer{t.banked_transfers === 1 ? "" : "s"}</Text>
-        <Text style={[s.smallLabel, { color: C.accent, fontWeight: "700" }]}>C: {capName}</Text>
-      </View>
-      <Text style={[s.dimTxt, { marginTop: 8 }]}>This week: {move}.</Text>
-      <View style={{ marginTop: 12 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        {w > 0 && (
-          <View style={{ width: w, height: h, borderRadius: 16, overflow: "hidden" }}>
-            <PitchSvg id="turfmodel" w={w} h={h} />
-            {Object.entries(rows).flatMap(([pos, list]) =>
-              list.map((p, i) => (
-                <PlayerDot key={p.id}
-                  x={((i + 1) / (list.length + 1)) * w} y={XI_ROW[pos] * h}
-                  p={{ ...p, img: p.photo }}
-                  badge={{ text: p.xpts.toFixed(1), color: rateColor(p.xpts, 5, 3) }}
-                  color={p.id === t.captain ? "#FFD24A" : "#FFFFFF"}
-                  delay={REDUCE_MOTION ? 0 : 100 + i * 40} />
-              )))}
-          </View>
-        )}
-      </View>
-      <View style={s.benchRow}>
-        <Text style={[s.xiScoreLbl, { marginRight: 10 }]}>bench</Text>
-        {bench.map((p) => (
-          <View key={p.id} style={{ alignItems: "center", width: 56 }}>
-            {p.photo ? <Image source={{ uri: p.photo }} style={s.benchImg} />
-              : <View style={[s.benchImg, { backgroundColor: C.panel2 }]} />}
-            <Text style={s.benchName} numberOfLines={1}>{p.name}</Text>
-            <Text style={[s.benchName, TNUM, { color: C.muted }]}>£{p.price.toFixed(1)}m</Text>
-          </View>
-        ))}
-      </View>
-      {t.scores.length > 0 && (
-        <Text style={[s.axisNote, { marginTop: 8 }]}>
-          Finished rounds: {t.scores.map((x) => `GW${x.gw}: ${x.points}`).join(" · ")}
-        </Text>
-      )}
-      <Text style={s.axisNote}>{t.note}{t.durable === false ? " Warning: durable storage is not connected on this server, so this team's history resets on restart." : ""}</Text>
-    </View>
-  );
-}
-
-/* ================= fantasy premier league ================= */
-function PlayerRow({ p, rank, expanded, onToggle }) {
-return (
-  <Pressable onPress={() => onToggle(p.id)}>
-    <View style={s.fplRow}>
-      <Text style={[s.fplRank, TNUM]}>{rank}</Text>
-      {p.photo ? <Image source={{ uri: p.photo }} style={s.fplFace} />
-        : <View style={[s.fplFace, { backgroundColor: C.panel2 }]} />}
-      <View style={{ flex: 1 }}>
-        <Text style={s.fplName} numberOfLines={1}>
-          {p.name}{p.status === "d" ? "  (doubtful)" : ""}
-        </Text>
-        <Text style={[s.optSub, TNUM]}>
-          {p.team} {p.home ? "vs" : "at"} {p.opp} · £{p.price.toFixed(1)}m · owned {p.owned_pct}%
-        </Text>
-      </View>
-      <View style={{ alignItems: "flex-end" }}>
-        <View style={[s.ptsPill, { backgroundColor: rateColor(p.xpts, 5, 3) }]}>
-          <Text style={[s.ptsPillTxt, TNUM]}>{p.xpts.toFixed(1)}</Text>
-        </View>
-        <Text style={s.tileLabel}>xPts</Text>
-      </View>
-    </View>
-    {expanded === p.id && (
-      <View style={s.fplBreak}>
-        {Object.entries(p.breakdown || {}).map(([k, v]) => (
-          <View key={k} style={s.rowBetween}>
-            <Text style={s.smallLabel}>{k.replace("_", " ")}</Text>
-            <Text style={[s.smallLabel, TNUM, { color: v >= 0 ? C.dim : C.neg }]}>
-              {v >= 0 ? "+" : ""}{v}
-            </Text>
-          </View>
-        ))}
-        {!!p.news && <Text style={[s.axisNote, { color: C.warn }]}>{p.news}</Text>}
-      </View>
-    )}
-  </Pressable>
-);
-}
-
-function FPLScreen({ api, fplId, cache, cacheSet }) {
-  const [pos, setPos] = useState("MID");
-  const [expanded, setExpanded] = useState(null);
-  const toggleRow = (id) => { springy(); setExpanded((cur) => (cur === id ? null : id)); };
-  const gw = useCached(cache, cacheSet, "fplGw", () => api("/api/fpl/gw"));
-  const team = useCached(cache, cacheSet,
-    fplId && gw && !gw.error ? `fplEntry:${fplId}:${gw.gameweek}` : null,
-    () => api(`/api/fpl/entry/${fplId}`));
-  const teamErr = team?.error ? (team.detail || team.error) : "";
-
-  if (gw?.error) return <ScrollView contentContainerStyle={s.scroll}><Text style={s.errTxt}>{gw.detail || gw.error}</Text></ScrollView>;
-  if (!gw) return <ScrollView contentContainerStyle={s.scroll}><BallLoader label="Loading this gameweek…" /></ScrollView>;
-
-  const days = Math.max(0, Math.ceil((new Date(gw.deadline) - Date.now()) / 86400000));
-  const captains = gw.players.slice(0, 5);
-  const diffs = gw.players.filter((p) => p.owned_pct < 10).slice(0, 6);
-  const byPos = gw.players.filter((p) => p.pos === pos).slice(0, 8);
-
-  return (
-    <ScrollView contentContainerStyle={s.scroll}>
-      <Text style={s.h2}>Fantasy · {gw.name}</Text>
-      <Text style={s.dimTxt}>
-        Expected points for every player, adjusted for who they actually face this week
-        using the match model. Tap a player to see where the points come from.
-      </Text>
-      <View style={s.tileRow}>
-        <StatTile label="deadline" value={`${days}d`} sub={new Date(gw.deadline).toLocaleDateString()} />
-        <StatTile label="fixtures" value={gw.fixtures.length} />
-        <StatTile label="players ranked" value={gw.players.length} />
-      </View>
-
-      <Card>
-        <SectionTitle icon="clipboard">The Plus100 team</SectionTitle>
-        <Text style={s.dimTxt}>
-          One persistent squad that plays by the real rules: it changes only through
-          earned free transfers, never takes a points hit, and its actual score is
-          tracked every round.
-        </Text>
-        <TiltIn><ModelTeam api={api} cache={cache} cacheSet={cacheSet} /></TiltIn>
-      </Card>
-
-      <Card>
-        <SectionTitle icon="star">Captain picks <Text style={s.secNote}>doubled points</Text></SectionTitle>
-        {captains.map((p, i) => <PlayerRow expanded={expanded} onToggle={toggleRow} key={p.id} p={p} rank={i + 1} />)}
-      </Card>
-
-      <Card>
-        <SectionTitle icon="users">Best by position</SectionTitle>
-        <View style={s.segRow}>
-          {["GK", "DEF", "MID", "FWD"].map((k) => (
-            <Pressable key={k} onPress={() => setPos(k)} style={[s.segBtn, pos === k && s.segBtnOn]}
-              accessibilityRole="button" accessibilityState={{ selected: pos === k }}>
-              <Text style={[s.segTxt, pos === k && { color: C.onAccent, fontWeight: "700" }]}>{k}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {byPos.map((p, i) => <PlayerRow expanded={expanded} onToggle={toggleRow} key={p.id} p={p} rank={i + 1} />)}
-      </Card>
-
-      <Card>
-        <SectionTitle icon="eye-off" note="under 10% owned">Differentials</SectionTitle>
-        <Text style={s.dimTxt}>Strong projected scores that most managers don't have. When they pay off, you climb.</Text>
-        {diffs.map((p, i) => <PlayerRow expanded={expanded} onToggle={toggleRow} key={p.id} p={p} rank={i + 1} />)}
-      </Card>
-
-      <Card>
-        <SectionTitle icon="user-check">My team</SectionTitle>
-        {!fplId ? (
-          <Text style={s.dimTxt}>
-            Add your FPL team ID in Settings and this section grades your actual squad:
-            projected points, best captain, weakest starter, and upgrade ideas.
-          </Text>
-        ) : teamErr ? (
-          <Text style={s.dimTxt}>{teamErr}</Text>
-        ) : !team ? (
-          <BallLoader label="Grading your squad…" />
-        ) : (
-          <>
-            <View style={s.tileRow}>
-              <StatTile label={team.entry_name} value={team.projected_points} sub="projected pts" color={C.accent} />
-              <StatTile label="best captain" value={team.best_captain ?? "–"} />
-              <StatTile label="weakest starter" value={team.weakest_starter ?? "–"} color={C.warn} />
-            </View>
-            {team.transfer_advice && (
-              <View style={[s.ctxNote, { marginTop: 12 }]}>
-                <Feather name={team.transfer_advice.action === "transfer" ? "repeat" : "pause-circle"}
-                  size={14} color={team.transfer_advice.action === "transfer" ? C.accent : C.muted} />
-                <Text style={s.ctxNoteTxt}>
-                  {"  "}
-                  {team.transfer_advice.action === "transfer" && (
-                    <Text style={{ fontWeight: "800", color: C.ink }}>
-                      {team.transfer_advice.out} → {team.transfer_advice.in}.{" "}
-                    </Text>
-                  )}
-                  {team.transfer_advice.reason}
-                  {team.advice_note ? ` ${team.advice_note}` : ""}
-                </Text>
-              </View>
-            )}
-            {team.squad.slice(0, 15).map((p, i) => <PlayerRow expanded={expanded} onToggle={toggleRow} key={p.id} p={p} rank={i + 1} />)}
-            {team.upgrade_ideas?.length > 0 && (
-              <>
-                <SectionTitle icon="trending-up">Upgrade ideas</SectionTitle>
-                {team.upgrade_ideas.map((p, i) => <PlayerRow expanded={expanded} onToggle={toggleRow} key={p.id} p={p} rank={i + 1} />)}
-              </>
-            )}
-          </>
-        )}
-      </Card>
-
-      <Text style={[s.axisNote, { marginTop: 12 }]}>{gw.note}</Text>
-    </ScrollView>
-  );
-}
-
 /* ================= settings ================= */
 
 function Seg({ options, value, onPick }) {
@@ -2671,9 +2446,8 @@ function InfoRow({ label, value }) {
   );
 }
 
-function SettingsScreen({ api, server, srv, oddsFormat, bankroll, kelly, fplId, saveSettings, resetSettings, meta, appearance, league, cache, cacheSet }) {
+function SettingsScreen({ api, server, srv, oddsFormat, bankroll, kelly, saveSettings, resetSettings, meta, appearance, league, cache, cacheSet }) {
   const [showAbout, setShowAbout] = useState(false);
-  const [fplDraft, setFplDraft] = useState(fplId);
   const [serverDraft, setServerDraft] = useState(server);
   const [bankrollDraft, setBankrollDraft] = useState(bankroll);
   const status = srv === "ok" ? "connected" : srv === "down" ? "not responding" : "connecting";
@@ -2757,23 +2531,6 @@ function SettingsScreen({ api, server, srv, oddsFormat, bankroll, kelly, fplId, 
       </Card>
 
       <Card>
-        <SectionTitle icon="award">Fantasy team ID</SectionTitle>
-        <Text style={s.dimTxt}>
-          Your FPL team's number. Find it on fantasy.premierleague.com: open the Points page
-          and copy the number from the address bar (…/entry/1234567/…). The Fantasy tab then
-          grades your actual squad every week.
-        </Text>
-        <View style={[s.row, { marginTop: 12, gap: 10 }]}>
-          <TextInput style={[s.input, { flex: 1 }]} value={fplDraft}
-            onChangeText={setFplDraft} placeholder="e.g. 1234567" keyboardType="numeric"
-            placeholderTextColor={C.muted} accessibilityLabel="Fantasy team ID" />
-          <Pressable style={s.btn} onPress={() => saveSettings({ fplId: fplDraft.replace(/\D/g, "") })}>
-            <Text style={s.btnTxt}>Save</Text>
-          </Pressable>
-        </View>
-      </Card>
-
-      <Card>
         <SectionTitle icon="shield">About &amp; honesty page</SectionTitle>
         <Text style={s.dimTxt}>
           What this app is, the current sport's report card, its limits, and the no-liability terms.
@@ -2790,7 +2547,7 @@ function SettingsScreen({ api, server, srv, oddsFormat, bankroll, kelly, fplId, 
       <Pressable style={[s.detailsBtn, { alignSelf: "center", marginTop: 24 }]}
         onPress={() => {
           resetSettings();
-          setServerDraft(DEFAULT_SERVER); setBankrollDraft(""); setFplDraft("");
+          setServerDraft(DEFAULT_SERVER); setBankrollDraft("");
         }}>
         <Feather name="rotate-ccw" size={14} color={C.dim} />
         <Text style={[s.detailsBtnTxt, { color: C.dim }]}>  Reset all settings</Text>
@@ -2828,7 +2585,6 @@ function AboutSection({ title, children }) {
 
 function AboutScreen({ api, meta, league, cache, cacheSet }) {
   const report = useCached(cache, cacheSet, `report:${league}`, () => api(league === "soccer" ? "/api/soccer/report" : `/api/${league}/report`));
-  const fe = meta?.fantasy_eval;
   return (
     <ScrollView contentContainerStyle={s.scroll}>
       <Text style={s.h2}>What Plus100 is, and how it has done</Text>
@@ -2867,11 +2623,6 @@ function AboutScreen({ api, meta, league, cache, cacheSet }) {
             {(report.notes || []).map((n, i) => <Text key={i} style={s.axisNote}>{n}</Text>)}
           </>
         )}
-      {league === "soccer" && !!fe && (
-        <AboutSection title="How good the fantasy projections are">
-          {fe.measured !== false && fe.pairs ? "" : "Not yet measured against real results on this server, so treat the projections as estimates. "}{fe.note || ""}
-        </AboutSection>
-      )}
       <AboutSection title="No liability">
         You alone decide whether, where, and how much to bet. Plus100 and its author accept no
         responsibility for any losses. Nothing here is financial advice. Use only where legal
@@ -2996,19 +2747,10 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
     borderRadius: 9, paddingHorizontal: 5, alignItems: "center", justifyContent: "center",
     zIndex: 3, borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" },
   dotBadgeTxt: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
-  ptsPill: { borderRadius: 9, paddingHorizontal: 8, paddingVertical: 3, minWidth: 40,
-    alignItems: "center" },
-  ptsPillTxt: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "800" },
   xiTeam: { color: C.ink, fontSize: 13.5, fontWeight: "700", maxWidth: 130 },
   xiSelRow: { flexDirection: "row", alignItems: "center", backgroundColor: C.panel2,
     borderRadius: 14, padding: 12, marginTop: 12 },
   xiSelImg: { width: 46, height: 46, borderRadius: 23 },
-  xiScoreLbl: { color: C.muted, fontSize: 11 },
-  benchRow: { flexDirection: "row", alignItems: "center", marginTop: 12, gap: 6,
-    backgroundColor: C.panel2, borderRadius: 14, padding: 10 },
-  benchImg: { width: 34, height: 34, borderRadius: 17 },
-  benchName: { color: C.dim, fontSize: 12, marginTop: 2, maxWidth: 54 },
-  fplFace: { width: 32, height: 32, borderRadius: 16 },
   input: { backgroundColor: C.panel2, borderRadius: rad(12), borderWidth: 1, borderColor: C.line,
     color: C.ink, fontSize: 17, paddingHorizontal: 16, paddingVertical: 14, minHeight: 48 },
   dropdown: { backgroundColor: C.panel, borderRadius: rad(12), borderWidth: 1, borderColor: C.line, marginTop: 6 },
@@ -3025,13 +2767,6 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   btnOff: { opacity: 0.4 },
   btnTxt: { color: C.onAccent, fontWeight: "700", letterSpacing: 0.2, fontSize: 15.5 },
 
-  ctxNote: { flexDirection: "row", alignItems: "flex-start", marginTop: 10,
-    backgroundColor: C.panel2, borderRadius: 12, padding: 12 },
-  ctxNoteTxt: { color: C.dim, fontSize: 12.5, lineHeight: 18, flex: 1 },
-
-  swapBtn: { alignItems: "center", justifyContent: "center", alignSelf: "center",
-    marginTop: 8, width: 36, height: 36, borderWidth: 1, borderColor: C.line,
-    borderRadius: 999, backgroundColor: C.panel },
   slotSideTag: { alignSelf: "center", backgroundColor: C.accentSoft,
     borderWidth: 1, borderColor: C.accent, borderRadius: 999,
     paddingHorizontal: 10, paddingVertical: 2, marginBottom: 8 },
@@ -3099,11 +2834,6 @@ const makeStyles = (C) => { const nba = C.board; const rad = (n) => Math.round(n
   segTxt: { color: C.dim, fontSize: 13.5, fontWeight: "600" },
   infoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line, gap: 12 },
-  fplRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10,
-    borderTopWidth: 1, borderTopColor: C.line },
-  fplRank: { color: C.muted, fontSize: 12, width: 18, textAlign: "center" },
-  fplName: { color: C.ink, fontSize: 15, fontWeight: "600" },
-  fplBreak: { backgroundColor: C.panel2, borderRadius: 12, padding: 14, marginBottom: 8, gap: 5 },
   aboutTxt: { color: C.ink, fontSize: 15, lineHeight: 23, marginTop: 8, marginBottom: 10 },
 
   /* ---- basketball scoreboard ---- */

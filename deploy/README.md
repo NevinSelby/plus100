@@ -23,9 +23,9 @@ Environment variables:
 - `PLUS100_ADMIN_PASS`: password for `/admin`. Unset means admin is disabled.
 - `RENDER_EXTERNAL_URL`: the public URL; when set, the app pings its own
   `/healthz` every ten minutes so a free host does not put it to sleep.
-- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`: durable usage analytics and the
-  fantasy team state. Without them both fall back to files in `data/`, which a
-  free host wipes on every restart.
+- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`: durable usage analytics. Without them
+  the counts fall back to a file in `data/`, which a free host wipes on every
+  restart.
 - `PLUS100_MIN_YEAR`: skip match files for seasons that started before this
   year (smaller hosts). Default: read everything from 2000.
 

@@ -25,10 +25,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import analysis, bestbets, edge, sports
-from . import fpl as _fpl
+from . import analysis, bestbets, edge, pl_feed, sports
 from .data_store import DIV_RANK, LEAGUE_NAMES, get_store, norm_key, season_start, slug
-from .fpl import club_squad as fpl_squad
 from .model import expected_goals, likely_scorers, predict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -240,7 +238,7 @@ def h2h(home: str, away: str):
 
 
 def _match_tracked(flag_name: str, tracked: list[str]) -> str | None:
-    """Map an FPL web name like "M.Salah" onto a tracked full name."""
+    """Map a Premier League feed name like "M.Salah" onto a tracked full name."""
     parts = [w for w in re.split(r"[ .]", str(flag_name)) if len(w) > 2]
     if not parts:
         return None
@@ -255,7 +253,7 @@ def _match_tracked(flag_name: str, tracked: list[str]) -> str | None:
 
 def _auto_absences(tid: str) -> list[str]:
     """Likely absentees among the players our model tracks, from official live
-    sources only: the FPL availability flags (PL clubs, published daily by the
+    sources only: the league's availability flags (PL clubs, published daily by the
     league) and the injury flags on ESPN's current squad list. No headline
     guessing: a side with no official feed simply gets no absences."""
     reg = store.registry.get(tid, {})
@@ -263,7 +261,7 @@ def _auto_absences(tid: str) -> list[str]:
         return []
     names = [r["player"] for r in store.player_rates.get(tid, [])[:12]]
     outs = _espn_flagged_outs(tid, names, [])
-    return _fpl_flagged_outs(tid, names, outs)
+    return _league_flagged_outs(tid, names, outs)
 
 
 def _espn_flagged_outs(tid: str, names: list[str], outs: list[str]) -> list[str]:
@@ -281,12 +279,11 @@ def _espn_flagged_outs(tid: str, names: list[str], outs: list[str]) -> list[str]
     return outs
 
 
-def _fpl_flagged_outs(tid: str, names: list[str], outs: list[str]) -> list[str]:
-    """Append players the OFFICIAL FPL availability feed flags as out/doubtful.
+def _league_flagged_outs(tid: str, names: list[str], outs: list[str]) -> list[str]:
+    """Append players the official Premier League availability feed flags as out/doubtful.
     Authoritative, so never capped; no-op for non-PL clubs and on any error."""
     try:
-        from .fpl import club_unavailable
-        for f in club_unavailable(store, tid):
+        for f in pl_feed.club_unavailable(store, tid):
             hit = _match_tracked(f["name"], names)
             if hit and hit not in outs:
                 outs.append(hit)
@@ -723,12 +720,12 @@ def _team_lineup(tid: str, lam: float) -> dict:
     scorers = likely_scorers(store, tid, t, lam)
     p_by_key = {norm_key(s["player"]): s["prob_to_score"] for s in scorers}
 
-    # Premier League clubs: the FPL API gives the COMPLETE current squad with
+    # Premier League clubs: the league's feed gives the COMPLETE current squad with
     # positions, availability and minutes, so it beats the partial public feed.
     squad, source = [], "public squad data"
     if club:
         try:
-            squad = [dict(p) for p in fpl_squad(store, tid)]
+            squad = [dict(p) for p in pl_feed.club_squad(store, tid)]
         except Exception:  # noqa: BLE001
             squad = []
         if squad:
@@ -760,7 +757,7 @@ def _team_lineup(tid: str, lam: float) -> dict:
     for p in squad:
         p["p_score"] = match_prob(p["name"])
 
-    # playing time decides who starts. PL squads carry FPL minutes; for the other
+    # playing time decides who starts. PL squads carry the feed's minutes; for the other
     # big leagues understat's per-player minutes fill the same role.
     umins = store.player_minutes.get(tid) or {}
     if umins and not any(p.get("minutes") for p in squad):
@@ -790,11 +787,11 @@ def _team_lineup(tid: str, lam: float) -> dict:
             squad.append(info)
             have.add(norm_key(info["name"]))
 
-    # drop players the official feeds flag as out (ESPN squad injury flags, FPL
+    # drop players the official feeds flag as out (ESPN squad injury flags, the league's
     # availability), but never empty a position doing it
     outs = list(espn_outs)
     if club:
-        outs = _fpl_flagged_outs(tid, [p["name"] for p in squad], outs)
+        outs = _league_flagged_outs(tid, [p["name"] for p in squad], outs)
     if outs:
         kept, dropped = [], []
         for p in squad:
@@ -887,41 +884,6 @@ def lineup(home: str, away: str, neutral: bool = False):
     }
 
 
-@app.get("/api/fpl/squad")
-def fpl_model_squad():
-    """The persistent model team: obeys real FPL rules, tracks its real score."""
-    _require_store()
-    from .fpl import model_squad
-    try:
-        return model_squad(store)
-    except Exception as e:  # noqa: BLE001
-        return {"error": "fpl_unavailable", "detail": str(e)[:200]}
-
-
-@app.get("/api/fpl/gw")
-def fpl_gameweek():
-    _require_store()
-    from .fpl import next_gameweek
-    try:
-        d = next_gameweek(store)
-        # internal plumbing for the squad engines; not part of the public payload
-        d.pop("xp_all", None)
-        d.pop("teams_with_fixture", None)
-        return d
-    except Exception as e:  # noqa: BLE001
-        return {"error": "fpl_unavailable", "detail": str(e)[:200]}
-
-
-@app.get("/api/fpl/entry/{entry_id}")
-def fpl_entry(entry_id: int):
-    _require_store()
-    from .fpl import entry_analysis
-    try:
-        return entry_analysis(store, entry_id)
-    except Exception as e:  # noqa: BLE001
-        return {"error": "fpl_unavailable", "detail": str(e)[:200]}
-
-
 @app.get("/api/meta")
 @app.get("/api/soccer/meta")
 def meta():
@@ -936,7 +898,6 @@ def meta():
         "data_to": str(m.date.max().date()),
         "season": f"{y}-{(y + 1) % 100:02d}",
         "xg_data_to": store.xg_data_to,
-        "fantasy_eval": _fpl.FANTASY_EVAL,     # measured figures live next to the code that made them
         "live_eval": ({**store.live_eval,
                        "note": "Rolling window check of the Elo-driven core (the component "
                                "that decides match winners) against actual results and the "
@@ -995,15 +956,14 @@ _usage_dirty = 0
 # `usage_stats()` SQL function; if Supabase is unconfigured or down, it serves
 # the local on-disk aggregates instead.
 
-from .fpl import _sb_conf, _sb_h  # noqa: E402 (one Supabase config, shared with fpl_state)
-SB_URL, SB_KEY = _sb_conf() or ("", "")
+SB_URL, SB_KEY = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY", "")
 _sb_queue: list[dict] = []
 _sb_lock = threading.Lock()
 _sb_flusher_started = False
 
 
 def _sb_headers() -> dict:
-    return _sb_h(SB_KEY) | {"Prefer": "return=minimal"}
+    return {"apikey": SB_KEY, "Authorization": f"Bearer {SB_KEY}", "Content-Type": "application/json", "Prefer": "return=minimal"}
 
 
 def _sb_log(evt: dict) -> None:
@@ -1202,30 +1162,6 @@ def _require_admin(request: Request) -> None:
         raise HTTPException(401, "admin login required")
 
 
-class StateBody(BaseModel):
-    key: str
-    value: dict
-
-
-@app.get("/api/admin/fpl/state")
-def admin_fpl_state(request: Request, key: str = "model_squad"):
-    """Read one stored fantasy record (the model squad or an archive) for inspection."""
-    _require_admin(request)
-    v = _fpl.state_get(key)
-    return {"key": key, "unavailable": v is _fpl.UNAVAILABLE, "value": None if v is _fpl.UNAVAILABLE else v,
-            "probe": _fpl.state_probe(key) if v is _fpl.UNAVAILABLE else None}
-
-
-@app.post("/api/admin/fpl/state")
-def admin_fpl_state_put(body: StateBody, request: Request):
-    """Restore or correct a stored fantasy record. Whatever was there is kept under a dated key first."""
-    _require_admin(request)
-    prev = _fpl.state_get(body.key)
-    if isinstance(prev, dict):
-        _fpl.state_put(f"{body.key}_before_{int(time.time())}", prev)
-    return {"saved": _fpl.state_put(body.key, body.value)}
-
-
 @app.get("/api/admin/stats")
 def admin_stats(request: Request):
     _require_admin(request)
@@ -1266,10 +1202,13 @@ def admin_stats(request: Request):
 
 # ---------- every league but soccer: one set of routes, one module per league ----------
 def _league(league: str):
+    """The league's module, its model built (the first request after a start or a data refresh builds it)."""
     try:
-        return sports.module(league)
+        return sports.ready(league)
     except KeyError:
         raise HTTPException(404, "unknown league")
+    except (OSError, RuntimeError, ValueError) as e:
+        raise HTTPException(503, f"data unavailable: {str(e)[:120]}")
 
 
 def _run(fn, *args, **kw):
@@ -1452,7 +1391,7 @@ def _build_fixtures(days: int) -> tuple[list[dict], str]:
         text = r.content.decode("utf-8-sig", errors="replace")
     except Exception:  # noqa: BLE001
         # the primary feed being down must not empty the rail: treat it like a
-        # quiet week and let the FPL + league-schedule fallbacks fill in
+        # quiet week and let the Premier League feed and league-schedule fallbacks fill in
         text = ""
 
     by_name = {reg["nk"]: tid for tid, reg in store.registry.items() if reg["scope"] == "club"}
@@ -1558,12 +1497,9 @@ def _build_fixtures(days: int) -> tuple[list[dict], str]:
     # and to the per-league schedule source when the rail is still thin.
     if not have_pl:
         try:
-            from .fpl import BASE as FPL_BASE
-            from .fpl import _get as fpl_get
-            from .fpl import _team_map
-            boot = fpl_get(f"{FPL_BASE}/bootstrap-static/")
-            tmap = _team_map(store, boot["teams"])
-            for f in fpl_get(f"{FPL_BASE}/fixtures/?future=1"):
+            boot = pl_feed.get(f"{pl_feed.BASE}/bootstrap-static/")
+            tmap = pl_feed.team_map(store, boot["teams"])
+            for f in pl_feed.get(f"{pl_feed.BASE}/fixtures/?future=1"):
                 ko = f.get("kickoff_time")
                 if not ko:
                     continue

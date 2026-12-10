@@ -13,3 +13,5 @@ services:
         sync: false
       - key: PLUS100_MIN_YEAR
         value: "2014"
+      - key: MALLOC_ARENA_MAX
+        value: "2"

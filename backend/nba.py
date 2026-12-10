@@ -331,24 +331,33 @@ def _read_lines() -> dict[str, tuple[float | None, float | None]]:
     return out
 
 
-def _evaluate(recs: list[dict], lines: dict) -> dict:
-    """Walk-forward: every season after the first is predicted with slope, home
-    court, back-to-back, totals and spreads fitted only on earlier seasons, and
-    compared with the closing line of the same games."""
-    seasons = sorted({r["season"] for r in recs})
-    rows = []                                   # (margin, model margin, model win prob, total, model total, close, close total)
-    for s in seasons[1:]:
-        train = [r for r in recs if r["season"] < s]
-        fm, ft = _fit_margin(train), _fit_total(train)
-        if not fm:
-            continue
-        sd_win = _fit_sd_win([_mu(r, fm) for r in train], [int(r["margin"] > 0) for r in train])
-        for r in recs:
-            if r["season"] == s:
-                line, tline = lines.get(r["id"], (None, None))
-                mu = _mu(r, fm)
-                rows.append((r["margin"], mu, stats.ncdf(mu / sd_win), r["total"],
-                             _tot(r, ft) if ft and r["raw"] is not None else None, line, tline))
+def _season_rows(games: list[dict], s: int, lines: dict) -> list[tuple]:
+    """Season `s` predicted from earlier seasons only: the Elo home bonus,
+    slope, home court, back-to-back, totals and the win spread are all fitted
+    on games before it. One tuple a game: (margin, model margin, model win
+    probability, total, model total, closing line, closing total)."""
+    first = _fit_margin(_passes([g for g in games if g["season"] < s], 0.0)["recs"])
+    if not first:
+        return []
+    recs = _passes([g for g in games if g["season"] <= s], first["hca"] / first["slope"])["recs"]
+    train = [r for r in recs if r["season"] < s]
+    fm, ft = _fit_margin(train), _fit_total(train)
+    sd_win = _fit_sd_win([_mu(r, fm) for r in train], [int(r["margin"] > 0) for r in train])
+    rows = []
+    for r in recs:
+        if r["season"] == s:
+            line, tline = lines.get(r["id"], (None, None))
+            mu = _mu(r, fm)
+            rows.append((r["margin"], mu, stats.ncdf(mu / sd_win), r["total"],
+                         _tot(r, ft) if ft and r["raw"] is not None else None, line, tline))
+    return rows
+
+
+def _evaluate(games: list[dict], lines: dict) -> dict:
+    """Walk-forward record of every season after the first, beside the closing
+    line of the same games."""
+    seasons = sorted({g["season"] for g in games})
+    rows = [row for s in seasons[1:] for row in _season_rows(games, s, lines)]
     out = {"season": f"{season_label(seasons[1])} to {season_label(seasons[-1])}" if len(seasons) > 1 else None, "games": len(rows),
            "accuracy": None, "brier": None, "spread_mae": None, "method": "parameters fitted on the seasons before each evaluated season"}
     if len(rows) < MIN_FIT_GAMES:
@@ -388,7 +397,7 @@ def build() -> dict:
     state = _passes(games, home_elo)
     recs = state["recs"]
     fm, ft = _fit_margin(recs), _fit_total(recs)
-    ev = _evaluate(recs, _read_lines())
+    ev = _evaluate(games, _read_lines())
     elo = state["elo"]
     for t, s in state["last_season"].items():       # a side yet to play this season gets its summer regression now
         if s < cur_season:
