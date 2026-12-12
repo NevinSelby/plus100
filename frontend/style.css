@@ -102,31 +102,24 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 input { font: inherit; color: inherit; }
 a { color: var(--accent-ink); }
 
-/* ---------- shell ---------- */
-.shell { display: flex; min-height: 100vh; }
-.sidebar {
-  width: 232px; flex-shrink: 0; background: var(--side-bg);
-  border-right: 1px solid var(--line); padding: 22px 14px;
-  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
-}
-.brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 20px; }
-.brand .mark { width: 36px; height: 36px; display: grid; place-items: center; flex-shrink: 0; }
-.brand .mark svg { width: 36px; height: 36px; display: block; }
+/* ---------- top bar ---------- */
+/* a top bar on every screen: brand, pages and appearance, then one row of sport tabs */
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--side-bg); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1280px; margin: 0 auto; padding: 0 30px; display: flex; align-items: center; gap: 6px 18px; min-height: 58px; }
+.bar.tabs { min-height: 0; border-top: 1px solid var(--line); overflow-x: auto; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.brand .mark { width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0; }
+.brand .mark svg { width: 32px; height: 32px; display: block; }
 .brand .name { font-size: 19px; font-weight: 800; letter-spacing: -.3px; }
-.nav { display: flex; flex-direction: column; gap: 2px; }
-.nav button {
-  display: flex; align-items: center; gap: 11px; padding: 10px 12px;
-  border-radius: 8px; color: var(--dim); font-weight: 600; text-align: left;
-}
-.nav button svg { width: 18px; height: 18px; stroke: currentColor; }
+.nav { display: flex; gap: 2px; }
+.nav button { padding: 9px 12px; min-height: 40px; border-radius: 8px; color: var(--dim); font-weight: 600; }
 .nav button:hover { background: var(--panel2); }
-.nav button.on { background: var(--accent-soft); color: var(--accent-ink); }
-.side-foot { margin-top: auto; padding: 10px 12px; font-size: 12px; color: var(--muted); }
-.side-foot .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px;
-  background: var(--warn); margin-right: 6px; }
+.nav button.on { color: var(--accent-ink); background: var(--accent-soft); }
+.side-foot { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.side-foot .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--warn); }
 .side-foot .dot.ok { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); animation: livepulse 3s ease-in-out infinite; }
 
-.main { flex: 1; min-width: 0; padding: 26px 30px 60px; }
+.main { padding: 30px 30px 60px; }
 .page { display: none; max-width: 1220px; margin: 0 auto; }
 .page.on { display: block; }
 h1 { font-family: var(--num); font-size: 38px; font-weight: 600; letter-spacing: .2px;
@@ -138,8 +131,6 @@ h1 { font-family: var(--num); font-size: 38px; font-weight: 600; letter-spacing:
 
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
   padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px; }
-.grid2 { display: grid; grid-template-columns: minmax(0,1fr) 330px; gap: 22px; align-items: start; }
-.rail { position: sticky; top: 26px; }
 .btn {
   background: var(--accent); color: var(--on-accent); font-weight: 800; box-shadow: var(--glow);
   border-radius: 8px; padding: 12px 22px; transition: transform .12s, box-shadow .12s;
@@ -174,18 +165,22 @@ h1 { font-family: var(--num); font-size: 38px; font-weight: 600; letter-spacing:
 .dd .l { font-weight: 600; } .dd .s { font-size: 12px; color: var(--muted); }
 .controls { display: flex; align-items: center; gap: 18px; margin-top: 16px; flex-wrap: wrap; }
 
-/* ---------- fixtures rail ---------- */
-/* the schedule rail: one hairline row per game */
-.rail .card { padding: 4px 14px 2px; }
-.fx { border-bottom: 1px solid var(--line); padding: 11px 4px; cursor: pointer; transition: background .15s; }
-.fx:hover { background: var(--panel2); }
-.fx .lg { font-family: var(--num); font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; }
+/* ---------- the games: one card per fixture, the first thing on the page ---------- */
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.games > .mini, .games > .loading, .games > .back { grid-column: 1 / -1; }
+.fx { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px 12px; cursor: pointer; transition: border-color .15s; }
+.fx:hover { border-color: var(--accent); }
+.fx .lg { font-family: var(--num); font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; }
 .fx .lg .live { color: var(--accent); }
-.fx .teams { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-weight: 600; font-size: 14px; margin: 5px 0 0; }
+.fx .teams { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-weight: 600; font-size: 15.5px; margin: 10px 0 0; }
 .fx .teams .tm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fx .teams .tm small { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 1px; margin-left: 6px; }
-.fx .teams .ln { font-family: var(--num); font-size: 15px; color: var(--dim); text-align: right; }
-.fx .when { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.fx .teams .ln { font-family: var(--num); font-size: 16px; color: var(--dim); text-align: right; }
+.fx .when { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.fx .go { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--accent-ink); text-align: right; }
+.back { color: var(--dim); font-weight: 600; min-height: 40px; margin-bottom: 8px; }
+.back:hover { color: var(--ink); }
+.games > .back { justify-self: center; margin: 0; }
 
 /* ---------- hero ---------- */
 .hero { position: relative; border-radius: var(--r); overflow: hidden; color: #F8F9FA;
@@ -223,7 +218,7 @@ h1 { font-family: var(--num); font-size: 38px; font-weight: 600; letter-spacing:
 
 /* ---------- panels grid ---------- */
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-@media (max-width: 1050px) { .duo { grid-template-columns: minmax(0, 1fr); } .grid2 { grid-template-columns: minmax(0, 1fr); } .rail { position: static; } }
+@media (max-width: 1050px) { .duo { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- pitch ---------- */
 .pitchwrap { position: relative; border-radius: 14px; overflow: hidden; }
@@ -286,22 +281,13 @@ td.num, th.num { text-align: right; }
 .scores b { font-size: 16px; } .scores span { font-size: 12px; color: var(--muted); display: block; }
 
 @media (max-width: 780px) {
-  /* phones and small tablets: brand + sport switch on one row, then a full-width tab bar,
-     then the server status as a compact line under it */
-  .shell { flex-direction: column; }
-  .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap;
-    align-items: center; padding: 10px 14px 6px; gap: 6px 10px; }
-  .brand { padding: 0; } .brand .name { display: none; }
-  .sportsw, .leaguesw { width: 100%; margin: 0; order: 2; }
-  .themesw { margin: 0 0 0 auto; flex: 0 0 auto; }
-  .themesw button { min-height: 40px; padding: 0 9px; }
-  .nav { flex-direction: row; width: 100%; order: 3; justify-content: space-around; gap: 0; }
-  .nav button { flex: 1; flex-direction: column; gap: 3px; padding: 7px 2px; min-height: 48px;
-    font-size: 10.5px; font-weight: 600; justify-content: center; border-radius: 9px; }
-  .nav button svg { width: 19px; height: 19px; }
-  .side-foot { order: 4; width: 100%; margin: 0; padding: 2px 4px 0; font-size: 11px;
-    display: flex; align-items: center; gap: 6px; }
-  .side-foot #datastamp { margin-left: auto; }
+  /* phones: brand and appearance on the first row, pages on the second, sport tabs scroll sideways */
+  .bar { padding: 6px 14px; flex-wrap: wrap; }
+  .bar.tabs { padding: 0 14px; flex-wrap: nowrap; }
+  .brand .name { display: none; }
+  .nav { order: 3; width: 100%; justify-content: space-between; }
+  .nav button { padding: 9px 8px; min-height: 44px; }
+  .side-foot #srvtxt { display: none; }
   .pair { grid-template-columns: 92px 1fr 46px; }
   .main { padding: 18px 14px 50px; }
   .slots { grid-template-columns: 1fr 40px 1fr; }
@@ -370,11 +356,11 @@ h1, h2, h3 { text-wrap: balance; }
 .switch input:checked + .track .thumb { transform: translateX(20px); }
 .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- sport switch ---------- */
-.sportsw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 4px; margin: 0 6px 14px; }
-.sportsw button { flex: 1; min-height: 40px; padding: 8px 6px; border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--dim); }
-.sportsw button.on { background: var(--panel); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--line); }
-.dark .sportsw button.on { background: var(--panel2); }
+/* ---------- sport tabs ---------- */
+.sportsw { display: flex; gap: 24px; }
+.sportsw button { padding: 14px 2px 12px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.sportsw button:hover { color: var(--ink); }
+.sportsw button.on { color: var(--ink); border-bottom-color: var(--accent); }
 html:not([data-sport="soccer"]) .soccer-only, [hidden] { display: none !important; }
 
 /* ---------- line tables and injury rows ---------- */
@@ -425,8 +411,8 @@ html:not([data-sport="soccer"]) .soccer-only, [hidden] { display: none !importan
 @keyframes livepulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 
 /* appearance switch: every sport has a day and a night palette */
-.themesw { display: flex; gap: 4px; margin: 0 6px 14px; }
-.themesw button { flex: 1; min-height: 32px; border-radius: 7px; font-size: 11.5px; font-weight: 700; color: var(--muted);
+.themesw { display: flex; gap: 4px; }
+.themesw button { padding: 0 10px; min-height: 32px; border-radius: 7px; font-size: 11.5px; font-weight: 700; color: var(--muted);
   background: var(--panel2); border: 1px solid var(--line); }
 .themesw button.on { color: var(--accent-ink); background: var(--panel); }
 
@@ -488,9 +474,6 @@ html:not([data-sport="soccer"]) .soccer-only, [hidden] { display: none !importan
 .seg button { min-height: 34px; padding: 5px 13px; border-radius: calc(var(--r-ctl) - 2px); font-size: 13px; font-weight: 700; color: var(--dim); }
 .seg button.on { background: var(--panel); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--line); }
 .seg button:focus-visible, .field:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.leaguesw { margin: 0 6px 14px; display: flex; }
-.leaguesw .seg { flex: 1; }
-.leaguesw .seg button { flex: 1; }
 .opts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
 .opts .lbl { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: -4px; }
 .field { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 8px 10px; min-height: 38px; width: 100%; }
@@ -552,7 +535,6 @@ label.fld .field { margin-top: 4px; font-size: 15px; color: var(--ink); font-wei
 .setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .pos { color: var(--pos); } .negv { color: var(--neg); }
 @media (max-width: 780px) {
-  .sportsw { grid-template-columns: repeat(4, 1fr); }
   .edgerow { grid-template-columns: 36px minmax(0,1fr); }
   .edgerow .px { grid-column: 2; text-align: left; display: flex; gap: 10px; align-items: baseline; }
   .grade { width: 34px; height: 34px; font-size: 18px; }

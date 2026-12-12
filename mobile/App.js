@@ -22,76 +22,76 @@ const DEFAULT_SERVER = "https://plus100.onrender.com";
 const THEMES = {
   soccer: {
     light: {  // Matchday
-      bg: "#F2F7F0", panel: "#F8F9FA", panel2: "#EAF2E6", sideBg: "#F8F9FA", heroBg: "#0E713A", heroInk: "#F8F9FA",
+      bg: "#F2F7F0", panel: "#F8F9FA", panel2: "#EAF2E6", heroBg: "#0E713A",
       heroDim: "rgba(248,249,250,0.85)", heroLine: "#D9E5D4", track: "#EAF2E6", line: "#D9E5D4",
       lineStrong: "#7D8D7D", ink: "#16251A", dim: "#49604C", muted: "#5B715E", accent: "#0C9D45",
-      accentInk: "#007632", accentFill: "#007632", onAccent: "#F8F9FA", accentSoft: "rgba(12,157,69,0.12)",
+      accentInk: "#007632", onAccent: "#F8F9FA", accentSoft: "rgba(12,157,69,0.12)",
       fav: "#007632", market: "#49604C", pos: "#007632", neg: "#C8204F", warn: "#85630A",
-      overlay: "rgba(22,37,26,0.5)", thumb: "#F8F9FA", r: 16, rCtl: 12, rScale: 1.0, statusBar: "dark-content",
-      onDark: false, glow: false,
+      thumb: "#F8F9FA", rScale: 1.0, statusBar: "dark-content",
+      onDark: false,
     },
     dark: {  // Floodlights
-      bg: "#090F0A", panel: "#121913", panel2: "#18221A", sideBg: "#0C120D", heroBg: "#0F3B22", heroInk: "#F8F9FA",
+      bg: "#090F0A", panel: "#121913", panel2: "#18221A", heroBg: "#0F3B22",
       heroDim: "rgba(248,249,250,0.78)", heroLine: "rgba(248,249,250,0.1)", track: "#1F2A21",
       line: "rgba(248,249,250,0.08)", lineStrong: "#6B736C", ink: "#EDF2ED", dim: "#AAB2AB", muted: "#818B83",
-      accent: "#40D872", accentInk: "#88E79E", accentFill: "#40D872", onAccent: "#04160A",
+      accent: "#40D872", accentInk: "#88E79E", onAccent: "#04160A",
       accentSoft: "rgba(64,216,114,0.14)", fav: "#40D872", market: "#AAB2AB", pos: "#40D872", neg: "#FF637E",
-      warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)", thumb: "#EDF2ED", r: 16, rCtl: 12, rScale: 1.0,
-      statusBar: "light-content", onDark: true, glow: true,
+      warn: "#F8D25E", thumb: "#EDF2ED", rScale: 1.0,
+      statusBar: "light-content", onDark: true,
     },
   },
   basketball: {
     light: {  // Hardwood
-      bg: "#F5ECE1", panel: "#F8F9FA", panel2: "#F6E8DA", sideBg: "#F8F9FA", heroBg: "#F8F9FA", heroInk: "#2A1A10",
+      bg: "#F5ECE1", panel: "#F8F9FA", panel2: "#F6E8DA", heroBg: "#F8F9FA",
       heroDim: "#7E6350", heroLine: "#EAD5BF", track: "#F1E6DA", line: "#EAD5BF", lineStrong: "#93816E",
       ink: "#2A1A10", dim: "#5A4636", muted: "#7E6350", accent: "#DE5A00", accentInk: "#AE420C",
-      accentFill: "#DE5A00", onAccent: "#140A04", accentSoft: "rgba(222,90,0,0.13)", fav: "#AE420C",
-      market: "#5A4636", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(42,26,16,0.5)",
-      thumb: "#F8F9FA", r: 12, rCtl: 8, rScale: 0.62, statusBar: "dark-content", onDark: false, glow: false,
+      onAccent: "#140A04", accentSoft: "rgba(222,90,0,0.13)", fav: "#AE420C",
+      market: "#5A4636", pos: "#007632", neg: "#C8204F", warn: "#85630A",
+      thumb: "#F8F9FA", rScale: 0.62, statusBar: "dark-content", onDark: false,
     },
     dark: {  // Arena
-      bg: "#0C0D11", panel: "#15171D", panel2: "#1C1F26", sideBg: "#0F1014", heroBg: "#111318", heroInk: "#F4F1EC",
+      bg: "#0C0D11", panel: "#15171D", panel2: "#1C1F26", heroBg: "#111318",
       heroDim: "#8C877F", heroLine: "rgba(248,249,250,0.1)", track: "#22262E", line: "rgba(248,249,250,0.08)",
       lineStrong: "#6C7077", ink: "#F4F1EC", dim: "#B5AFA6", muted: "#8C877F", accent: "#FF7A1A",
-      accentInk: "#FF9A4D", accentFill: "#FF7A1A", onAccent: "#140A04", accentSoft: "rgba(255,122,26,0.14)",
-      fav: "#FF7A1A", market: "#B5AFA6", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
-      thumb: "#F4F1EC", r: 12, rCtl: 8, rScale: 0.62, statusBar: "light-content", onDark: true, glow: true,
+      accentInk: "#FF9A4D", onAccent: "#140A04", accentSoft: "rgba(255,122,26,0.14)",
+      fav: "#FF7A1A", market: "#B5AFA6", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E",
+      thumb: "#F4F1EC", rScale: 0.62, statusBar: "light-content", onDark: true,
     },
   },
   football: {
     light: {  // Gridiron
-      bg: "#F2F5FB", panel: "#F8F9FA", panel2: "#E8EDF6", sideBg: "#F8F9FA", heroBg: "#F8F9FA", heroInk: "#142036",
+      bg: "#F2F5FB", panel: "#F8F9FA", panel2: "#E8EDF6", heroBg: "#F8F9FA",
       heroDim: "#626A79", heroLine: "#D6DDE8", track: "#E1E6F0", line: "#D6DDE8", lineStrong: "#7C838F",
       ink: "#142036", dim: "#4E5664", muted: "#626A79", accent: "#245FD4", accentInk: "#245FD4",
-      accentFill: "#245FD4", onAccent: "#F8F9FA", accentSoft: "rgba(36,95,212,0.1)", fav: "#245FD4",
-      market: "#4E5664", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(20,32,54,0.5)",
-      thumb: "#F8F9FA", r: 6, rCtl: 4, rScale: 0.38, statusBar: "dark-content", onDark: false, glow: false,
+      onAccent: "#F8F9FA", accentSoft: "rgba(36,95,212,0.1)", fav: "#245FD4",
+      market: "#4E5664", pos: "#007632", neg: "#C8204F", warn: "#85630A",
+      thumb: "#F8F9FA", rScale: 0.38, statusBar: "dark-content", onDark: false,
     },
     dark: {  // Primetime
-      bg: "#070D17", panel: "#0F1724", panel2: "#16202E", sideBg: "#0A111A", heroBg: "#0C141F", heroInk: "#EDF0F6",
+      bg: "#070D17", panel: "#0F1724", panel2: "#16202E", heroBg: "#0C141F",
       heroDim: "#838992", heroLine: "rgba(248,249,250,0.1)", track: "#1C2738", line: "rgba(248,249,250,0.08)",
       lineStrong: "#6C7179", ink: "#EDF0F6", dim: "#AAB0B9", muted: "#838992", accent: "#5E9EFD",
-      accentInk: "#87B6FB", accentFill: "#5E9EFD", onAccent: "#06101F", accentSoft: "rgba(94,158,253,0.16)",
-      fav: "#5E9EFD", market: "#AAB0B9", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
-      thumb: "#EDF0F6", r: 6, rCtl: 4, rScale: 0.38, statusBar: "light-content", onDark: true, glow: true,
+      accentInk: "#87B6FB", onAccent: "#06101F", accentSoft: "rgba(94,158,253,0.16)",
+      fav: "#5E9EFD", market: "#AAB0B9", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E",
+      thumb: "#EDF0F6", rScale: 0.38, statusBar: "light-content", onDark: true,
     },
   },
   tennis: {
     light: {  // Centre court
-      bg: "#F0ECF5", panel: "#F8F9FA", panel2: "#EFEBF4", sideBg: "#F8F9FA", heroBg: "#F8F9FA", heroInk: "#251B32",
+      bg: "#F0ECF5", panel: "#F8F9FA", panel2: "#EFEBF4", heroBg: "#F8F9FA",
       heroDim: "#6E6777", heroLine: "#DFDAE6", track: "#E8E4EE", line: "#DFDAE6", lineStrong: "#85808C",
       ink: "#251B32", dim: "#5A5362", muted: "#6E6777", accent: "#8A44C1", accentInk: "#8A44C1",
-      accentFill: "#8A44C1", onAccent: "#F8F9FA", accentSoft: "rgba(138,68,193,0.1)", fav: "#8A44C1",
-      market: "#5A5362", pos: "#007632", neg: "#C8204F", warn: "#85630A", overlay: "rgba(37,27,50,0.5)",
-      thumb: "#F8F9FA", r: 16, rCtl: 12, rScale: 1.0, statusBar: "dark-content", onDark: false, glow: false,
+      onAccent: "#F8F9FA", accentSoft: "rgba(138,68,193,0.1)", fav: "#8A44C1",
+      market: "#5A5362", pos: "#007632", neg: "#C8204F", warn: "#85630A",
+      thumb: "#F8F9FA", rScale: 1.0, statusBar: "dark-content", onDark: false,
     },
     dark: {  // Night session
-      bg: "#0F0C13", panel: "#19151F", panel2: "#221D28", sideBg: "#120F16", heroBg: "#15111A", heroInk: "#F1EFF5",
+      bg: "#0F0C13", panel: "#19151F", panel2: "#221D28", heroBg: "#15111A",
       heroDim: "#8A8690", heroLine: "rgba(248,249,250,0.1)", track: "#292331", line: "rgba(248,249,250,0.08)",
       lineStrong: "#716E76", ink: "#F1EFF5", dim: "#B1ADB7", muted: "#8A8690", accent: "#BF8FF4",
-      accentInk: "#CFAEF8", accentFill: "#BF8FF4", onAccent: "#170B2B", accentSoft: "rgba(191,143,244,0.16)",
-      fav: "#BF8FF4", market: "#B1ADB7", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E", overlay: "rgba(0,0,0,0.7)",
-      thumb: "#F1EFF5", r: 16, rCtl: 12, rScale: 1.0, statusBar: "light-content", onDark: true, glow: true,
+      accentInk: "#CFAEF8", onAccent: "#170B2B", accentSoft: "rgba(191,143,244,0.16)",
+      fav: "#BF8FF4", market: "#B1ADB7", pos: "#40D872", neg: "#FF637E", warn: "#F8D25E",
+      thumb: "#F1EFF5", rScale: 1.0, statusBar: "light-content", onDark: true,
     },
   },
 };
@@ -1200,7 +1200,7 @@ function PredictScreen(props) {
 
       <View style={[s.row, { marginTop: 14, justifyContent: "center" }]}>
         <Switch value={neutral} onValueChange={setNeutral}
-          trackColor={{ true: C.accent, false: C.line }} thumbColor="#F8F9FA" />
+          trackColor={{ true: C.accent, false: C.track }} thumbColor={C.thumb} />
         <Text style={s.dimTxt}>  neutral venue</Text>
       </View>
 
@@ -1644,7 +1644,7 @@ function PropsCard({ api, league, nba, patchNba, kitH, kitA, bankroll, kelly }) 
             )}
             {busy && <BallLoader label="Shopping the sportsbooks for prop prices…" />}
             {mk && !busy && (
-              <EdgeResults data={mk} bankroll={bankroll} kelly={kelly} onLog={() => {}}
+              <EdgeResults data={mk} bankroll={bankroll} kelly={kelly} onLog={logBet}
                 emptyNote="The sportsbooks have no prop prices for this game yet." />
             )}
           </>
@@ -2125,7 +2125,7 @@ function TennisScreen({ api, game, patchGame, cache, cacheSet }) {
         const w = p.win_prob, g = p.games, fav = w.p1 >= w.p2 ? "p1" : "p2";
         const k1 = C.accent, k2 = C.lineStrong;
         const smax = Math.max(...p.sets.map((x) => x.prob));
-        const line = (key, col) => (
+        const line = (key) => (
           <View style={s.sbRow}>
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.panel2, alignItems: "center", justifyContent: "center" }}>
               <Text style={[NUM, TNUM, { color: C.dim, fontSize: 14 }]}>{p[key].rank ?? "–"}</Text></View>
@@ -2134,7 +2134,7 @@ function TennisScreen({ api, game, patchGame, cache, cacheSet }) {
               <Text style={[s.sbSide, { letterSpacing: 0 }]} numberOfLines={1}>{p.surface} {p[key].elo_surface} · overall {p[key].elo}</Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
-              <CountUp value={w[key] * 100} decimals={0} suffix="%" style={[s.sbPts, NUM, { color: fav === key ? col : C.dim }]} />
+              <CountUp value={w[key] * 100} decimals={0} suffix="%" style={[s.sbPts, NUM, { color: fav === key ? k1 : C.dim }]} />
               <Text style={[s.sbFair, TNUM]}>fair {fmtOdds(w.fair_odds[key])}</Text>
             </View>
           </View>);
@@ -2145,7 +2145,7 @@ function TennisScreen({ api, game, patchGame, cache, cacheSet }) {
                 <Text style={[s.sbTopTxt, { color: C.accentInk }]} numberOfLines={1}>MATCH WINNER</Text>
                 <Text style={[s.sbTopTxt, { color: C.dim }]} numberOfLines={1}>{p.tour.toUpperCase()} · {p.surface.toUpperCase()} · BEST OF {p.best_of}</Text>
               </View>
-              {line("p1", k1)}{line("p2", k1)}
+              {line("p1")}{line("p2")}
               <View style={{ marginTop: 14 }}>
                 <StackBar segs={[{ frac: w.p1, color: k1 }, { frac: w.p2, color: k2 }]} height={6} />
               </View>
@@ -2205,6 +2205,19 @@ function TennisScreen({ api, game, patchGame, cache, cacheSet }) {
 /* ================= Edge board and bet journal ================= */
 
 const JOURNAL_KEY = "plus100.journal.v1";
+// the one writer of a new journal entry: the Edge board and the props card both log through it
+const logBet = async (b, stake) => {
+  try {
+    const ts = Math.floor(Date.now() / 1000);
+    const list = [{ id: `j_${ts}_${Math.random().toString(36).slice(2, 6)}`, ts, sport: b.sport, event: b.match || "", commence: b.commence || null,
+      market: b.market, selection: b.outcome, line: b.line ?? null, odds: b.odds, book: b.book || "", stake: Math.round(stake * 100) / 100,
+      fair_prob: b.p_market ?? null, model_prob: b.p_model ?? null, edge_pct: b.edge_pct ?? null, grade: b.grade || null,
+      status: "open", closing_odds: null, clv_pct: null, settled_ts: null, note: "" },
+      ...JSON.parse((await AsyncStorage.getItem(JOURNAL_KEY)) || "[]")];
+    await AsyncStorage.setItem(JOURNAL_KEY, JSON.stringify(list));
+    return list;
+  } catch { return null; }
+};
 const stakeOf = (b, bankroll, kelly) => {
   const pct = Math.min(2, (b.stake_pct || 0) * Number(kelly) / 0.25);
   return { pct, amount: Number(bankroll) > 0 ? Number(bankroll) * pct / 100 : null };
@@ -2334,7 +2347,7 @@ function Journal({ list, save }) {
   );
 }
 
-function EdgeScreen({ api, home, away, bankroll, kelly, sport, league, cache, cacheSet }) {
+function EdgeScreen({ api, home, away, bankroll, kelly, league, cache, cacheSet }) {
   const soccer = league === "soccer";
   const [view, setView] = useState("board");
   const [busy, setBusy] = useState(false);
@@ -2342,13 +2355,7 @@ function EdgeScreen({ api, home, away, bankroll, kelly, sport, league, cache, ca
   const [journal, setJournal] = useState([]);
   useEffect(() => { AsyncStorage.getItem(JOURNAL_KEY).then((raw) => { if (raw) setJournal(JSON.parse(raw)); }).catch(() => {}); }, []);
   const saveJournal = (list) => { setJournal(list); AsyncStorage.setItem(JOURNAL_KEY, JSON.stringify(list)).catch(() => {}); };
-  const log = (b, stake) => {
-    const ts = Math.floor(Date.now() / 1000);
-    saveJournal([{ id: `j_${ts}_${Math.random().toString(36).slice(2, 6)}`, ts, sport: b.sport || league, event: b.match || "", commence: b.commence || null,
-      market: b.market, selection: b.outcome, line: b.line ?? null, odds: b.odds, book: b.book || "", stake: Math.round(stake * 100) / 100,
-      fair_prob: b.p_market ?? null, model_prob: b.p_model ?? null, edge_pct: b.edge_pct ?? null, grade: b.grade || null,
-      status: "open", closing_odds: null, clv_pct: null, settled_ts: null, note: "" }, ...journal]);
-  };
+  const log = (b, stake) => logBet(b, stake).then((list) => list && setJournal(list));
   // a scan can spend odds credits, so the last result is kept until the next explicit scan
   const pair = soccer && home && away;
   const key = `edge:${league}:${pair ? `${home.id}:${away.id}` : "all"}`;
@@ -2712,6 +2719,7 @@ const makeStyles = (C) => { const rad = (n) => Math.round(n * C.rScale); return 
     textAlign: "center" },
   slotSub: { color: C.muted, fontSize: 12, marginTop: 3 },
   vsWrap: { alignItems: "center", justifyContent: "center", width: 52 },
+  swapBtn: { padding: 8, marginTop: 2 },
   vsTxt: { ...NUM, color: C.muted, fontSize: 17, letterSpacing: 1.5 },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9,
     borderRadius: rad(16), minHeight: 54, marginTop: 14, backgroundColor: C.accent,
@@ -2803,6 +2811,7 @@ const makeStyles = (C) => { const rad = (n) => Math.round(n * C.rScale); return 
   detailsBtnTxt: { color: C.accent, fontSize: 14, fontWeight: "700" },
 
   barTrack: { backgroundColor: C.panel2, overflow: "hidden", flexGrow: 1, flexShrink: 1 },
+  heatRow: { flexDirection: "row", gap: 3, marginBottom: 3 },
   heatCell: { flex: 1, aspectRatio: 1.3, borderRadius: 6, alignItems: "center", justifyContent: "center" },
   heatHdr: { flex: 1, aspectRatio: 1.3, alignItems: "center", justifyContent: "center" },
   heatHdrTxt: { color: C.muted, fontSize: 12 },
@@ -2845,6 +2854,7 @@ const makeStyles = (C) => { const rad = (n) => Math.round(n * C.rScale); return 
   betLine: { color: C.dim, fontSize: 13.5, marginTop: 8 },
   suggName: { color: C.accent, fontSize: 12.5, fontWeight: "700", letterSpacing: 0.4, marginBottom: 6 },
 
+  segRow: { flexDirection: "row", gap: 8 },
   segBtn: { flex: 1, paddingVertical: 12, borderRadius: rad(12), borderWidth: 1, borderColor: C.line,
     backgroundColor: C.panel2, alignItems: "center", minHeight: 44 },
   segBtnOn: { backgroundColor: C.accent, borderColor: C.accent },
@@ -2875,6 +2885,7 @@ const makeStyles = (C) => { const rad = (n) => Math.round(n * C.rScale); return 
   sbCellVal: { color: C.ink, fontSize: 24, lineHeight: 26 },
   sbCellLbl: { color: C.muted, fontSize: 10.5, marginTop: 4, textAlign: "center" },
   sbNote: { color: C.dim, fontSize: 13, lineHeight: 19, marginTop: 12 },
+  sbTeamName: { ...NUM, color: C.ink, fontSize: 14, letterSpacing: 0.8 },
   sbTeam: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginTop: 12, marginBottom: 4 },
   sbTeamNote: { color: C.muted, fontSize: 12, flex: 1, textAlign: "right", lineHeight: 16 },
   lineRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line },

@@ -14,7 +14,7 @@ import threading
 import time
 
 from . import sports
-from .data_store import CACHE, DATA, fetch_file, get_store, season_code, season_start, source_jobs
+from .data_store import DATA, fetch_file, get_store, season_code, season_start, source_jobs
 
 REFRESH_HOURS = 3
 
@@ -38,19 +38,12 @@ def refresh_recent_results(store) -> bool:
     from . import espn
     from .bestbets import resolve_team
     today = dt.date.today()
+    start = max(store.matches.date.max().date() - dt.timedelta(days=1), today - dt.timedelta(days=75))
     try:
-        latest = app_store_latest(store)
-    except Exception:  # noqa: BLE001
-        latest = today - dt.timedelta(days=10)
-    start = max(latest - dt.timedelta(days=1), today - dt.timedelta(days=75))
-    ledger = {"done": {}, "rows": []}
-    if RECENT_FILE.exists():
-        try:
-            ledger = json.loads(RECENT_FILE.read_text())
-            if isinstance(ledger, list):            # pre-ledger format
-                ledger = {"done": {}, "rows": ledger}
-        except (OSError, ValueError):
-            pass
+        before_text = RECENT_FILE.read_text()
+        ledger = json.loads(before_text)
+    except (OSError, ValueError):
+        before_text, ledger = "", {"done": {}, "rows": []}
     # the ledger only needs to remember the window it still fetches from
     cutoff = start.isoformat()
     done = {k: {d for d in v if d >= cutoff} for k, v in ledger.get("done", {}).items()}
@@ -86,14 +79,9 @@ def refresh_recent_results(store) -> bool:
     payload = {"done": {k: sorted(v) for k, v in done.items() if v},
                "rows": sorted(rows, key=lambda x: (x["date"], x["league"], x["home"]))}
     text = json.dumps(payload)
-    if changed or not RECENT_FILE.exists():
+    if text != before_text:                  # also when only the days marked done changed, or they are refetched forever
         RECENT_FILE.write_text(text)
     return changed
-
-
-def app_store_latest(store) -> dt.date:
-    """Newest result date in the built store (history files + merged recents)."""
-    return store.matches.date.max().date()
 
 
 def refresh_files() -> bool:
@@ -145,9 +133,8 @@ def refresh_now() -> None:
         except Exception as e:  # noqa: BLE001
             state["last_error"] = f"xg refresh: {e}"
         if changed:
-            CACHE.unlink(missing_ok=True)
             with sports.BUILD:            # never alongside a league build: two stores are alive for a moment here
-                app_module.store = get_store(force=True)
+                app_module.store = get_store()
             sports.release_memory()
         state["last_refresh"] = dt.datetime.now().isoformat(timespec="seconds")
         state["last_ts"] = time.time()

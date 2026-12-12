@@ -9,6 +9,7 @@ import time
 
 import requests
 
+from .bestbets import resolve_team
 from .data_store import Store, norm_key
 
 BASE = "https://fantasy.premierleague.com/api"
@@ -36,17 +37,8 @@ def get(url: str):
 
 
 def team_map(store: Store, teams: list) -> dict:
-    out = {}
-    for t in teams:
-        k = norm_key(t["name"])
-        tid = TEAM_ALIASES.get(k)
-        if not tid:
-            for rid, r in store.registry.items():
-                if r["scope"] == "club" and r["active"] and norm_key(r["name"]) == k:
-                    tid = rid
-                    break
-        out[t["id"]] = {"registry_id": tid}
-    return out
+    """The feed's team id -> our registry id (None when a club cannot be placed)."""
+    return {t["id"]: TEAM_ALIASES.get(norm_key(t["name"])) or resolve_team(store, t["name"], "club", "E0") for t in teams}
 
 
 def _club(store: Store, registry_id: str):
@@ -55,8 +47,7 @@ def _club(store: Store, registry_id: str):
         boot = get(f"{BASE}/bootstrap-static/")
     except Exception:  # noqa: BLE001
         return None
-    tmap = team_map(store, boot["teams"])
-    team_id = next((fid for fid, v in tmap.items() if v["registry_id"] == registry_id), None)
+    team_id = next((fid for fid, rid in team_map(store, boot["teams"]).items() if rid == registry_id), None)
     return None if team_id is None else (boot, team_id)
 
 
@@ -85,22 +76,13 @@ def club_squad(store: Store, registry_id: str) -> list[dict]:
     return out
 
 
-def club_unavailable(store: Store, registry_id: str) -> list[dict]:
-    """Players flagged unavailable or doubtful by the official live feed for a
-    Premier League club: injured/suspended/unavailable status, or a stated chance
-    of playing at 50% or less. Updated daily by the league itself."""
+def club_unavailable(store: Store, registry_id: str) -> list[str]:
+    """Names the official live feed flags unavailable or doubtful for a Premier
+    League club: injured/suspended/unavailable status, or a stated chance of
+    playing at 50% or less. Updated daily by the league itself."""
     hit = _club(store, registry_id)
     if not hit:
         return []
     boot, team_id = hit
-    out = []
-    for e in boot["elements"]:
-        if e["team"] != team_id:
-            continue
-        chance = e.get("chance_of_playing_next_round")
-        if e["status"] in ("i", "s", "u") or (chance is not None and chance <= 50):
-            why = {"i": "injured", "s": "suspended", "u": "unavailable"}.get(
-                e["status"], f"{chance}% chance of playing")
-            out.append({"name": e["web_name"], "why": why,
-                        "news": (e.get("news") or "")[:80]})
-    return out
+    return [e["web_name"] for e in boot["elements"] if e["team"] == team_id and (
+        e["status"] in ("i", "s", "u") or (e.get("chance_of_playing_next_round") or 100) <= 50)]

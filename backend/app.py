@@ -17,6 +17,7 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -27,7 +28,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import analysis, bestbets, edge, pl_feed, sports
 from .data_store import DIV_RANK, LEAGUE_NAMES, get_store, norm_key, season_start, slug
-from .model import expected_goals, likely_scorers, predict
+from .model import expected_goals, likely_scorers, predict, suggest_parlays
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGO_CACHE_FILE = ROOT / "data" / "logo_cache.json"
@@ -73,7 +74,7 @@ def _warm_up() -> None:
             delay = min(delay * 2, 900)
 
 
-from .refresher import REFRESH_HOURS  # noqa: E402
+from .refresher import REFRESH_HOURS, maybe_refresh  # noqa: E402
 from .refresher import state as refresher_state  # noqa: E402
 
 
@@ -286,7 +287,7 @@ def _league_flagged_outs(tid: str, names: list[str], outs: list[str]) -> list[st
     Authoritative, so never capped; no-op for non-PL clubs and on any error."""
     try:
         for f in pl_feed.club_unavailable(store, tid):
-            hit = _match_tracked(f["name"], names)
+            hit = _match_tracked(f, names)
             if hit and hit not in outs:
                 outs.append(hit)
     except Exception:  # noqa: BLE001
@@ -316,33 +317,23 @@ def teamstate(team_id: str):
 
 
 @app.get("/api/predict")
-def predict_endpoint(request: Request, home: str, away: str, neutral: bool = False,
-                     out_home: str = "", out_away: str = "", context: str = "none"):
+def predict_endpoint(request: Request, home: str, away: str, neutral: bool = False):
     _team_or_404(home)
     _team_or_404(away)
     if home == away:
         raise HTTPException(400, "pick two different teams")
-    oh = [p.strip() for p in out_home.split("|") if p.strip()]
-    oa = [p.strip() for p in out_away.split("|") if p.strip()]
-    # No manual list given: scan team news for likely absentees so the numbers
-    # reflect who can actually play, not just the two crests. predict() writes
-    # the caveat for every absentee it prices or cannot price.
-    f_h = _pool.submit(lambda: [] if oh else _auto_absences(home))
-    f_a = _pool.submit(lambda: [] if oa else _auto_absences(away))
-    auto_oh, auto_oa = f_h.result(), f_a.result()
-    p = predict(store, home, away, neutral, out_home=oh or auto_oh,
-                out_away=oa or auto_oa, context=context)
-    try:
-        p["home"] |= _effective_elo(home, (oh or auto_oh))
-        p["away"] |= _effective_elo(away, (oa or auto_oa))
-        p["elo_note"] = ("Ratings are re-learned from every new result at each data "
-                         f"refresh (last: {refresher_state.get('last_refresh') or 'startup'}); "
-                         "the effective numbers additionally discount players missing today.")
-    except Exception:  # noqa: BLE001
-        pass
+    # Scan team news for likely absentees so the numbers reflect who can
+    # actually play. predict() writes the caveat for every absentee it prices.
+    f_h, f_a = _pool.submit(_auto_absences, home), _pool.submit(_auto_absences, away)
+    oh, oa = f_h.result(), f_a.result()
+    p = predict(store, home, away, neutral, out_home=oh, out_away=oa)
+    p["home"] |= _effective_elo(home, oh)
+    p["away"] |= _effective_elo(away, oa)
+    p["elo_note"] = ("Ratings are re-learned from every new result at each data "
+                     f"refresh (last: {refresher_state.get('last_refresh') or 'startup'}); "
+                     "the effective numbers additionally discount players missing today.")
     p |= _soccer_read(p, home, away)
-    _track(request, "prediction", home=p["home"]["name"], away=p["away"]["name"],
-           context=context if context not in ("", "none") else "regular", neutral=bool(neutral))
+    _track(request, "prediction", home=p["home"]["name"], away=p["away"]["name"], context="soccer", neutral=bool(neutral))
     return p
 
 
@@ -424,25 +415,13 @@ def _soccer_read(p: dict, home: str, away: str) -> dict:
 from pydantic import BaseModel
 
 
-def _outs_for_pair(home: str, away: str) -> tuple[list, list]:
-    """Best-effort auto absences; never blocks the endpoint."""
-    try:
-        return _auto_absences(home), _auto_absences(away)
-    except Exception:  # noqa: BLE001
-        return [], []
-
-
 @app.get("/api/parlay/suggest")
-def parlay_suggest(home: str, away: str, neutral: bool = False, context: str = "none"):
-    _require_store()
-    from .model import suggest_parlays
+def parlay_suggest(home: str, away: str, neutral: bool = False):
     _team_or_404(home)
     _team_or_404(away)
     if home == away:
         raise HTTPException(400, "pick two different teams")
-    oh, oa = _outs_for_pair(home, away)
-    return suggest_parlays(store, home, away, neutral, context=context,
-                           out_home=oh, out_away=oa)
+    return suggest_parlays(store, home, away, neutral, out_home=_auto_absences(home), out_away=_auto_absences(away))
 
 
 @app.get("/api/bestbets")
@@ -1027,11 +1006,7 @@ def _visitor_id(request: Request) -> str:
 @app.middleware("http")
 async def _track_usage(request: Request, call_next):
     if warmup["ready"]:
-        try:
-            from .refresher import maybe_refresh
-            maybe_refresh()
-        except Exception:  # noqa: BLE001
-            pass
+        maybe_refresh()
     response = await call_next(request)
     path = request.url.path
     # failed requests are scanners probing for pages that do not exist, not visits
@@ -1224,23 +1199,15 @@ def index():
 _fixtures_cache: dict[int, tuple[float, list, str]] = {}   # days -> (built_at, fixtures, note)
 _FIXTURES_TTL = 1800          # 30 min
 
-try:
-    from zoneinfo import ZoneInfo
-    _UK = ZoneInfo("Europe/London")
-except Exception:  # noqa: BLE001
-    _UK = None
+_UK = ZoneInfo("Europe/London")
 
 
 def _iso_uk(naive_london: datetime) -> str:
-    if _UK is not None:
-        return naive_london.replace(tzinfo=_UK).isoformat(timespec="minutes")
-    return naive_london.strftime("%Y-%m-%dT%H:%M")
+    return naive_london.replace(tzinfo=_UK).isoformat(timespec="minutes")
 
 
 def _utc_to_london(naive_utc: datetime) -> datetime:
-    if _UK is not None:
-        return naive_utc.replace(tzinfo=timezone.utc).astimezone(_UK).replace(tzinfo=None)
-    return naive_utc
+    return naive_utc.replace(tzinfo=timezone.utc).astimezone(_UK).replace(tzinfo=None)
 
 
 @app.get("/api/fixtures/upcoming")
@@ -1285,8 +1252,7 @@ def _build_fixtures(days: int) -> tuple[list[dict], str]:
         text = ""
 
     by_name = {reg["nk"]: tid for tid, reg in store.registry.items() if reg["scope"] == "club"}
-    now = (datetime.now(_UK).replace(tzinfo=None) if _UK is not None
-           else datetime.now(timezone.utc).replace(tzinfo=None))
+    now = datetime.now(_UK).replace(tzinfo=None)
     horizon = now + timedelta(days=days)
     out: list[dict] = []
     by_pair: dict[tuple, dict] = {}   # (home_id, away_id): a rescheduled match shows once
@@ -1397,10 +1363,8 @@ def _build_fixtures(days: int) -> tuple[list[dict], str]:
                 if kod > horizon:
                     continue
                 th, ta = tmap.get(f["team_h"]), tmap.get(f["team_a"])
-                if not th or not ta or not th["registry_id"] or not ta["registry_id"]:
-                    continue
-                _push(th["registry_id"], ta["registry_id"], kod,
-                      "Premier League", "England", None, 1)
+                if th and ta:
+                    _push(th, ta, kod, "Premier League", "England", None, 1)
         except Exception:  # noqa: BLE001
             pass
     if len(out) < 5:

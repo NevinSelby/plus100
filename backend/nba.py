@@ -36,7 +36,6 @@ import datetime as dt
 import json
 import math
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -80,11 +79,9 @@ PROP_MARKETS = {"player_points": "points", "player_rebounds": "rebounds", "playe
 # Weight of the market beside our projection, fitted on 54,392 sportsbook prop lines.
 PROP_MARKET_WEIGHT = {"player_points": 1.0, "player_rebounds": 0.90, "player_threes": 0.90, "player_assists": 0.95, "*": 1.0}
 BANDS = [(1, 5), (6, 10), (11, None)]
-GAP_FLAG = 3.0
 
 _lock = threading.Lock()
 _model: dict | None = None
-_built_at = 0.0
 _TEAM_INFO: dict | None = None
 
 
@@ -101,10 +98,6 @@ def us_day(value) -> dt.date | None:
     """The US Eastern calendar day of a tip-off time (ISO, UTC) or a plain date."""
     if value in (None, ""):
         return None
-    if isinstance(value, dt.datetime):
-        return value.astimezone(EASTERN).date()
-    if isinstance(value, dt.date):
-        return value
     s = str(value)
     if len(s) > 10:
         return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(EASTERN).date()
@@ -188,14 +181,6 @@ def load_games(raw: list[dict] | None = None) -> list[dict]:
     of the 30 franchises (All-Star exhibitions) are dropped."""
     raw = _read_csv() if raw is None else raw
     current = set(_team_info())
-    if not current:
-        # neither ESPN nor the disk mirror: a franchise is a side that plays a
-        # season's worth of games, an exhibition side plays one or two
-        n: dict[str, int] = {}
-        for r in raw:
-            for k in ("home", "away"):
-                n[r[k]] = n.get(r[k], 0) + 1
-        current = {t for t, c in n.items() if c >= 50}
     by_nick: dict[str, list] = {}
     for t in current:
         by_nick.setdefault(t.split()[-1].lower(), []).append(t)
@@ -367,7 +352,7 @@ def _evaluate(games: list[dict], lines: dict) -> dict:
     k = [r for r in rows if r[5] is not None]
     if len(k) >= MIN_FIT_GAMES:
         res, mm, cl = [r[0] for r in k], [r[1] for r in k], [r[5] for r in k]
-        side = [(m - c) * (x - c) for x, m, c in zip(res, mm, cl) if abs(m - c) >= GAP_FLAG]
+        side = [(m - c) * (x - c) for x, m, c in zip(res, mm, cl) if abs(m - c) >= margin.GAP_FLAG]
         out.update(n_lines=len(k), spread_mae_same=sum(abs(x - m) for x, m in zip(res, mm)) / len(k),
                    spread_mae_market=sum(abs(x - c) for x, c in zip(res, cl)) / len(k),
                    accuracy_market=sum((c > 0) == (x > 0) for x, c in zip(res, cl) if c != 0) / sum(1 for c in cl if c != 0),
@@ -411,10 +396,7 @@ def build() -> dict:
     cur_season = season_of(dt.date.today())
     state, fm, ft = _rated(games)
     recs = state["recs"]
-    try:
-        stored = json.loads(FIT_FILE.read_text())
-    except (OSError, ValueError):
-        stored = fit_all()                           # a fresh checkout without the shipped file
+    stored = json.loads(FIT_FILE.read_text())        # written by `python -m backend.fit`, never fitted on the live host
     ev = stored["ev"]
     elo = state["elo"]
     for t, s in state["last_season"].items():       # a side yet to play this season gets its summer regression now
@@ -435,7 +417,7 @@ def build() -> dict:
     return {"elo": elo, "hist": state["hist"], "last_played": state["last_played"], "games_this_season": games_this_season,
             "off": {t: r[0] / r[2] for t, r in state["rate"].items()}, "def": {t: r[1] / r[2] for t, r in state["rate"].items()},
             "fm": fm, "ft": ft, "sd_win": sd_win, "ev": ev, "lg_total": lg, "fitted": stored["fitted"],
-            "model_weight": max(0.0, min(1.0, ev.get("model_weight", 1.0))), "total_weight": max(0.0, min(1.0, ev.get("total_weight", 1.0))),
+            "model_weight": max(0.0, min(1.0, ev["model_weight"])), "total_weight": max(0.0, min(1.0, ev["total_weight"])),
             "half_share": float(sum(r["h1"] + r["a1"] for r in with_half) / sum(r["total"] for r in with_half)),
             "half_ratio": half_ratio, "sd_half": float(np.std(hm - half_ratio * full)),
             "games": games, "n_games": len(games), "seasons": seasons, "season_year": cur_season, "season": season_label(cur_season),
@@ -443,31 +425,17 @@ def build() -> dict:
             "props_fit": json.loads(PROPS_FIT.read_text())}
 
 
-def model(force: bool = False) -> dict:
-    global _model, _built_at, _TEAM_INFO
+def model() -> dict:
+    global _model
     with _lock:
-        if _model is None or force or time.time() - _built_at > 6 * 3600:
-            if force:
-                _TEAM_INFO = None
+        if _model is None:
             _model = build()
-            _built_at = time.time()
         return _model
 
 
 def meta() -> dict:
     m = model()
-    fm, ft, ev = m["fm"], m["ft"], m["ev"]
-    r4 = lambda v: None if v is None else round(v, 4)
-    return {"games": m["n_games"], "data_from": m["data_from"], "data_to": m["data_to"], "season": m["season"],
-            "eval": {"season": ev["season"], "games": ev["games"], "accuracy": r4(ev["accuracy"]), "brier": r4(ev["brier"]),
-                     "spread_mae": None if ev["spread_mae"] is None else round(ev["spread_mae"], 2), "method": ev["method"]},
-            "fit": {"points_per_elo": round(fm["slope"], 4), "home_court_pts": round(fm["hca"], 2), "b2b_pts": round(fm["b2b"], 2),
-                    "sd_margin": round(fm["sd"], 2), "sd_win": m["sd_win"], "sd_total": round(ft["sd"], 2), "total_slope": round(ft["b"], 3),
-                    "playoff_total_pts": round(ft["playoff"], 1), "half_share": round(m["half_share"], 4), "league_total": round(m["lg_total"], 1),
-                    "model_weight": round(m["model_weight"], 3), "injury_margin_share": INJURY_MARGIN, "seasons": m["seasons"], "games": m["n_games"],
-                    "method": ("Margin regressed on the Elo gap, home court and a back-to-back term over every stored game; home court "
-                               f"re-centred on the latest {HOME_SEASONS} seasons. Totals regressed on the two sides' scoring and conceding rates, "
-                               "with a playoff offset. All of it is refitted at every build and checked walk-forward against closing lines.")}}
+    return {"games": m["n_games"], "data_from": m["data_from"], "data_to": m["data_to"], "season": m["season"], "seasons": len(m["seasons"])}
 
 
 # ------------------------------------------------------------------ refresh
@@ -674,7 +642,6 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
                         "games_this_season": m["games_this_season"].get(team, 0)}
     mu_h = m["half_ratio"] * mu
     p_half = stats.ncdf(mu_h / m["sd_half"])
-    band = {b["key"]: b["prob"] for b in fields["margin_bands"]}
     adjustments = [
         {"key": "home_court", "label": "Home court", "value": round(x["hca"], 2), "unit": "pts", "basis": "fitted", "applies_to": "margin"},
         {"key": "rest", "label": "Back-to-back", "value": round(x["rest_pts"], 2), "unit": "pts", "basis": "fitted", "applies_to": "margin"},
@@ -718,7 +685,7 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
         f"{(home if x['model_mu'] >= 0 else away)} by {abs(x['model_mu']):.1f} on our ratings", factors,
         ["Ratings move a little after every game, so a trade or a long-term injury takes weeks to show.",
          "Late scratches and rest days announced after the injury report are not in the number."],
-        good, bad, views, record=margin.record_text(ev.get("gap_wins", 0), ev.get("gap_losses", 0), GAP_FLAG),
+        good, bad, views, record=margin.record_text(ev.get("gap_wins", 0), ev.get("gap_losses", 0), margin.GAP_FLAG),
         model_beats_market=m["model_weight"] > 0.25)
     priced_from = (f"the market line, moved toward our ratings by the weight their record has earned ({m['model_weight']:.0%})"
                    if line is not None else "our ratings, because no market line is posted")
@@ -755,19 +722,10 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
         "sport": "nba", "league": "NBA Playoffs" if x["playoff"] else "NBA", "market": mk, "home": blocks[home], "away": blocks[away],
         "neutral_venue": neutral, "date": day.isoformat() if day else None,
         **fields, "basis": "market" if line is not None else "model",
-        "model_view": {"margin": round(x["model_mu"], 1), "total": round(x["model_total"], 1),
-                       "home_win": round(stats.ncdf(x["model_mu"] / m["sd_win"]), 4), "spread": model_spread},
-        # the six fixed keys older app builds read; margin_bands carries the same numbers
-        "margins": {"home_by_11_plus": band["home_11+"], "home_by_6_10": band["home_6-10"], "home_by_1_5": band["home_1-5"],
-                    "away_by_1_5": band["away_1-5"], "away_by_6_10": band["away_6-10"], "away_by_11_plus": band["away_11+"]},
+        "model_view": {"total": round(x["model_total"], 1), "spread": model_spread},
         "half_time": {"home": round(p_half, 4), "away": round(1 - p_half, 4),
                       "proj_home": round((total_mu + mu) / 2 * m["half_share"], 1), "proj_away": round((total_mu - mu) / 2 * m["half_share"], 1)},
-        "adjustments": adjustments,
-        "inputs": {"elo_gap": round(x["gap"], 1), "points_per_elo": round(fm["slope"], 4), "rating_pts": round(rating_pts, 1),
-                   "home_court_pts": round(x["hca"], 2), "rest_adjust": round(x["rest_pts"], 1), "injury_adjust": round(x["inj_pts"], 1),
-                   "b2b_pts": round(fm["b2b"], 2), "sd_margin": round(sigma, 1), "sd_win": round(win_sigma, 1), "sd_total": round(total_sigma, 1),
-                   "half_share": round(m["half_share"], 4), "model_weight": round(m["model_weight"], 3),
-                   "seasons": len(m["seasons"]), "games": m["n_games"]},
+        "adjustments": adjustments, "inputs": {"sd_total": round(total_sigma, 1)},
         "explain": explain, "analysis": read,
         "elo_history": {"home": m["hist"].get(home, [])[-40:], "away": m["hist"].get(away, [])[-40:]},
         "h2h": h2h(home, away), "caveats": caveats,
@@ -806,7 +764,7 @@ def report() -> dict:
     if "model_weight" in ev:
         n_gap = ev["gap_wins"] + ev["gap_losses"]
         rows = [{"label": "Weight the model earns beside the closing spread", "value": f"{ev['model_weight'] + 0.0:.2f}".replace("-0.00", "0.00")},
-                {"label": f"Our side when {GAP_FLAG:g}+ points from the close", "value": f"{ev['gap_wins']}-{ev['gap_losses']} ({ev['gap_wins'] / n_gap:.1%})"},
+                {"label": f"Our side when {margin.GAP_FLAG:g}+ points from the close", "value": f"{ev['gap_wins']}-{ev['gap_losses']} ({ev['gap_wins'] / n_gap:.1%})"},
                 {"label": "Spread error, ours and the closing line", "value": f"{ev['spread_mae_same']:.1f} and {ev['spread_mae_market']:.1f} pts"}]
     if "total_weight" in ev:
         rows.append({"label": "Total error, ours and the closing total", "value": f"{ev['total_mae']:.1f} and {ev['total_mae_market']:.1f} pts"})
@@ -843,7 +801,7 @@ def grade_odds(key: str | None = None) -> dict:
         x = _numbers(h, a, False, us_day(event.get("commence_time")), m)
         return margin.edge_spec(event["home_team"], event["away_team"], stats.margin_pmf(x["model_mu"], fm["sd"]),
                                 stats.total_pmf(x["model_total"], ft["sd"]), sigma=ev.get("sd_market", fm["sd"]),
-                                total_sigma=ev.get("sd_total_market", ft["sd"]), market_weight=weight, extra={"home_id": h, "away_id": a})
+                                total_sigma=ev.get("sd_total_market", ft["sd"]), market_weight=weight)
 
     return edge.edges("nba", ["basketball_nba"], "h2h,spreads,totals", key, per_event=per_event, window_h=48)
 
@@ -1024,7 +982,7 @@ def grade_props(home: str, away: str, key: str | None = None) -> dict:
 
     # props carry a wider sportsbook margin and a noisier fair price than sides: the bar is 5%, not 2%
     spec = {"model_prob": model_prob, "market_weight": PROP_MARKET_WEIGHT,
-            "policy": {**edge.POLICY, "min_edge_pct": 5.0}, "extra": {"home_id": home, "away_id": away}}
+            "policy": {**edge.POLICY, "min_edge_pct": 5.0}}
     out = edge.edges("nba", ["basketball_nba"], ",".join(PROP_MARKETS), key, per_event=lambda _ev: dict(spec),
                      window_h=7 * 24, event_id=hit["id"], top=40)
     return {**out, "match": f"{hit['home_team']} vs {hit['away_team']}", "commence": hit.get("commence_time"), "caveats": props["caveats"]}

@@ -23,36 +23,16 @@ _FACT = np.array([math.factorial(i) for i in range(MAX_GOALS + 1)], dtype=float)
 DC_RHO = -0.10          # Dixon-Coles low-score correlation
 
 
-def dc_tau(x: int, y: int, lh: float, la: float, rho: float) -> float:
-    if x == 0 and y == 0:
-        return 1 - lh * la * rho
-    if x == 0 and y == 1:
-        return 1 + lh * rho
-    if x == 1 and y == 0:
-        return 1 + la * rho
-    if x == 1 and y == 1:
-        return 1 - rho
-    return 1.0
-
-
 def score_matrix(lh: float, la: float, rho: float = DC_RHO) -> np.ndarray:
     g = np.arange(MAX_GOALS + 1)
     ph = np.exp(-lh) * lh ** g / _FACT
     pa = np.exp(-la) * la ** g / _FACT
     mat = np.outer(ph, pa)
-    for x in (0, 1):
-        for y in (0, 1):
-            mat[x, y] *= dc_tau(x, y, lh, la, rho)
+    mat[:2, :2] *= [[1 - lh * la * rho, 1 + lh * rho], [1 + la * rho, 1 - rho]]   # Dixon-Coles low-score correction
     return mat / mat.sum()
 
 
-# contexts valid for each scope; "none" = pooled baseline (no adjustment)
-INTL_CONTEXTS = ("friendly", "qualifier", "finals", "third_place", "final")
-CLUB_CONTEXTS = ("dead_rubber", "derby")
-
-
-def expected_goals(store: Store, home: str, away: str, neutral: bool,
-                   context: str = "none") -> dict:
+def expected_goals(store: Store, home: str, away: str, neutral: bool) -> dict:
     rh = store.registry[home]
     ra = store.registry[away]
     scope_mix = rh["scope"] != ra["scope"]
@@ -106,26 +86,10 @@ def expected_goals(store: Store, home: str, away: str, neutral: bool,
         w = 0.85
     lh = dc_lh ** (1 - w) * elo_lh ** w
     la = dc_la ** (1 - w) * elo_la ** w
-    # match-context scoring environment (fitted from history where possible)
-    ctx_info = None
-    valid = INTL_CONTEXTS if intl else CLUB_CONTEXTS
-    if context in valid:
-        cs = store.context_scales.get(context)
-        if cs:
-            lh *= cs["scale"]
-            la *= cs["scale"]
-            ctx_info = {"context": context, "goals_multiplier": cs["scale"],
-                        "fitted": cs["fitted"], "sample": cs["n"], "applied": True}
-    elif context and context != "none":
-        # asked for a match type that does not exist for this kind of fixture
-        # (tournament stages are international-only, derbies are club-only)
-        ctx_info = {"context": context, "goals_multiplier": 1.0, "applied": False,
-                    "valid_for_this_match": list(valid)}
-
     lh = float(np.clip(lh, 0.15, 4.5))
     la = float(np.clip(la, 0.15, 4.5))
     return {"lambda_home": lh, "lambda_away": la, "elo_diff": round(eh - ea, 1),
-            "context": ctx_info, "unrated": unrated,
+            "unrated": unrated,
             "same_league": same_league, "scope_mix": scope_mix, "uses_xg": uses_xg,
             "components": {"dc": [round(dc_lh, 2), round(dc_la, 2)],
                            "elo": [round(elo_lh, 2), round(elo_la, 2)],
@@ -284,14 +248,14 @@ class _MatchSim:
     parlay for the fixture is evaluated on the same draws."""
 
     def __init__(self, store: Store, home: str, away: str, neutral: bool = False,
-                 context: str = "none", out_home: list[str] | None = None,
+                 out_home: list[str] | None = None,
                  out_away: list[str] | None = None, n: int = N_SIMS):
         self.store, self.n = store, n
         self.rng = np.random.default_rng(20260715)
         self.ids = {"home": home, "away": away}
         self.regs = {"home": store.registry[home], "away": store.registry[away]}
         self.names = {s: r["name"] for s, r in self.regs.items()}
-        eg = expected_goals(store, home, away, neutral, context)
+        eg = expected_goals(store, home, away, neutral)
         lh, la = eg["lambda_home"], eg["lambda_away"]
         # the same absentees that shape the main prediction shape every parlay leg
         if out_home:
@@ -306,13 +270,6 @@ class _MatchSim:
         self.hg = cells // (MAX_GOALS + 1)
         self.ag = cells % (MAX_GOALS + 1)
         self.layers: dict[str, np.ndarray] = {}
-
-    def _half_time(self) -> tuple[np.ndarray, np.ndarray]:
-        if "h1_h" not in self.layers:
-            share = self.store.first_half_share or FIRST_HALF_GOAL_SHARE
-            self.layers["h1_h"] = self.rng.binomial(self.hg, share)
-            self.layers["h1_a"] = self.rng.binomial(self.ag, share)
-        return self.layers["h1_h"], self.layers["h1_a"]
 
     def _first_goal(self) -> tuple[np.ndarray, np.ndarray]:
         if "first_home" not in self.layers:
@@ -341,19 +298,12 @@ class _MatchSim:
         simple = {
             "home": (f"{nm['home']} win", h > a), "draw": ("Draw", h == a),
             "away": (f"{nm['away']} win", h < a),
-            "1x": (f"{nm['home']} or draw", h >= a), "x2": (f"{nm['away']} or draw", h <= a),
-            "12": ("No draw", h != a),
             "btts": ("Both teams score", (h > 0) & (a > 0)),
-            "no_btts": ("Not both score", (h == 0) | (a == 0)),
-            "odd": ("Odd total goals", tot % 2 == 1), "even": ("Even total goals", tot % 2 == 0),
             "home_cs": (f"{nm['home']} clean sheet", a == 0),
             "away_cs": (f"{nm['away']} clean sheet", h == 0),
         }
         if leg in simple:
             return simple[leg]
-        if leg == "both_halves_goal":
-            h1h, h1a = self._half_time()
-            return "Goal in each half", (h1h + h1a > 0) & ((h - h1h) + (a - h1a) > 0)
         p = leg.split(":")
         if p[0] in ("o", "u"):                      # o:2.5 / u:3.5 total goals
             line = float(p[1])
@@ -364,21 +314,11 @@ class _MatchSim:
             side = "home" if p[0] == "home_o" else "away"
             arr = h if side == "home" else a
             return f"{nm[side]} over {line} goals", arr > line
-        if p[0] == "cs":                            # cs:2-1 correct score
-            x, y = p[1].split("-")
-            return f"Correct score {x}-{y}", (h == int(x)) & (a == int(y))
         if p[0] == "margin":                        # margin:home:2 -> win by 2+
             side, k = p[1], int(p[2])
             d = h - a if side == "home" else a - h
             return f"{nm[side]} win by {k}+", d >= k
-        if p[0] == "ht":                            # ht:home half-time result
-            hh, ha = self._half_time()
-            m = {"home": hh > ha, "draw": hh == ha, "away": hh < ha}[p[1]]
-            lbl = {"home": nm["home"], "draw": "Draw", "away": nm["away"]}[p[1]]
-            return f"HT: {lbl}", m
-        if p[0] == "first":                         # first:home / first:away / first:none
-            if p[1] == "none":
-                return "No goals", tot == 0
+        if p[0] == "first":                         # first:home / first:away
             first_home, first_away = self._first_goal()
             return (f"{nm[p[1]]} scores first", first_home if p[1] == "home" else first_away)
         if p[0] == "scorer":                        # scorer:home:Mohamed Salah
@@ -389,32 +329,19 @@ class _MatchSim:
     def parlay(self, legs: list[str]) -> dict:
         """Joint probability of all legs on the shared draws, next to the naive
         product of the marginals, so the correlation between legs is visible."""
-        out_legs = []
-        mask = np.ones(self.n, dtype=bool)
-        naive = 1.0
+        labels, mask, naive = [], np.ones(self.n, dtype=bool), 1.0
         for leg in legs:
             label, m = self.leg(leg)
-            pm = float(m.mean())
-            naive *= pm
-            out_legs.append({"leg": leg, "label": label, "marginal_prob": round(pm, 4)})
+            labels.append(label)
+            naive *= float(m.mean())
             mask &= m
         joint = float(mask.mean())
-        # worst-case binomial sampling error at two standard errors
-        err = 2 * math.sqrt(0.25 / self.n)
-        return {
-            "legs": out_legs,
-            "joint_prob": round(joint, 4),
-            "fair_odds": fair(joint),
-            "naive_prob": round(naive, 4),
-            "naive_odds": fair(naive),
-            "correlation_boost": round(joint / naive, 3) if naive > 1e-9 else None,
-            "expected_goals": {"home": round(self.lh, 2), "away": round(self.la, 2)},
-            "notes": [f"Simulated over {self.n:,} match runs (sampling error within about {err:.1%})."],
-        }
+        return {"labels": labels, "joint_prob": round(joint, 4), "fair_odds": fair(joint),
+                "correlation_boost": round(joint / naive, 3) if naive > 1e-9 else None}
 
 
 def suggest_parlays(store: Store, home: str, away: str,
-                    neutral: bool = False, context: str = "none",
+                    neutral: bool = False,
                     out_home: list[str] | None = None,
                     out_away: list[str] | None = None) -> dict:
     """Auto-build same-game parlay candidates around the model's read of the
@@ -422,7 +349,7 @@ def suggest_parlays(store: Store, home: str, away: str,
     taking (fair +5% safety margin for model uncertainty). Players flagged
     out never headline a suggestion, and every leg is priced with the same
     absentee-reduced goal expectations as the main prediction."""
-    sim = _MatchSim(store, home, away, neutral, context, out_home, out_away)
+    sim = _MatchSim(store, home, away, neutral, out_home, out_away)
     favside = "home" if sim.lh >= sim.la else "away"
     tid, reg = sim.ids[favside], sim.regs[favside]
     outs_fav = set((out_home or []) if favside == "home" else (out_away or []))
@@ -456,8 +383,7 @@ def suggest_parlays(store: Store, home: str, away: str,
         if p < MIN_PARLAY_PROB or not r["fair_odds"]:
             continue
         out.append({
-            "name": name, "legs": legs,
-            "labels": [l["label"] for l in r["legs"]],
+            "name": name, "legs": legs, "labels": r["labels"],
             "joint_prob": p, "fair_odds": r["fair_odds"],
             "min_quote": round(r["fair_odds"] * 1.05, 2),
             "correlation_boost": r["correlation_boost"],
@@ -468,9 +394,8 @@ def suggest_parlays(store: Store, home: str, away: str,
 
 
 def predict(store: Store, home: str, away: str, neutral: bool = False,
-            out_home: list[str] | None = None, out_away: list[str] | None = None,
-            context: str = "none") -> dict:
-    eg = expected_goals(store, home, away, neutral, context)
+            out_home: list[str] | None = None, out_away: list[str] | None = None) -> dict:
+    eg = expected_goals(store, home, away, neutral)
     lh, la = eg["lambda_home"], eg["lambda_away"]
     adj_home, adj_away = [], []
     if out_home:
@@ -539,19 +464,6 @@ def predict(store: Store, home: str, away: str, neutral: bool = False,
         assisters = {t: [x for x in ps if x["player"] not in out_all] for t, ps in assisters.items()}
 
     caveats = []
-    if eg.get("context"):
-        ci = eg["context"]
-        label = ci["context"].replace("_", " ")
-        if ci.get("applied"):
-            basis = (f"fitted on {ci['sample']} historical matches" if ci["fitted"]
-                     else "research-based estimate, not fitted")
-            caveats.append(f"Match context '{label}': expected goals scaled "
-                           f"x{ci['goals_multiplier']} ({basis}).")
-        else:
-            kind = ("a club" if rh["scope"] != "intl" or ra["scope"] != "intl"
-                    else "an international")
-            caveats.append(f"'{label.title()}' does not apply to {kind} fixture, so no goal "
-                           "adjustment was made. The numbers are the same as a regular match.")
     for side_adj, side_out, reg in ((adj_home, out_home or [], rh),
                                     (adj_away, out_away or [], ra)):
         for a in side_adj:
@@ -621,7 +533,6 @@ def predict(store: Store, home: str, away: str, neutral: bool = False,
         "expected_goals": {"home": round(lh, 2), "away": round(la, 2)},
         "model_detail": eg["components"] | {"elo_diff": eg["elo_diff"], "uses_xg": eg["uses_xg"],
                                             "first_half_share": h1},
-        "context_applied": eg.get("context"),
         "verdict": {"call": verdict, "confidence": round(max(n1x2["home"], n1x2["draw"], n1x2["away"]), 3),
                     "predicted_score": mk["correct_scores"][0]["score"]},
         "margin_note": margin_note,

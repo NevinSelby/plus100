@@ -1,7 +1,7 @@
 """Unified data store: loads every data source, normalizes team names,
 computes Elo ratings and time-weighted attack/defence strengths.
 
-All heavy computation happens once at startup and is cached to a pickle.
+All heavy computation happens once, when the store is built at startup.
 """
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import gc
 import json
 import math
 import os
-import pickle
 import re
 import unicodedata
 from collections import defaultdict, deque
@@ -25,7 +24,6 @@ MIN_YEAR = int(os.environ.get("PLUS100_MIN_YEAR", "0") or 0)
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-CACHE = DATA / "store_cache.pkl"
 
 # Elo home advantage, in rating points. compute_elo builds pre_elo_diff with
 # these, so the model must use the same numbers when it reads that diff back.
@@ -388,10 +386,8 @@ def _merge_recent(m: pd.DataFrame) -> pd.DataFrame:
     if not f.exists():
         return m
     try:
-        rows = json.loads(f.read_text())
-        if isinstance(rows, dict):
-            rows = rows.get("rows", [])
-    except (OSError, ValueError):
+        rows = json.loads(f.read_text())["rows"]
+    except (OSError, ValueError, KeyError, TypeError):
         return m
     if not rows:
         return m
@@ -463,7 +459,6 @@ class Store:
         self._calibrate_leagues()
         self._compute_strengths()
         self._load_scorers()
-        self._fit_contexts()
         self._live_eval()
         self._load_xg()
 
@@ -597,61 +592,6 @@ class Store:
         self.xa_per_xg = blob.get("xa_per_xg")
         print(f"[xg] loaded strengths to {self.xg_data_to} ({len(self.player_rates)} squads)")
 
-    def _fit_contexts(self):
-        """Fitted multipliers for how the match context shifts expected goals.
-        Fitted from history where possible; research-based estimates are labeled."""
-        m = self.matches
-        intl_all = m[m.scope == "intl"]
-        # one lowercase pass over the tournament names; every label below reads it
-        tl = intl_all.tournament.astype(str).str.lower()
-        intl = intl_all[intl_all.date >= "1995-01-01"]
-        pooled = float((intl.hg + intl.ag).mean())
-
-        tl95 = tl.loc[intl.index]
-        envs = np.where(tl95.str.contains("friendly", regex=False), "friendly",
-                        np.where(tl95.str.contains("qualification", regex=False), "qualifier", "finals"))
-        scales = {}
-        for e in ("friendly", "qualifier", "finals"):
-            g = intl[envs == e]
-            scales[e] = {"scale": round(float((g.hg + g.ag).mean()) / pooled, 3),
-                         "fitted": True, "n": int(len(g))}
-
-        # third-place playoffs + finals of major tournaments (heuristic labeling):
-        # World Cup, Copa America, Euro, Africa Cup of Nations, Asian Cup
-        stem = tl.str.extract(r"(fifa|copa|uefa|african|afc)", expand=False)
-        major = intl_all[stem.notna() & ~tl.str.contains("qual", regex=False)]
-        tp_rows, fin_rows = [], []
-        for _, g in major.groupby([stem.loc[major.index], major.date.dt.year], observed=True):
-            if len(g) < 8:
-                continue
-            gg = g.sort_values("date")
-            final_day = gg.date.max()
-            final_match = gg[gg.date == final_day].iloc[-1]
-            finalists = {final_match.home, final_match.away}
-            fin_rows.append(final_match)
-            cand = gg[(gg.date >= final_day - pd.Timedelta(days=2)) & (gg.date < final_day)]
-            cand = cand[~cand.home.isin(finalists) & ~cand.away.isin(finalists)]
-            if len(cand) == 1:
-                tp_rows.append(cand.iloc[0])
-        finals_scale = scales["finals"]["scale"]
-        if tp_rows:
-            tp = pd.DataFrame(tp_rows)
-            scales["third_place"] = {
-                "scale": round(float((tp.hg + tp.ag).mean()) / pooled, 3),
-                "fitted": True, "n": len(tp)}
-        else:
-            scales["third_place"] = {"scale": round(finals_scale * 1.16, 3),
-                                     "fitted": False, "n": 0}
-        if fin_rows:
-            fin = pd.DataFrame(fin_rows)
-            scales["final"] = {
-                "scale": round(float((fin.hg + fin.ag).mean()) / pooled, 3),
-                "fitted": True, "n": len(fin)}
-        # club contexts: research-based estimates (no clean labels in the data)
-        scales["dead_rubber"] = {"scale": 1.08, "fitted": False, "n": 0}
-        scales["derby"] = {"scale": 0.95, "fitted": False, "n": 0}
-        self.context_scales = scales
-
     # ---------- continuously re-measured accuracy ----------
     def _live_eval(self, days: int = 180):
         """Quick walk-forward evaluation on the most recent matches with odds.
@@ -700,7 +640,6 @@ class Store:
                  ((m.home_id == b) & (m.away_id == a))]
 
 
-STORE_CODE_VERSION = 7  # bump when Store gains new computed attributes
 
 
 # ---------- source files: one job list shared by first boot and every refresh ----------
@@ -758,52 +697,9 @@ def _bootstrap_download() -> None:
     print("[bootstrap] done")
 
 
-def _cache_sig() -> tuple:
-    """Everything the built store depends on: code version, the match files, and
-    the two side artifacts merged at build time (xG blob, this week's ESPN results)."""
-    files = sorted(DATA.rglob("*.csv"))
-    side = []
-    for f in (DATA / "xg_precomputed.json.gz", DATA / "espn_recent.json"):
-        st = f.stat() if f.exists() else None
-        side.append((f.name, int(st.st_mtime) if st else 0, st.st_size if st else 0))
-    return (STORE_CODE_VERSION, MIN_YEAR, len(files),
-            sum(f.stat().st_size for f in files), tuple(side))
-
-
-def get_store(force: bool = False) -> Store:
+def get_store() -> Store:
     if not any((DATA / "club").glob("*.csv")):
         _bootstrap_download()
-    sig = _cache_sig()
-    if CACHE.exists() and not force:
-        try:
-            with open(CACHE, "rb") as fh:
-                cached_sig, store = pickle.load(fh)
-            if cached_sig == sig:
-                return store
-        except Exception:  # noqa: BLE001
-            pass
     store = Store()
-    with open(CACHE, "wb") as fh:
-        pickle.dump((sig, store), fh)
     gc.collect()
     return store
-
-
-if __name__ == "__main__":
-    import time
-    t0 = time.time()
-    s = get_store(force=True)
-    print(f"built in {time.time() - t0:.1f}s")
-    print(f"matches: {len(s.matches):,}  teams: {len(s.registry):,}")
-    print(f"clubelo matched: {len(s.clubelo)}  league offsets: {len(s.league_offset)}")
-    print("goal fit club:", {k: round(v, 3) for k, v in s.goal_fit_club.items()})
-    print("goal fit intl:", {k: round(v, 3) for k, v in s.goal_fit_intl.items()})
-    print(f"xg teams: {len(s.xg_attack)}  player-rate teams: {len(s.player_rates)}  xg data to: {s.xg_data_to}")
-    liv = s.player_rates.get("liverpool", [])
-    print("Liverpool top scorers:", [(r['player'], round(r['xg_share'], 2)) for r in liv[:5]])
-    for name in ("Man United", "Real Madrid", "Bayern Munich", "Brazil", "Argentina"):
-        tid = slug(name) + ("@intl" if name in ("Brazil", "Argentina") else "")
-        r = s.registry.get(tid)
-        if r:
-            print(f"{name:15s} elo={r['elo']:7.1f} global={r['elo_global']:7.1f} "
-                  f"att={s.attack.get(tid, 0):.2f} def={s.defence.get(tid, 0):.2f}")

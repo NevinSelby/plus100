@@ -11,34 +11,38 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#F2F7F0">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=61">
+<link rel="stylesheet" href="/static/style.css?v=62">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="shell">
-  <aside class="sidebar">
+<header class="topbar">
+  <div class="bar">
     <div class="brand"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#14161A"/><g fill="none" stroke-width="6"><path d="M12.67 10.01A18 18 0 0 1 35.33 10.01" stroke="#40D872"/><path d="M37.99 12.67A18 18 0 0 1 37.99 35.33" stroke="#FF7A1A"/><path d="M35.33 37.99A18 18 0 0 1 12.67 37.99" stroke="#5E9EFD"/><path d="M10.01 35.33A18 18 0 0 1 10.01 12.67" stroke="#BF8FF4"/></g><path d="M24 17v14M17 24h14" stroke="#F8F9FA" stroke-width="6" stroke-linecap="round"/></svg></div><div class="name">Plus100</div></div>
+    <nav class="nav" id="nav">
+      <button data-page="predict" class="on">Games</button>
+      <button data-page="edge">Edge</button>
+      <button data-page="parlays" class="soccer-only">Parlays</button>
+      <button data-page="journal">Journal</button>
+      <button data-page="about">About</button>
+    </nav>
+    <div class="themesw" id="themesw" role="group" aria-label="Appearance"><button data-theme="auto">Auto</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div>
+  </div>
+  <div class="bar tabs">
     <div class="sportsw" id="sportsw" role="tablist" aria-label="Sport"></div>
     <div class="leaguesw" id="leaguesw" hidden><div class="seg" role="tablist" aria-label="League"></div></div>
-    <div class="themesw" id="themesw" role="group" aria-label="Appearance"><button data-theme="auto">Auto</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div>
-    <nav class="nav" id="nav">
-      <button data-page="predict" class="on" aria-label="Predict"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>Predict</span></button>
-      <button data-page="edge" aria-label="Edge board"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 20V10M12 20V4M20 20v-7"/></svg><span>Edge</span></button>
-      <button data-page="parlays" class="soccer-only" aria-label="Parlays"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg><span>Parlays</span></button>
-      <button data-page="journal" aria-label="Bet journal"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 4h13a3 3 0 013 3v13H7a3 3 0 01-3-3V4z"/><path d="M8 9h8M8 13h6"/></svg><span>Journal</span></button>
-      <button data-page="about" aria-label="About and report card"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>About</span></button>
-    </nav>
-    <div class="side-foot"><span class="dot" id="srvdot"></span><span id="srvtxt">connecting…</span><div id="datastamp"></div></div>
-  </aside>
+    <div class="side-foot"><span class="dot" id="srvdot"></span><span id="srvtxt">connecting…</span><span id="datastamp"></span></div>
+  </div>
+</header>
 
   <main class="main" id="main">
     <!-- ============ PREDICT (sport-specific copy is set by applySport in app.js) ============ -->
     <section class="page on" id="page-predict">
+      <div id="list">
       <h1 id="predict-h1"></h1>
       <p class="sub" id="tagline"></p>
-      <div class="grid2">
-        <div>
-          <div class="card">
+      <h3 class="sec"><span id="railtitle"></span> <span class="note" id="fxnote">live schedule</span></h3>
+      <div id="fixtures" class="games"><div class="loading"><div class="ball"></div>fetching the schedule…</div></div>
+      <details class="card fold" id="builder"><summary class="sec">Price any other matchup</summary>
             <div class="slots">
               <div class="slot" id="slot-home">
                 <label>HOME</label>
@@ -63,13 +67,11 @@
               <div class="seg" id="opt-surface" role="group" aria-label="Surface"></div>
               <div class="seg" id="opt-bestof" role="group" aria-label="Match length"></div>
             </div>
-          </div>
-          <div id="results"></div>
-        </div>
-        <div class="rail">
-          <h3 class="sec"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> <span id="railtitle"></span> <span class="note" id="fxnote">live schedule</span></h3>
-          <div id="fixtures" class="card"><div class="loading"><div class="ball"></div>fetching the schedule…</div></div>
-        </div>
+      </details>
+      </div>
+      <div id="matchup" hidden>
+        <button class="back" id="back">&larr; All games</button>
+        <div id="results"></div>
       </div>
     </section>
 
@@ -101,7 +103,6 @@
       <div class="card" id="aboutout"></div>
     </section>
   </main>
-</div>
-<script src="/static/app.js?v=61"></script>
+<script src="/static/app.js?v=62"></script>
 </body>
 </html>

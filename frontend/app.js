@@ -1,12 +1,9 @@
 /* Plus100 web app: four sports on one page. The server writes the numbers and the words; this file lays them out. */
 "use strict";
+const FE = (paths, w=16) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 const ICONS = {
   pin: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1116 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
   warn: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>`,
-  up: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-2px"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>`,
-};
-const FE = (paths, w=16) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-Object.assign(ICONS, {
   clock: FE('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),
   grid: FE('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>'),
   users: FE('<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>'),
@@ -18,7 +15,7 @@ Object.assign(ICONS, {
   bar: FE('<path d="M12 20V10M18 20V4M6 20v-4"/>'),
   check: FE('<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-9 -9"/>'),
   dollar: FE('<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>'),
-});
+};
 const LOADER = (label) => `<div class="loading"><div class="ball"></div>${label}</div>`;
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -39,7 +36,6 @@ const h = (tag, cls, html) => { const e = document.createElement(tag);
   if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pct = (x, d=1) => (x * 100).toFixed(d) + "%";
-const odds = (x) => (x && isFinite(x) && x > 1) ? Number(x).toFixed(2) : "–";
 /* one labelled bar for every .pair row in the app; `val` overrides the printed value */
 const bar = (label, prob, color, max, val) => `<div class="pair"><span class="tag">${esc(label)}</span>
   <div class="hbar"><div style="width:${(prob / (max || 1) * 100).toFixed(1)}%;background:${color}"></div></div>
@@ -144,12 +140,11 @@ const sportNow = () => SPORTS.find(s => s.id === S.sport) || SPORTS[0];
 const kindNow = () => sportNow().kind;
 const leagueTools = () => sportNow().leagues.find(l => l.id === S.league)?.tools || {};
 const leagueLabel = () => sportNow().leagues.find(l => l.id === S.league)?.label || sportNow().label;
-const seasons = (m) => m?.fit?.seasons?.length;
 const COPY = {
   soccer: { h1: "Call any match on the planet", unit: "match", rail: "Kicking off soon", ph: "Search any team…", phShort: "Team…", neutral: "neutral venue", days: 8,
     tag: (m) => `Chances for every soccer match, from ${m?.matches ? m.matches.toLocaleString() + " games of history" : "our full match history"}, live team news and each side's probable players.` },
   nba: { h1: "Call any NBA game", unit: "game", rail: "Tipping off soon", ph: "Search an NBA team…", phShort: "NBA team…", neutral: "neutral court", days: 7,
-    tag: (m) => `Win chance, projected score, spread and total for every NBA game, priced from the sportsbooks' line when one is posted and from ${seasons(m) ? seasons(m) + " seasons of results" : "every stored result"} when not.` },
+    tag: (m) => `Win chance, projected score, spread and total for every NBA game, priced from the sportsbooks' line when one is posted and from ${m?.seasons ? m.seasons + " seasons of results" : "every stored result"} when not.` },
   nfl: { h1: "Call any NFL game", unit: "game", rail: "Kicking off soon", ph: "Search an NFL team…", phShort: "NFL team…", neutral: "neutral site", days: 8,
     tag: () => "Every NFL game from the sportsbooks' line and our team and quarterback ratings, with the key numbers 3 and 7 built in, teasers, injuries and weather." },
   cfb: { h1: "Call any college football game", unit: "game", rail: "Kicking off soon", ph: "Search a college team…", phShort: "College team…", neutral: "neutral site", days: 30,
@@ -255,7 +250,7 @@ function pickTeam(key, t, keepNeutral, hydrated) {
   $(".dd", slot).hidden = true;
   slot.classList.add("filled");
   setSlotArt(slot, t.logo || t.badge || null, t.sub || "", "");   // never leave the previous side's crest up
-  updateGo(); sweepLabel(); updateSwap();
+  updateGo(); sweepLabel();
   if (S.home && S.away && !keepNeutral)   // real home fixture unless country vs country
     $("#neutral").checked = !t.rich && S.home.scope === "intl" && S.away.scope === "intl";
   // every sport but soccer hands over a fully described side; a swap has nothing new to fetch
@@ -275,8 +270,7 @@ function pickTeam(key, t, keepNeutral, hydrated) {
       (st.outs || []).length ? "Missing per live availability and news: " + st.outs.join(", ") : "");
   }).catch(() => {});
 }
-const updateGo = () => { $("#go").disabled = !(S.home && S.away); };
-const updateSwap = () => { const b = $("#swap"); if (b) b.disabled = !(S.home && S.away); };
+const updateGo = () => { $("#go").disabled = $("#swap").disabled = !(S.home && S.away); };
 wireSlot("#slot-home", "home"); wireSlot("#slot-away", "away");
 $("#go").onclick = () => predictNow();
 $("#swap").onclick = () => {
@@ -290,7 +284,7 @@ $("#swap").onclick = () => {
 
 /* ---- fixtures rail: one loader for every league ---- */
 function fxCard(inner, onPick) {
-  const card = h("div", "fx", inner);
+  const card = h("div", "fx", inner + `<div class="go">View matchup &rarr;</div>`);
   card.tabIndex = 0; card.setAttribute("role", "button");
   card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } };
   card.onclick = () => { onPick(); predictNow(); window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -305,8 +299,15 @@ async function fillRail(load, msgs, cards) {
     if (sig === S.fixturesSig) return;          // identical payload: leave the rail alone
     S.fixturesSig = sig; box.innerHTML = "";
     const note = $("#fxnote"); note.textContent = msgs.count(d); note.title = d.note || "";   // source disclosure
+    $("#builder").open = !d.fixtures.length;    // nothing scheduled: picking two sides is the page
     if (!d.fixtures.length) { box.append(h("div", "mini", esc(typeof msgs.empty === "function" ? msgs.empty(d) : msgs.empty))); return; }
-    cards(d).forEach(c => box.appendChild(c));
+    const all = cards(d), FIRST = 12;
+    box.append(...all.slice(0, FIRST));
+    if (all.length > FIRST) {
+      const more = h("button", "back", `Show all ${all.length}`);
+      more.onclick = () => more.replaceWith(...all.slice(FIRST));
+      box.append(more);
+    }
     if (!REDUCE) $$(".fx", box).forEach((c, i) => { c.classList.add("a-rise"); c.style.animationDelay = (i * 40) + "ms"; });
   } catch {
     if (lg !== S.league) return;
@@ -361,9 +362,9 @@ function loadSoccerFixtures() {
       : hasOffset ? ko.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : f.kickoff.slice(11, 16) + " UK";
     const when = (f.kicked_off ? "in play · " : "") + dayOf(ko) + " · " + clock;
     return fxCard(`<div class="lg">${esc(f.league)}</div>
-       <div class="teams"><span class="tm">${esc(f.home)}<small>HOME</small></span><span class="ln">${f.odds ? odds(f.odds.home) : ""}</span>
-       <span class="tm">${esc(f.away)}<small>AWAY</small></span><span class="ln">${f.odds ? odds(f.odds.away) : ""}</span></div>
-       <div class="when">${esc(when)}${f.odds ? ` · draw ${odds(f.odds.draw)}` : ""}</div>`,
+       <div class="teams"><span class="tm">${esc(f.home)}<small>HOME</small></span><span class="ln">${f.odds ? fmtOdds(f.odds.home) : ""}</span>
+       <span class="tm">${esc(f.away)}<small>AWAY</small></span><span class="ln">${f.odds ? fmtOdds(f.odds.away) : ""}</span></div>
+       <div class="when">${esc(when)}${f.odds ? ` · draw ${fmtOdds(f.odds.draw)}` : ""}</div>`,
       () => {
         pickTeam("home", { id: f.home_id, name: f.home, elo: f.home_elo, scope: "club", league: f.league });
         pickTeam("away", { id: f.away_id, name: f.away, elo: f.away_elo, scope: "club", league: f.league });
@@ -376,8 +377,12 @@ setInterval(loadFixtures, 15 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFixtures(); });
 
 /* ---- prediction flow: one request id, one loader, one error path for every sport ---- */
+/* the Games page is a list of fixtures or one matchup, never both */
+const showMatchup = (on) => { $("#list").hidden = on; $("#matchup").hidden = !on; };
+$("#back").onclick = () => showMatchup(false);
 async function runPrediction(label, fetcher, render) {
   const out = $("#results"), rid = ++S.run;   // only the latest request may render
+  showMatchup(true);
   out.innerHTML = LOADER(label);
   try {
     const r = await fetcher();
@@ -474,13 +479,13 @@ function heroHTML(p) {
         <div>${S.home?.badge ? `<img class="badge" src="${esc(S.home.badge)}">` : ""}
           <div class="team">${esc(p.home.name)}</div>${sideTag("home")}
           <div class="pct count" style="color:${kh}">${pct(m.home)}</div>
-          <div class="fair">fair ${odds(m.fair_odds.home)}</div></div>
+          <div class="fair">fair ${fmtOdds(m.fair_odds.home)}</div></div>
         <div><div class="drawlbl">DRAW</div><div class="draw count">${pct(m.draw)}</div>
-          <div class="fair">fair ${odds(m.fair_odds.draw)}</div></div>
+          <div class="fair">fair ${fmtOdds(m.fair_odds.draw)}</div></div>
         <div>${S.away?.badge ? `<img class="badge" src="${esc(S.away.badge)}">` : ""}
           <div class="team">${esc(p.away.name)}</div>${sideTag("away")}
           <div class="pct count" style="color:${ka}">${pct(m.away)}</div>
-          <div class="fair">fair ${odds(m.fair_odds.away)}</div></div>
+          <div class="fair">fair ${fmtOdds(m.fair_odds.away)}</div></div>
       </div>
       <div class="stack">
         <div style="width:${m.home*100}%;background:${kh}"></div>
@@ -649,7 +654,7 @@ function renderPrediction(out, p, hh, lu, quiet) {
     <div class="card"><h3 class="sec">${ICONS.users} Probable line-ups</h3><div id="pitchbox">${pitchHTML(lu, kh, ka)}</div></div>
     <div class="duo">
       <div class="card"><h3 class="sec">${ICONS.list} Every market, our fair price</h3>
-        ${mkRows.map(([label, prob]) => bar(label, prob, "var(--market)", 1, `${pct(prob)} <span style="color:var(--market)">${odds(1/prob)}</span>`)).join("")}
+        ${mkRows.map(([label, prob]) => bar(label, prob, "var(--market)", 1, `${pct(prob)} <span style="color:var(--market)">${fmtOdds(1/prob)}</span>`)).join("")}
         <div class="mini">bet any of these only when a sportsbook pays more than the fair price</div></div>
       <div class="card" id="playerprops">${scorers || `<div class="mini">No player scoring data for these teams.</div>`}${assisters}</div>
     </div>
@@ -751,7 +756,7 @@ function renderJournal() {
   const won = settled.filter(x => x.status === "won").length, lost = settled.filter(x => x.status === "lost").length;
   const clv = L.filter(x => x.clv_pct != null);
   const tile = (v, l, cls = "") => `<div class="tile2"><b class="${cls}">${v}</b><span>${l}</span></div>`;
-  const seg = (name, opts, cur) => `<div class="seg" data-set="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const seg = (name, opts, cur) => `<div class="seg" data-set="${name}">${segHTML(opts, cur)}</div>`;
   out.innerHTML = `<div class="tiles">
       ${tile(L.length, "bets logged")}${tile(`${won}-${lost}`, "won and lost")}
       ${tile(staked ? money(profit) : "–", "profit on settled bets", profit > 0 ? "pos" : profit < 0 ? "negv" : "")}
@@ -812,8 +817,8 @@ async function loadParlays() {
       <div class="hbar" style="margin-top:10px"><div style="width:${pl.joint_prob*100}%;background:var(--accent)"></div></div>
       <div class="scores">
         <div class="sc"><b style="color:var(--accent-ink)">${pct(pl.joint_prob)}</b><span>hits</span></div>
-        <div class="sc"><b>${odds(pl.fair_odds)}</b><span>fair odds</span></div>
-        <div class="sc"><b style="color:var(--warn)">${odds(pl.min_quote)}</b><span>take if ≥</span></div>
+        <div class="sc"><b>${fmtOdds(pl.fair_odds)}</b><span>fair odds</span></div>
+        <div class="sc"><b style="color:var(--warn)">${fmtOdds(pl.min_quote)}</b><span>take if ≥</span></div>
       </div>
       ${pl.correlation_boost > 1.15 ? `<div class="mini">legs reinforce each other ×${pl.correlation_boost} vs independent; books often underpay these</div>` : ""}`)));
     animateIn(out);
@@ -857,7 +862,7 @@ function clearSlots() {
     setSlotArt(slot, null, "", ""); $(".dd", slot).hidden = true;
   }
   S.prediction = null; S.kickoff = null; $("#results").innerHTML = "";
-  updateGo(); updateSwap(); sweepLabel();
+  showMatchup(false); updateGo(); sweepLabel();
 }
 const segHTML = (opts, cur) => opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? "on" : ""}">${esc(l)}</button>`).join("");
 function drawSwitches() {
@@ -1072,7 +1077,7 @@ function renderProps(box, r, q) {
 function renderTennis(out, p) {
   const k1 = "var(--accent)", k2 = "var(--side-b)";
   const w = p.win_prob, fav = w.p1 >= w.p2 ? "p1" : "p2", g = p.games;
-  const short = (pl) => pl.name.split(" ").slice(-1)[0];
+  const short = (pl) => lastName(pl.name);
   const row = (key, col) => { const pl = p[key];
     return `<div class="sb-row${fav === key ? " fav" : ""}"><div class="ph" style="display:grid;place-items:center;font-family:var(--num);font-weight:700;color:var(--dim)">${pl.rank ?? "–"}</div>
       <div><div class="nm">${esc(pl.name)}</div><span class="side">${esc([pl.country, `${pl.matches} matches`, pl.days_since != null ? `last played ${pl.days_since} days ago` : ""].filter(Boolean).join(" · "))}</span></div>

@@ -4,10 +4,9 @@ In the order a price is handled:
   collect()      bookmaker prices of one event grouped per proposition (same
                  market, same line, same player), with the guards a
                  professional applies before trusting a number
-  devig()        remove one bookmaker's margin (proportional, additive, power
-                 or Shin; power and Shin solved by bisection)
-  fair_price()   sharpness-weighted consensus across books, the market hold,
-                 and which books were dropped and why
+  devig()        remove one bookmaker's margin (proportional, power or Shin;
+                 power and Shin solved by bisection)
+  fair_price()   sharpness-weighted consensus across the books that may vote
   shift_line()   the market's fair price carried to another line through the
                  sport's own margin or total distribution
   grade_event()  best takeable price against the fair price (the market-only,
@@ -39,16 +38,11 @@ def american_to_decimal(a: float) -> float:
     return 1 + (a / 100 if a > 0 else 100 / -a)
 
 
-def booksum(prices) -> float:
-    """Sum of the raw implied probabilities (1.0 = no margin)."""
-    return float(sum(1.0 / float(p) for p in prices))
-
-
 def hold_pct(prices) -> float:
     """The bookmaker's theoretical hold on a market: the share of all money
     staked that the book keeps when its liabilities are balanced. -110/-110
     gives 4.55. Negative means the prices together are an arbitrage."""
-    return (1 - 1 / booksum(prices)) * 100
+    return (1 - 1 / sum(1.0 / float(p) for p in prices)) * 100
 
 
 def devig_matrix(q: np.ndarray, method: str = "power") -> np.ndarray:
@@ -59,13 +53,9 @@ def devig_matrix(q: np.ndarray, method: str = "power") -> np.ndarray:
     row summing to 1.
 
     multiplicative  p_i = q_i / B                     (B = row sum)
-    additive        p_i = q_i - (B - 1) / n           (can go negative on longshots:
-                                                      rows where it does fall back
-                                                      to multiplicative)
     power           p_i = q_i ** k, k solving sum = 1
     shin            p_i = (sqrt(z^2 + 4 (1 - z) q_i^2 / B) - z) / (2 (1 - z)),
                     z solving sum = 1 (Shin 1993; z is the share of informed money).
-                    With two outcomes this is exactly the additive method.
 
     A row whose sum is at or below 1 (an exchange, or a no-vig book) has no
     margin to model, so every method returns q / B for it. So does a row holding
@@ -84,11 +74,6 @@ def devig_matrix(q: np.ndarray, method: str = "power") -> np.ndarray:
         if not flat.all():
             out[~flat] = devig_matrix(q[~flat], method)
         return out
-    if method == "additive":
-        p = q - (B - 1) / q.shape[1]
-        bad = p.min(axis=1) <= 0
-        p[bad] = mult[bad]
-        return p
     if method == "power":
         lo = np.ones(len(q))
         hi = np.full(len(q), 2.0)
@@ -133,7 +118,7 @@ def devig(prices, method: str = "power") -> list[float]:
 # (the report docs/research/market-engine.md has every number):
 #   soccer 1X2 and tennis match winner carry a favourite-longshot bias that the
 #   power method removes best; college football moneylines carry one that the
-#   Shin method (the additive method, with two outcomes) removes best and the
+#   Shin method removes best and the
 #   power method overcorrects; NBA and NFL moneylines show no difference between
 #   methods that is distinguishable from noise, so the proportional method stays.
 DEVIG_BY_SPORT = {"soccer": "power", "tennis": "power", "cfb": "shin",
@@ -246,7 +231,7 @@ def _is_quarter(x) -> bool:
     return x is not None and abs(float(x) * 2 - round(float(x) * 2)) > 1e-9
 
 
-def collect(event: dict, markets=None, use_exchanges: bool = False) -> dict:
+def collect(event: dict) -> dict:
     """One event's bookmaker prices grouped per proposition.
 
     Returns {(market, line, subject): {book_key: quote}} where
@@ -257,22 +242,20 @@ def collect(event: dict, markets=None, use_exchanges: bool = False) -> dict:
       quote    {"title", "ts" (unix seconds of the market's last_update or None),
                 "prices": {outcome name: decimal odds}, "points": {outcome name: point}}
 
-    Left out: pick'em sites, exchanges unless asked for, exchange lay markets
+    Left out: pick'em sites, exchanges, exchange lay markets
     (a lay price is not a price you can back) and Asian quarter lines.
     """
     home = event.get("home_team")
     groups: dict = {}
     for bk in event.get("bookmakers", []):
         bkey = bk.get("key")
-        if not bkey or bkey in DFS_BOOKS or (bkey in EXCHANGES and not use_exchanges):
+        if not bkey or bkey in DFS_BOOKS or bkey in EXCHANGES:
             continue
         for mkt in bk.get("markets", []):
             raw_key = mkt.get("key", "")
             if raw_key.endswith("_lay"):
                 continue
             mkey = _base_market(raw_key)
-            if markets is not None and mkey not in markets and raw_key not in markets:
-                continue
             ts = _parse_ts(mkt.get("last_update") or bk.get("last_update"))
             for oc in mkt.get("outcomes", []):
                 try:
@@ -337,50 +320,32 @@ def fair_price(quotes: dict, *, method: str = "power", n_outcomes: int | None = 
 
     quotes is one value of collect(): {book_key: quote}. Returns None when no
     book quotes every outcome, else
-      {"p": {outcome: fair probability}, "fair_odds": {outcome: 1 / p},
-       "hold_pct": median single-book hold, "best_hold_pct": hold if you took the
-       best price on every outcome (negative = the books disagree enough to be an
-       arbitrage, often a sign one of them is stale),
-       "n_books", "n_sharp", "books": [keys that voted], "usable": {book: quote}
-       (prices you could take), "dropped": {book: reason}, "enough": bool,
+      {"p": {outcome: fair probability}, "n_books", "n_sharp" (books that voted),
+       "usable": {book: quote} (prices you could take), "enough": bool,
        "line_from": None (set by grade_event when the fair price was carried over
        from another line)}
 
     On a whole-number line the prices already allow for the stake coming back
     on a tie, so these are probabilities GIVEN no tie.
     """
-    dropped: dict[str, str] = {}
     sizes = [len(q["prices"]) for q in quotes.values()]
     if n_outcomes is None:                                  # the size most books quote
         n_outcomes = max(set(sizes), key=lambda k: (sizes.count(k), k)) if sizes else 0
     if n_outcomes < 2:
         return None                                         # one-sided market: no margin can be removed
-    complete: dict = {}
-    for b, q in quotes.items():
-        if len(q["prices"]) != n_outcomes:
-            dropped[b] = "does not quote every outcome"
-        elif ref_ts and q["ts"] and ref_ts - q["ts"] > policy["stale_after_s"]:
-            dropped[b] = "price not refreshed with the others (suspended or stale)"
-        else:
-            complete[b] = q
+    # out: a book that does not quote every outcome, or whose price was not refreshed with the others
+    complete = {b: q for b, q in quotes.items() if len(q["prices"]) == n_outcomes
+                and not (ref_ts and q["ts"] and ref_ts - q["ts"] > policy["stale_after_s"])}
     if not complete:
         return None
     name_sets = [tuple(sorted(q["prices"])) for q in complete.values()]
     names = list(max(set(name_sets), key=name_sets.count))  # the outcome names most books use
-    usable = {}
-    for b, q in complete.items():
-        if sorted(q["prices"]) == names:
-            usable[b] = q
-        else:
-            dropped[b] = "different outcomes"
+    usable = {b: q for b, q in complete.items() if sorted(q["prices"]) == names}
     voters, seen_family = [], set()
     for b in sorted(usable, key=lambda k: (k not in SHARP_BOOKS, k)):
         fam = FAMILY.get(b, b)
-        if fam in seen_family:
-            continue                                        # one vote per trading team; still a takeable price
-        h = hold_pct(usable[b]["prices"].values())
-        if h > policy["max_hold_pct"]:
-            dropped[b] = f"margin of {h:.1f}% is too wide to inform the fair price"
+        # one vote per trading team, and none for a margin too wide to inform; both stay takeable prices
+        if fam in seen_family or hold_pct(usable[b]["prices"].values()) > policy["max_hold_pct"]:
             continue
         seen_family.add(fam)
         voters.append(b)
@@ -392,14 +357,9 @@ def fair_price(quotes: dict, *, method: str = "power", n_outcomes: int | None = 
     wl = [w[b] for b in voters]
     p = np.array([weighted_median(probs[:, i], wl) for i in range(len(names))])
     p = p / p.sum()
-    best = {n: max(qq["prices"][n] for qq in usable.values()) for n in names}
     return {"p": {n: float(x) for n, x in zip(names, p)},
-            "fair_odds": {n: float(1 / x) for n, x in zip(names, p)},
-            "hold_pct": float(np.median((1 - 1 / q.sum(axis=1)) * 100)),
-            "best_hold_pct": hold_pct(best.values()),
             "n_books": len(voters), "n_sharp": sum(b in SHARP_BOOKS for b in voters),
-            "books": voters, "usable": usable, "dropped": dropped, "enough": len(voters) >= policy["min_books"],
-            "line_from": None}
+            "usable": usable, "enough": len(voters) >= policy["min_books"], "line_from": None}
 
 
 # --------------------------------------------------------------------------- grading
@@ -477,13 +437,12 @@ def _carry_lines(fairs: dict, home: str | None, line_prob) -> None:
                 continue
             other = next(n for n in f["p"] if n != ref)
             f["p"] = {ref: p1, other: 1 - p1}
-            f["fair_odds"] = {ref: 1 / p1, other: 1 / (1 - p1)}
             f.update(n_books=main["n_books"], n_sharp=main["n_sharp"], enough=True, line_from=main_line)
 
 
 def grade_event(event: dict, *, sport: str, model_prob=None, label=default_label,
-                market_weight=1.0, markets=None, n_outcomes=None, line_prob=None, my_books=None,
-                method: str | None = None, now: float | None = None, policy: dict = POLICY) -> tuple[list[dict], str | None]:
+                market_weight=1.0, n_outcomes=None, line_prob=None,
+                now: float | None = None, policy: dict = POLICY) -> tuple[list[dict], str | None]:
     """Every priced proposition of one event as rows a client can render.
 
     sport          "soccer", "nba", "nfl", "cfb" or "tennis": picks the de-vig method.
@@ -499,8 +458,6 @@ def grade_event(event: dict, *, sport: str, model_prob=None, label=default_label
         shift_line (see there), or None for a market it does not cover. With it,
         a line only one or two books hang is priced from the market's main line.
         Without it such a line is marked thin and never called value.
-    my_books       restrict the price you can take to these book keys (the fair
-        price still uses every book).
     Returns (rows, skip_reason). Rows are unsorted and unstaked: pass the whole
     slate to stake_plan().
     """
@@ -508,8 +465,8 @@ def grade_event(event: dict, *, sport: str, model_prob=None, label=default_label
     now = now if now is not None else dt.datetime.now(dt.timezone.utc).timestamp()
     if start is not None and start <= now:
         return [], "in play"                                # pre-match prices only
-    method = method or DEVIG_BY_SPORT.get(sport, "shin")
-    groups = collect(event, markets)
+    method = DEVIG_BY_SPORT.get(sport, "shin")
+    groups = collect(event)
     all_ts = [q["ts"] for g in groups.values() for q in g.values() if q["ts"]]
     ref_ts = max(all_ts) if all_ts else None                # the freshest quote in the payload
     fairs = {}
@@ -522,20 +479,16 @@ def grade_event(event: dict, *, sport: str, model_prob=None, label=default_label
         _carry_lines(fairs, event.get("home_team"), line_prob)
     rows = []
     for (mkey, line, subject), fair in fairs.items():
-        takeable = {b: q for b, q in fair["usable"].items() if my_books is None or b in my_books}
-        if not takeable:
-            continue
+        usable = fair["usable"]
         has_sharp = fair["n_sharp"] > 0
         w = market_weight.get(mkey, market_weight.get("*", 1.0)) if isinstance(market_weight, dict) else market_weight
         for name, p_mkt in fair["p"].items():
-            ranked = sorted(((q["prices"][name], b) for b, q in takeable.items()), reverse=True)
-            odds, book = ranked[0]
-            point = takeable[book]["points"].get(name)
-            others = [1 / q["prices"][name] for b, q in fair["usable"].items() if b != book]
+            odds, book = max((q["prices"][name], b) for b, q in usable.items())
+            point = usable[book]["points"].get(name)
+            others = [1 / q["prices"][name] for b, q in usable.items() if b != book]
             # distance from the pack needs a pack: with one other book it is only two books disagreeing
             gap_pts = (float(np.median(others)) - 1 / odds) * 100 if len(others) >= 2 else 0.0
             mp = model_prob(mkey, line, subject, name, point) if model_prob else None
-            p_push = 0.0
             if isinstance(mp, tuple):                       # whole-number line: (win, push)
                 p_win, p_push = mp
                 mp = p_win / (1 - p_push) if p_push < 1 else None
@@ -590,31 +543,18 @@ def grade_event(event: dict, *, sport: str, model_prob=None, label=default_label
             if edge_mod is not None:
                 head.append(f"Model makes it {mp * 100:.1f}% against the market's {p_mkt * 100:.1f}%"
                             + (": it agrees" if edge_mod >= 0 else ": it disagrees at this price"))
-            kelly = kelly_fraction(p_blend, odds)
-            play_to = playable_to(p_blend, has_sharp, policy)
             rows.append({
-                # fields the clients already render
-                "market": mkey, "outcome": label(mkey, line, subject, name, point),
-                "match": f"{event.get('home_team')} vs {event.get('away_team')}",
-                "odds": round(odds, 3), "book": takeable[book]["title"],
-                "at_hardrock": book.startswith("hardrockbet"),
+                "sport": sport, "market": mkey, "outcome": label(mkey, line, subject, name, point), "line": point,
+                "match": f"{event.get('home_team')} vs {event.get('away_team')}", "commence": event.get("commence_time"),
+                "odds": round(odds, 3), "book": usable[book]["title"],
                 "p_market": round(p_mkt, 4), "p_model": None if mp is None else round(mp, 4),
-                "p_blend": round(p_blend, 4), "edge_pct": round(edge, 2),
-                "quarter_kelly_pct": round(kelly * 25, 2), "books": n, "value": value,
-                # new fields
-                "sport": sport, "event_id": event.get("id"), "commence": event.get("commence_time"),
-                "line": point, "subject": subject, "selection": name, "book_key": book,
-                "fair_odds": round(1 / p_blend, 3), "playable_to": play_to,
-                "hold_pct": round(fair["hold_pct"], 2), "best_hold_pct": round(fair["best_hold_pct"], 2),
-                "n_books": n, "n_sharp": fair["n_sharp"],
-                "price_vs_fair_pct": round(edge_mkt, 2),
-                "model_edge_pct": None if edge_mod is None else round(edge_mod, 2),
+                "edge_pct": round(edge, 2), "price_vs_fair_pct": round(edge_mkt, 2),
+                "playable_to": playable_to(p_blend, has_sharp, policy),
+                "value": value, "grade": grade, "flags": flags, "reasons": head + notes, "stake_pct": 0.0,
+                # read by stake_plan and the watch list, not by a client
+                "event_id": event.get("id"), "subject": subject,
+                "quarter_kelly_pct": round(kelly_fraction(p_blend, odds) * 25, 2),
                 "min_edge_pct": None if bar is None else round(bar, 2),
-                "ev_per_100": round(edge * (1 - p_push), 2),
-                "next_best": ({"odds": round(ranked[1][0], 3), "book": takeable[ranked[1][1]]["title"]}
-                              if len(ranked) > 1 else None),
-                "price_gap_pts": round(gap_pts, 2), "grade": grade, "flags": flags, "reasons": head + notes,
-                "stake_pct": 0.0,
             })
     if not rows:
         return [], "no gradeable markets"
@@ -671,11 +611,10 @@ def stake_plan(rows: list[dict], policy: dict = POLICY) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- credits and caching
-def scan_cost(n_markets: int, n_regions: int = 0, n_bookmakers: int = 0) -> int:
+def scan_cost(n_markets: int, n_bookmakers: int) -> int:
     """Credits one odds call costs (The Odds API v4 guide): markets x regions,
     where a `bookmakers` list counts as one region per ten books or part of ten."""
-    regions = math.ceil(n_bookmakers / 10) if n_bookmakers else n_regions
-    return n_markets * regions
+    return n_markets * math.ceil(n_bookmakers / 10)
 
 
 def scan_fresh(fetched_at: float, first_start: float | None, now: float, policy: dict = POLICY) -> bool:
@@ -791,8 +730,7 @@ def _load_scans() -> None:
 
 
 def shared_scan(sport_key: str, markets: str, key: str, *, window_h: int = 48,
-                books: tuple[str, ...] = DEFAULT_BOOKS, event_id: str | None = None,
-                keep_back: int = 0) -> dict:
+                books: tuple[str, ...] = DEFAULT_BOOKS, event_id: str | None = None) -> dict:
     """One paid odds payload per league and market set, shared by every visitor.
 
     Served from memory (and a local file, so a restart does not pay twice)
@@ -820,8 +758,8 @@ def shared_scan(sport_key: str, markets: str, key: str, *, window_h: int = 48,
                 and (event_id is None or e.get("id") == event_id)]
         if not soon:
             return {"events": [], "cached": False, "cache_age_s": 0, "error": None, "remaining": left}
-        cost = scan_cost(len(markets.split(",")), n_bookmakers=len(books))
-        if left is not None and not budget_ok(left, cost, dt.date.today(), keep_back):
+        cost = scan_cost(len(markets.split(",")), len(books))
+        if left is not None and not budget_ok(left, cost, dt.date.today(), keep_back=30 if event_id else 0):
             return {**stale, "error": "budget", "remaining": left}
         path = f"/sports/{sport_key}/events/{event_id}/odds" if event_id else f"/sports/{sport_key}/odds"
         data, err, left2 = odds_get(path, {"bookmakers": ",".join(books), "markets": markets, "oddsFormat": "decimal"}, key)
@@ -844,12 +782,11 @@ def edges(sport: str, sport_keys: list[str], markets: str, key: str | None, *, p
 
     per_event(event) -> None to skip an event the league cannot place, or the
     keyword arguments grade_event needs for it (model_prob, label,
-    market_weight, n_outcomes, line_prob) plus an optional "extra" dict copied
-    onto each of its rows.
+    market_weight, n_outcomes, line_prob, policy).
     """
     out = {"sport": sport, "bets": [], "watch": [], "fixtures": 0, "n_books": 0, "n_sharp_books": 0,
-           "all_evaluated": 0, "exposure_pct": 0.0, "skipped": [], "errors": [], "remaining_credits": None,
-           "cached": False, "cache_age_s": None, "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+           "all_evaluated": 0, "skipped": [], "errors": [], "remaining_credits": None,
+           "cached": False, "cache_age_s": None,
            "method": METHOD_TEXT}
     key = api_key(key)
     if not key:
@@ -873,18 +810,16 @@ def edges(sport: str, sport_keys: list[str], markets: str, key: str | None, *, p
         if spec is None:
             out["skipped"].append(f"{ev.get('home_team')} vs {ev.get('away_team')} (not in our data)")
             continue
-        extra = spec.pop("extra", {})
         got, why = grade_event(ev, sport=sport, now=now, **spec)
         if why:
             out["skipped"].append(f"{ev.get('home_team')} vs {ev.get('away_team')} ({why})")
-        rows += [{**r, **extra} for r in got]
+        rows += got
         out["fixtures"] += 1
     rows = stake_plan(rows)
     books = {b.get("key") for ev in events for b in ev.get("bookmakers", [])}
     value = [r for r in rows if r["value"]]
     out.update(bets=value[:top], watch=[r for r in rows if not r["value"] and r.get("min_edge_pct") is not None][:8],
                all_evaluated=len(rows), n_books=len(books), n_sharp_books=len(books & SHARP_BOOKS),
-               exposure_pct=round(sum(r["stake_pct"] for r in value[:top]), 2),
                cached=bool(ages) and all(a > 0 for a in ages), cache_age_s=max(ages) if ages else None)
     if out["errors"] and not rows:
         out["error"] = out["errors"][0]["code"]

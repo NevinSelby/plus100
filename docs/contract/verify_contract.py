@@ -107,8 +107,7 @@ def check_margin(sport: str) -> None:
     st, m = get(f"/api/{sport}/meta")
     if not chk(st == 200 and isinstance(m, dict), f"{sport}: meta responds ({st})"):
         return
-    chk(bool(m.get("data_to")) and bool(m.get("season")) and isinstance(m.get("eval"), dict) and isinstance(m.get("fit"), dict),
-        f"{sport}: meta has data_to, season, eval, fit (data_to {m.get('data_to')})")
+    chk(bool(m.get("data_to")) and bool(m.get("season")), f"{sport}: meta has data_to and season (data_to {m.get('data_to')})")
     st, teams = get(f"/api/{sport}/teams")
     if not chk(st == 200 and isinstance(teams, list) and len(teams) >= 30, f"{sport}: teams list ({len(teams) if isinstance(teams, list) else st})"):
         return
@@ -173,7 +172,7 @@ def check_tennis() -> None:
     st, m = get("/api/tennis/meta")
     if not chk(st == 200 and isinstance(m, dict), f"tennis: meta responds ({st})"):
         return
-    chk(bool(m.get("data_to")) and isinstance(m.get("eval"), dict), f"tennis: meta has data_to and eval (data_to {m.get('data_to')})")
+    chk(bool(m.get("data_to")), f"tennis: meta has data_to (data_to {m.get('data_to')})")
     picks = {}
     for tour, q in (("atp", "a"), ("wta", "a")):
         st, pl = get("/api/tennis/players", q=q, tour=tour)

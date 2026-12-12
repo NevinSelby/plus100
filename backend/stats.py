@@ -205,8 +205,3 @@ def ols_two(y: list[float], a: list[float], b: list[float]) -> tuple[float, floa
     wa = (say * sbb - sby * sab) / det
     wb = (sby * saa - say * sab) / det
     return wa, wb, my - wa * ma - wb * mb
-
-
-def season_label(end_year: int) -> str:
-    """2027 -> '2026-27' for seasons that span two calendar years."""
-    return f"{end_year - 1}-{str(end_year)[2:]}"

@@ -212,7 +212,7 @@ def _spec(store: Store, ev: dict) -> dict | None:
         return None
 
     return {"model_prob": model_prob, "label": _label, "market_weight": MARKET_WEIGHT,
-            "n_outcomes": lambda market: 3 if market == "h2h" else 2, "extra": {"home_id": hid, "away_id": aid}}
+            "n_outcomes": lambda market: 3 if market == "h2h" else 2}
 
 
 def edges(key: str | None, store: Store, sel_home: str = "", sel_away: str = "") -> dict:

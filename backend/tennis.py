@@ -259,10 +259,10 @@ def _walk(tour: str, on_match=None, resume: dict | None = None) -> dict:
     costs only the matches played since."""
     people = {r["pid"]: r for r in _read("players.csv") if r["tour"] == tour}
     events = {(r["eid"], r["yr"]): r for r in _read("events.csv") if r["tour"] == tour}
-    st = resume or {"P": {}, "info": {}, "hist": {}, "form": {}, "n": 0, "rows": 0, "first": None, "last": None}
+    st = resume or {"P": {}, "info": {}, "form": {}, "n": 0, "rows": 0, "first": None, "last": None}
     P = st["P"]         # player key -> [rating, [surface ratings], matches, [surface matches], last day, last date]
     info = st["info"]   # player key -> {name, country, pids}
-    hist, form = st["hist"], st["form"]
+    form = st["form"]
     n, rows, first, last = st["n"], 0, st["first"], st["last"]
     with open(DATA / f"{tour}.csv", newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
@@ -312,10 +312,9 @@ def _walk(tour: str, on_match=None, resume: dict | None = None) -> dict:
                 p = P[me]
                 p[2] += 1
                 p[4], p[5] = day, r["date"]
-                hist.setdefault(me, deque(maxlen=40)).append((r["date"], round(p[0])))
                 form.setdefault(me, deque(maxlen=6)).append({"date": r["date"], "opp": info[other]["name"], "won": won, "score": r["score"],
                                  "surface": SURF_NAME[s] if s >= 0 else None})
-    return {"P": P, "info": info, "hist": hist, "form": form, "n": n, "rows": rows, "first": first, "last": last, "events": events}
+    return {"P": P, "info": info, "form": form, "n": n, "rows": rows, "first": first, "last": last, "events": events}
 
 
 def _conversion(fit: dict, tour: str) -> dict[int, list[float]]:
@@ -369,9 +368,8 @@ def _build_tour(tour: str, fit: dict) -> dict:
     n = len(probs)
     today = dt.date.today().toordinal()
     active = {k for k, p in w["P"].items() if p[4] and today - p[4] <= ACTIVE_DAYS}
-    for store in ("hist", "form"):               # rating charts and recent form only for players still playing
-        w[store] = {k: v for k, v in w[store].items() if k in active}
-    return {**w, "slope": slopes[season + 1], "slopes": slopes, "season": season, "table": table,
+    w["form"] = {k: v for k, v in w["form"].items() if k in active}     # recent form only for players still playing
+    return {**w, "slope": slopes[season + 1], "season": season,
             "pid_key": {pid: k for k, i in w["info"].items() for pid in i["pids"]},
             "active": active,
             "layoff": {"expected": layoff[0] / layoff[2], "actual": layoff[1] / layoff[2], "n": layoff[2]} if layoff[2] >= 200 else None,
@@ -390,9 +388,9 @@ def fit_all() -> dict:
     for tour in TOURS:
         t = _build_tour(tour, points)
         out[tour] = {"P": t["P"], "info": {k: {**v, "pids": sorted(v["pids"])} for k, v in t["info"].items()},
-                     "hist": {k: list(v) for k, v in t["hist"].items()}, "form": {k: list(v) for k, v in t["form"].items()},
+                     "form": {k: list(v) for k, v in t["form"].items()},
                      "n": t["n"], "rows": t["rows"], "first": t["first"], "last": t["last"], "slope": t["slope"], "season": t["season"],
-                     "table": {str(k): v for k, v in t["table"].items()}, "layoff": t["layoff"], "eval": t["eval"]}
+                     "layoff": t["layoff"], "eval": t["eval"]}
     return out
 
 
@@ -400,26 +398,21 @@ def _resume(tour: str, stored: dict) -> dict:
     """A tour's live model from its stored state plus the matches played since."""
     snap = stored[tour]
     w = _walk(tour, resume={"P": snap["P"], "info": {k: {**v, "pids": set(v["pids"])} for k, v in snap["info"].items()},
-                            "hist": {k: deque((tuple(x) for x in v), maxlen=40) for k, v in snap["hist"].items()},
                             "form": {k: deque(v, maxlen=6) for k, v in snap["form"].items()},
                             "n": snap["n"], "rows": snap["rows"], "first": snap["first"], "last": snap["last"]})
     today = dt.date.today().toordinal()
-    return {**w, "slope": snap["slope"], "season": snap["season"], "table": {int(k): v for k, v in snap["table"].items()},
+    return {**w, "slope": snap["slope"], "season": snap["season"],
             "layoff": snap["layoff"], "eval": snap["eval"],
             "pid_key": {pid: k for k, i in w["info"].items() for pid in i["pids"]},
             "active": {k for k, p in w["P"].items() if p[4] and today - p[4] <= ACTIVE_DAYS}}
 
 
-def model(force: bool = False) -> dict:
+def model() -> dict:
     global _model
     with _lock:
-        if _model is None or force:
-            fit = _points_fit()
-            try:
-                stored = json.loads(FIT_FILE.read_text())
-                _model = {"fit": fit, "fitted": stored["fitted"], **{t: _resume(t, stored) for t in TOURS}}
-            except (OSError, ValueError, KeyError):          # a fresh checkout without the shipped file
-                _model = {"fit": fit, "fitted": dt.date.today().isoformat(), **{t: _build_tour(t, fit) for t in TOURS}}
+        if _model is None:
+            stored = json.loads(FIT_FILE.read_text())    # written by `python -m backend.fit`, never fitted on the live host
+            _model = {"fit": _points_fit(), "fitted": stored["fitted"], **{t: _resume(t, stored) for t in TOURS}}
             _outcomes.cache_clear()
         return _model
 
@@ -542,14 +535,10 @@ def _write(name: str, cols: list[str], rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-@functools.lru_cache(maxsize=4)
-def _ranks(tour: str, day: str) -> dict:
-    """ESPN athlete id -> official ranking. `day` keys the cache to one day."""
-    d = espn.get(f"{ESPN_TENNIS}/{tour}/rankings", ttl=24 * 3600)
-    try:
-        return {str(r["athlete"]["id"]): int(r["current"]) for r in d["rankings"][0]["ranks"]}
-    except (TypeError, KeyError, IndexError, ValueError):
-        return {}
+def _ranks(tour: str) -> dict:
+    """ESPN athlete id -> official ranking; empty while ESPN cannot be read."""
+    return espn.get(f"{ESPN_TENNIS}/{tour}/rankings", ttl=24 * 3600,
+                    pick=lambda d: {str(r["athlete"]["id"]): int(r["current"]) for r in d["rankings"][0]["ranks"]}) or {}
 
 
 # ------------------------------------------------------------------ lookups
@@ -560,11 +549,9 @@ def _pid(key: str) -> str:
 def _card(key: str, tour: str, m: dict) -> dict:
     t = m[tour]
     p, i = t["P"][key], t["info"][key]
-    ranks = _ranks(tour, dt.date.today().isoformat())
+    ranks = _ranks(tour)
     return {"id": _pid(key), "name": i["name"], "tour": tour, "country": i["country"] or None,
-            "rank": next((ranks[x] for x in i["pids"] if x in ranks), None),
-            "elo": round(p[0]), "elo_hard": round(p[1][0]), "elo_clay": round(p[1][1]), "elo_grass": round(p[1][2]),
-            "matches": p[2], "last_played": p[5], "active": key in t["active"]}
+            "rank": next((ranks[x] for x in i["pids"] if x in ranks), None), "elo": round(p[0]), "matches": p[2]}
 
 
 def _resolve(name: str, tour: str, m: dict) -> str:
@@ -751,10 +738,8 @@ def predict(p1: str, p2: str, surface: str = "hard", best_of: int = 3, tour: str
         "straight_sets": {"p1": round(sum(r["prob"] for r in sets if r["score"] == f"{need}-0"), 4),
                           "p2": round(sum(r["prob"] for r in sets if r["score"] == f"0-{need}"), 4)},
         "basis": "model", "market": None,
-        "inputs": {"rating_gap": round(e1 - e2, 1), "slope": t["slope"], "surface_weight": SURFACE_WEIGHT, "serve_point": mu,
-                   "day_form_sd": sigma, "hold": round(hold, 3), "bo3_prob": round(p3, 4)},
         "explain": explain, "analysis": read, "h2h": meetings,
-        "elo_history": {"p1": list(t["hist"].get(k1, [])), "p2": list(t["hist"].get(k2, []))}, "caveats": caveats,
+        "caveats": caveats,
     }
 
 
@@ -781,7 +766,7 @@ def grade_odds(key: str | None = None) -> dict:
         p3, _e1, _e2 = _match_prob(k1, k2, SURF_NAME.index(surface) if surface in SURF_NAME else -1, m[tour])
         home = ev["home_team"]
         return {"model_prob": lambda market, _line, subject, name, _point: (p3 if name == home else 1 - p3) if market == "h2h" and subject is None else None,
-                "market_weight": {"*": 1.0}, "extra": {"tour": tour, "home_id": _pid(k1), "away_id": _pid(k2)}}
+                "market_weight": {"*": 1.0}}
 
     if not keys:
         return {"sport": "tennis", "bets": [], "watch": [], "fixtures": 0, "note": "No tennis tournament has prices posted right now."}
@@ -791,10 +776,7 @@ def grade_odds(key: str | None = None) -> dict:
 def meta() -> dict:
     m = model()
     return {"data_from": min(m[t]["first"] for t in TOURS), "data_to": max(m[t]["last"] for t in TOURS),
-            "matches": sum(m[t]["n"] for t in TOURS), "players": sum(len(m[t]["P"]) for t in TOURS),
-            "season": str(max(m[t]["season"] for t in TOURS)),
-            "eval": {t: {k: (round(v, 4) if isinstance(v, float) else v) for k, v in m[t]["eval"].items() if k != "calibration"} for t in TOURS},
-            "fit": {"slope": {t: m[t]["slope"] for t in TOURS}, "surface_weight": SURFACE_WEIGHT, "points": m["fit"]}}
+            "matches": sum(m[t]["n"] for t in TOURS), "season": str(max(m[t]["season"] for t in TOURS))}
 
 
 def report() -> dict:
@@ -804,7 +786,7 @@ def report() -> dict:
         "sport": "tennis", "window": a["window"], "n": a["n"] + w["n"],
         "headline": [{"label": "ATP favourites won", "value": f"{a['accuracy']:.1%}"}, {"label": "WTA favourites won", "value": f"{w['accuracy']:.1%}"},
                      {"label": "ATP Brier score", "value": f"{a['brier']:.3f}"}, {"label": "WTA Brier score", "value": f"{w['brier']:.3f}"}],
-        "calibration": a["calibration"], "calibration_wta": w["calibration"],
+        "calibration": a["calibration"],
         "vs_market": {"available": False, "rows": [],
                       "note": "No tennis price history is stored, so the model has not been measured against the market here. The Edge board "
                               "grades prices against the sharp fair price and shows the model as a second opinion."},

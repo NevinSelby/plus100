@@ -15,7 +15,7 @@ What the evidence says (docs/research/cfb.md), and so what this module does:
     the model as a second opinion; a gap is a caution, never an edge.
   - Spreads of error, the key-number weights, the early-season conference
     term, the win-probability spread and the model's weight beside the line
-    are all fitted here at build, walk-forward. The four ridge strengths below
+    are fitted walk-forward by `python -m backend.fit`. The four ridge strengths below
     are tuning constants chosen on 2020-22 and confirmed on 2023-26.
 
 Sign convention: margin = home minus away; `line` is points the home side is
@@ -57,7 +57,6 @@ REPORT_FROM = 2023             # first season graded on the report card: the rid
 
 BANDS = [(1, 3), (4, 7), (8, 14), (15, 24), (25, None)]
 KEY_MARGINS = (3, 7, 10, 14, 17, 21, 4, 1)
-GAP_FLAG = 3.0
 
 _lock = threading.Lock()
 _model: dict | None = None
@@ -308,7 +307,7 @@ def _measure(g: pd.DataFrame, wf: pd.DataFrame) -> dict:
     out["mae_same_games"] = float((k.res - k.pred).abs().mean())
     out["accuracy_market"] = float(((k.line > 0) == (k.res > 0))[k.line != 0].mean())
     out["model_weight"] = stats.ols_two(k.res.tolist(), k.pred.tolist(), k.line.tolist())[0]
-    gap = k[(k.pred - k.line).abs() >= GAP_FLAG]
+    gap = k[(k.pred - k.line).abs() >= margin.GAP_FLAG]
     side = np.sign(gap.pred - gap.line) * (gap.res - gap.line)
     out["gap_wins"], out["gap_losses"] = int((side > 0).sum()), int((side < 0).sum())
     out["noise"] = float((k.pred - k.line).abs().median())
@@ -334,10 +333,7 @@ def build() -> dict:
     chain of ridge solves), priced with the stored scalars and weights."""
     g = load_games()
     mdl, _wf = _fit(g, walk=False)
-    try:
-        ev = json.loads(FIT_FILE.read_text())
-    except (OSError, ValueError):
-        ev = fit_all()                               # a fresh checkout without the shipped file
+    ev = json.loads(FIT_FILE.read_text())            # written by `python -m backend.fit`, never fitted on the live host
     ev["weights"] = {int(k): v for k, v in ev["weights"].items()}
     meta_teams = json.loads(TEAMS_FILE.read_text())
     info, confs = meta_teams["teams"], meta_teams["conferences"]
@@ -371,10 +367,10 @@ def build() -> dict:
             "data_from": str(done.date.min())[:10], "data_to": str(done.date.max())[:10], "n_games": int(len(done))}
 
 
-def model(force: bool = False) -> dict:
+def model() -> dict:
     global _model
     with _lock:
-        if _model is None or force:
+        if _model is None:
             _model = build()
         return _model
 
@@ -451,16 +447,10 @@ def _parse_event(ev: dict, fbs: dict) -> dict | None:
             "note": (notes[0].get("headline") or "").strip() if notes else ""}
 
 
-def _drop_model() -> None:
-    """Forget the built model: the next request rebuilds it from the files."""
-    global _model
-    with _lock:
-        _model = None
-
-
 def refresh() -> bool:
     """Fold the current scoreboards into games.csv (new finals, new fixtures)
     and keep the line each upcoming game carries. True when a result changed."""
+    global _model
     events = _scoreboards()
     if not events:
         return False
@@ -481,7 +471,8 @@ def refresh() -> bool:
         pd.concat([ln[~ln.espn_id.isin(add.espn_id)], add]).to_csv(LINES, index=False)
     changed = any(before.get(r["espn_id"]) != r["status"] for r in rows)
     if changed:
-        _drop_model()
+        with _lock:
+            _model = None                                # rebuilt on the next request
     return changed
 
 
@@ -493,14 +484,10 @@ def _resolve(name: str, m: dict) -> str:
     return m["by_name"][key.lower()]
 
 
-def _rating_text(x: float) -> str:
-    return f"{x:+.1f} pts"
-
-
 def _card(tid: str, m: dict) -> dict:
     c = {k: v for k, v in m["cards"][tid].items() if k != "full"}
     rating = m["rating"].get(tid, m["fcs_mean"])
-    return {**c, "elo": round(rating, 1), "rating_text": _rating_text(rating), "record": m["record"].get(tid),
+    return {**c, "elo": round(rating, 1), "rating_text": margin.rating_text(rating), "record": m["record"].get(tid),
             "rank": m["rank"].get(tid)}
 
 
@@ -597,7 +584,7 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
     gap_r = x["rh"] - x["ra"]
     model_spread = f"{(hc if x['model_mu'] >= 0 else ac)['abbr']} -{abs(x['model_mu']):.1f}"
     factors = [
-        analysis.factor("rating", "Team ratings", f"{hname} {_rating_text(x['rh'])}, {aname} {_rating_text(x['ra'])} against the average FBS team",
+        analysis.factor("rating", "Team ratings", f"{hname} {margin.rating_text(x['rh'])}, {aname} {margin.rating_text(x['ra'])} against the average FBS team",
                         "home" if gap_r >= 0 else "away", analysis.sized(gap_r, 4, 10), "fitted", gap_r, "pts"),
         analysis.factor("home_field", "Home field", "Neutral site: no home edge" if x["neutral"] else f"Worth {x['hfa']:.1f} points, the mean of the last three fitted seasons",
                         "neutral" if x["neutral"] else "home", analysis.sized(x["hfa"], 1.5, 3), "fitted", x["hfa"], "pts"),
@@ -626,14 +613,14 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
         f"{(hname if x['model_mu'] >= 0 else aname)} by {abs(x['model_mu']):.1f} on our ratings", factors,
         ["No player information exists for college football: a quarterback injury, an opt-out or a transfer is invisible to the ratings.",
          "A gap of five or more points from the books' number has been a warning in this league, not an opportunity."],
-        good, bad, views, record=margin.record_text(ev["gap_wins"], ev["gap_losses"], GAP_FLAG),
+        good, bad, views, record=margin.record_text(ev["gap_wins"], ev["gap_losses"], margin.GAP_FLAG),
         model_beats_market=m["model_weight"] > 0.25)
     priced_from = (f"the market line, moved toward our ratings by the weight their record has earned ({m['model_weight']:.0%})"
                    if line is not None else "our ratings, because no market line is posted")
     explain = [
         {"title": "Ratings", "text": f"Every team carries a rating in points against the average FBS side, refitted each week from every result this season "
                                      f"with the opponents it came against. A team's preseason prior is last year's rating pulled toward its conference. "
-                                     f"{hname} {_rating_text(x['rh'])}, {aname} {_rating_text(x['ra'])}."},
+                                     f"{hname} {margin.rating_text(x['rh'])}, {aname} {margin.rating_text(x['ra'])}."},
         {"title": "Home field", "text": ("This game is at a neutral site, so no home edge applies. " if x["neutral"] else f"Home field is worth {x['hfa']:.1f} points. ")
                                         + (f"Early in the season the gap between the two conferences adds {x['early']:+.1f}. " if abs(x["early"]) >= 0.05 else "")
                                         + f"Our ratings make it {model_spread}."},
@@ -655,14 +642,11 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
         "sport": "cfb", "league": "College Football", "market": market, "home": side(hc, h), "away": side(ac, a),
         "neutral_venue": x["neutral"], "date": row.date[:10] if row is not None else None,
         **fields, "half_time": None, "basis": "market" if line is not None else "model",
-        "model_view": {"margin": round(x["model_mu"], 1), "total": round(model_total, 1),
-                       "home_win": round(stats.ncdf(x["model_mu"] / ev["sd_win"]), 4), "spread": model_spread},
+        "model_view": {"total": round(model_total, 1), "spread": model_spread},
         "adjustments": adjustments,
-        "inputs": {"rating_gap": round(gap_r, 2), "home_field_pts": round(x["hfa"], 2), "sd_margin": round(sigma, 1),
-                   "sd_total": round(total_sigma, 1), "model_weight": round(m["model_weight"], 3), "games": m["n_games"],
-                   "seasons": m["season"] - int(m["data_from"][:4]) + 1},
+        "inputs": {"sd_total": round(total_sigma, 1)},
         "explain": explain, "analysis": read, "round": row.note if row is not None and isinstance(row.note, str) and row.note else None,
-        "elo_history": {"home": [], "away": []}, "h2h": h2h(h, a), "caveats": caveats,
+        "h2h": h2h(h, a), "caveats": caveats,
     }
 
 
@@ -685,21 +669,14 @@ def grade_odds(key: str | None = None) -> dict:
         pmf = stats.margin_pmf(x["model_mu"], x["sd_model"], ev["weights"])
         tpmf = stats.total_pmf(x["model_total"] or 54.0, ev["sd_total"])
         return margin.edge_spec(event["home_team"], event["away_team"], pmf, tpmf, sigma=ev["sd_market"], total_sigma=ev["sd_total_market"],
-                                market_weight=weight, key_weights=ev["weights"], extra={"home_id": h, "away_id": a})
+                                market_weight=weight, key_weights=ev["weights"])
 
     return edge.edges("cfb", ["americanfootball_ncaaf"], "h2h,spreads,totals", key, per_event=per_event, window_h=10 * 24)
 
 
 def meta() -> dict:
     m = model()
-    ev = m["ev"]
-    return {"games": m["n_games"], "data_from": m["data_from"], "data_to": m["data_to"], "season": str(m["season"]),
-            "eval": {"window": ev["window"], "games": ev["n"], "accuracy": round(ev["accuracy"], 4), "brier": round(ev["brier"], 4),
-                     "spread_mae": round(ev["mae"], 2), "method": "every week predicted from the finals before it"},
-            "fit": {"home_field_pts": round(m["hfa"], 2), "sd_margin": round(ev["sd_margin"], 2), "sd_margin_opener": round(ev["sd_opener"], 2),
-                    "sd_total": round(ev["sd_total"], 2), "sd_win": ev["sd_win"], "early_slope": round(ev["early_slope"], 3),
-                    "model_weight": round(m["model_weight"], 3), "key_weights": {str(k): round(ev["weights"][k], 2) for k in KEY_MARGINS},
-                    "teams": len(m["fbs"]), "games": m["games"]}}
+    return {"games": m["n_games"], "data_from": m["data_from"], "data_to": m["data_to"], "season": str(m["season"])}
 
 
 def report() -> dict:
@@ -716,7 +693,7 @@ def report() -> dict:
         "vs_market": {"available": True,
                       "note": "The closing line is the better number, and big gaps from it have lost. The model is a second opinion.",
                       "rows": [{"label": "Weight the model earns beside the closing spread", "value": f"{ev['model_weight'] + 0.0:.2f}".replace("-0.00", "0.00")},
-                               {"label": f"Our side when {GAP_FLAG:g}+ points from the close", "value": f"{ev['gap_wins']}-{ev['gap_losses']} ({ev['gap_wins'] / n_gap:.1%})"},
+                               {"label": f"Our side when {margin.GAP_FLAG:g}+ points from the close", "value": f"{ev['gap_wins']}-{ev['gap_losses']} ({ev['gap_wins'] / n_gap:.1%})"},
                                {"label": "Total error, ours and the closing total", "value": f"{ev['total_mae']:.1f} and {ev['total_mae_market']:.1f} pts"}]},
         "method": "Every week is predicted from the finals that kicked off before it, with priors from earlier seasons only.",
         "notes": [f"The four ridge strengths were chosen on 2020-22, so the card grades {REPORT_FROM} onward only; every other fitted number "

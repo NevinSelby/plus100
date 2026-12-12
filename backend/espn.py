@@ -147,14 +147,14 @@ def intl_roster(team_name: str) -> list[dict]:
     return _athletes(get(f"{SITE}/soccer/fifa.world/teams/{espn_id}/roster", ttl=6 * 3600))
 
 
-def soccer_scores(code: str, day: dt.date) -> list[dict]:
-    """Finished matches on one day: [{home, away, hs, as}] with ESPN names."""
-    slug = SOCCER_SLUGS.get(code)
-    if not slug:
-        return []
-    d = get(f"{SITE}/soccer/{slug}/scoreboard", ttl=1800, params={"dates": day.strftime("%Y%m%d")})
+def soccer_scores(code: str, day: dt.date) -> list[dict] | None:
+    """Finished matches on one day: [{home, away, hs, as}] with ESPN names.
+    None when ESPN could not be read, so the caller asks again next time."""
+    d = get(f"{SITE}/soccer/{SOCCER_SLUGS[code]}/scoreboard", ttl=1800, params={"dates": day.strftime("%Y%m%d")})
+    if d is None:
+        return None
     out = []
-    for e in (d or {}).get("events") or []:
+    for e in d.get("events") or []:
         c = e["competitions"][0]
         if not c["status"]["type"].get("completed"):
             continue

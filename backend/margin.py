@@ -53,8 +53,7 @@ def tables(home: str, away: str, mu: float, sigma: float, total_mu: float, total
 
 
 def edge_spec(home: str, away: str, pmf: dict, tpmf: dict, *, sigma: float, total_sigma: float,
-              market_weight: dict, key_weights: dict[int, float] | None = None, allow_zero: bool = False,
-              extra: dict | None = None) -> dict:
+              market_weight: dict, key_weights: dict[int, float] | None = None, allow_zero: bool = False) -> dict:
     """What backend.edge.grade_event needs to price one game of a margin
     league: the model's probability of any moneyline, spread or total outcome
     (from the model's own distributions) and the league's distribution for
@@ -87,7 +86,13 @@ def edge_spec(home: str, away: str, pmf: dict, tpmf: dict, *, sigma: float, tota
             return o / (1 - push) if push < 1 else None
         return None
 
-    return {"model_prob": model_prob, "line_prob": line_prob, "market_weight": market_weight, "extra": extra or {}}
+    return {"model_prob": model_prob, "line_prob": line_prob, "market_weight": market_weight}
+
+GAP_FLAG = 3.0     # model-versus-close gap, in points, whose record the report cards show
+
+
+def rating_text(x: float) -> str:
+    return f"{x:+.1f} pts"
 
 
 def record_text(wins: int, losses: int, threshold: float, unit: str = "points") -> str | None:

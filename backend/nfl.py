@@ -1,8 +1,8 @@
 """NFL: team and quarterback ratings fitted from the nflverse games file, priced
 through a margin distribution that knows the key numbers.
 
-Everything is refitted from data/nfl/games.csv at build: there are no stored
-coefficients. The file carries every game since 1999 with the closing spread
+`python -m backend.fit` fits the constants from data/nfl/games.csv into
+data/nfl/fit.json; the live build only replays ratings. The file carries every game since 1999 with the closing spread
 and total, rest days, roof, wind and starting quarterbacks, and the lines and
 projected starters of the games still to be played.
 
@@ -78,7 +78,6 @@ T_START = {"k": 0.04, "R": 0.4, "kmu": 0.002}
 BANDS = [(1, 3), (4, 7), (8, 14), (15, None)]              # one score, one touchdown, two scores, more
 KEY_MARGINS = (3, 7, 6, 10, 14, 4, 1, 17)
 TEASER_POINTS = 6.0
-GAP_FLAG = 3.0                                             # model-versus-close gap whose record is reported
 
 _lock = threading.Lock()
 _model: dict | None = None
@@ -258,7 +257,7 @@ def _evaluate(d: pd.DataFrame, a: _Arrays, caches: tuple[dict, dict]) -> dict:
     n = len(res)
     w_model, _w_line, _c = stats.ols_two(res, mm, sp)
     w_total, _wl, _c = stats.ols_two(rows["tot"], rows["mt"], rows["tl"])
-    gap = [(m - s, r - s) for m, s, r in zip(mm, sp, res) if abs(m - s) >= GAP_FLAG]
+    gap = [(m - s, r - s) for m, s, r in zip(mm, sp, res) if abs(m - s) >= margin.GAP_FLAG]
     wins = sum(1 for g, e in gap if g * e > 0)
     losses = sum(1 for g, e in gap if g * e < 0)
     return {
@@ -333,21 +332,13 @@ def fit_all() -> dict:
             "fitted": dt.date.today().isoformat()}
 
 
-def _stored_fit() -> dict:
-    """The shipped fit; fitted here only when the file is missing (a fresh checkout)."""
-    try:
-        f = json.loads(FIT_FILE.read_text())
-    except (OSError, ValueError):
-        f = fit_all()
-    return {**f, "weights": {int(k): v for k, v in f["weights"].items()}}
-
-
 def build() -> dict:
     """The live model: the stored constants, and ratings replayed through
     every game in the file (two fast passes), so each new result moves them."""
     d = load_games()
     a = _Arrays(d)
-    f = _stored_fit()
+    f = json.loads(FIT_FILE.read_text())             # written by `python -m backend.fit`, never fitted on the live host
+    f["weights"] = {int(k): v for k, v in f["weights"].items()}
     ev = f["eval"]
     _out, r, qv, hfa, hist = _margin_pass(a, state=True, **f["mp"])
     _tout, t, mu_t = _total_pass(a, state=True, **f["tp"])
@@ -394,24 +385,18 @@ def build() -> dict:
     }
 
 
-def model(force: bool = False) -> dict:
+def model() -> dict:
     global _model
     with _lock:
-        if _model is None or force:
+        if _model is None:
             _model = build()
         return _model
-
-
-def _drop_model() -> None:
-    """Forget the built model: the next request rebuilds it from the files."""
-    global _model
-    with _lock:
-        _model = None
 
 
 def refresh() -> bool:
     """Re-download the games file when it has changed (conditional GET). The
     model is rebuilt on the next request. The stored file survives any failure."""
+    global _model
     try:
         etag = ETAG_FILE.read_text().strip() if ETAG_FILE.exists() else ""
         r = requests.get(SOURCE, headers={"If-None-Match": etag} if etag else {}, timeout=40)
@@ -424,7 +409,8 @@ def refresh() -> bool:
         ETAG_FILE.write_text(r.headers.get("ETag", ""))
     except (requests.RequestException, ValueError, OSError):
         return False
-    _drop_model()
+    with _lock:
+        _model = None
     return True
 
 
@@ -437,13 +423,9 @@ def _resolve(name: str, m: dict) -> str:
     return m["by_name"][key.lower()]
 
 
-def _rating_text(x: float) -> str:
-    return f"{x:+.1f} pts"
-
-
 def _card(abbr: str, m: dict) -> dict:
     rating = m["r"].get(abbr, 0.0)
-    return {**{k: v for k, v in m["cards"][abbr].items() if k != "espn_id"}, "elo": round(rating, 1), "rating_text": _rating_text(rating),
+    return {**{k: v for k, v in m["cards"][abbr].items() if k != "espn_id"}, "elo": round(rating, 1), "rating_text": margin.rating_text(rating),
             "record": m["record"].get(abbr)}
 
 
@@ -606,7 +588,6 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
     fields, pmf, _tpmf = margin.tables(hname, aname, mu, sigma, total_mu, total_sigma, band_edges=BANDS,
                                        spread_step=3, total_step=3, close_within=3, key_weights=w,
                                        allow_zero=True, key_margins=KEY_MARGINS)
-    model_p = stats.win_probability(stats.margin_pmf(x["model_mu"], f["sigma_model"], w, True))
     market = None
     if line is not None or tline is not None:
         market = {"line": line, "total": tline, "text": _book_line(row, m), "provider": "nflverse consensus line"}
@@ -631,7 +612,7 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
     rating_gap = m["r"].get(h, 0.0) - m["r"].get(a, 0.0)
     model_spread = f"{(hc if x['model_mu'] >= 0 else ac)['abbr']} -{abs(x['model_mu']):.1f}"
     factors = [
-        analysis.factor("rating", "Team ratings", f"{hname} {_rating_text(m['r'].get(h, 0.0))}, {aname} {_rating_text(m['r'].get(a, 0.0))} against an average team",
+        analysis.factor("rating", "Team ratings", f"{hname} {margin.rating_text(m['r'].get(h, 0.0))}, {aname} {margin.rating_text(m['r'].get(a, 0.0))} against an average team",
                         "home" if rating_gap >= 0 else "away", analysis.sized(rating_gap, 2, 5), "fitted", rating_gap, "pts"),
         analysis.factor("quarterback", "Quarterbacks",
                         (f"{x['hq'][1]} ({x['qh']:+.1f}) against {x['aq'][1]} ({x['qa']:+.1f})" if x["hq"] and x["aq"] else "Starting quarterbacks are not known"),
@@ -666,14 +647,14 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
         f"{(hname if x['model_mu'] >= 0 else aname)} by {abs(x['model_mu']):.1f} on our ratings", factors,
         ["Ratings are built from final scores only: an injury away from quarterback is not in the number.",
          "Projected starters can change before kick-off."],
-        good, bad, views, record=margin.record_text(ev["gap_wins"], ev["gap_losses"], GAP_FLAG),
+        good, bad, views, record=margin.record_text(ev["gap_wins"], ev["gap_losses"], margin.GAP_FLAG),
         model_beats_market=m["model_weight"] > 0.25)
     priced_from = ("the market line, moved toward our ratings by the weight their record has earned "
                    f"({m['model_weight']:.0%})" if line is not None else "our ratings, because no market line is posted")
     explain = [
         {"title": "Ratings", "text": f"Each team and each quarterback carries a rating in points, updated after every game by how far the result was from "
-                                     f"expected. {hname} {_rating_text(m['r'].get(h, 0.0))} with {x['hq'][1] if x['hq'] else 'an unknown starter'} "
-                                     f"({x['qh']:+.1f}); {aname} {_rating_text(m['r'].get(a, 0.0))} with {x['aq'][1] if x['aq'] else 'an unknown starter'} ({x['qa']:+.1f})."},
+                                     f"expected. {hname} {margin.rating_text(m['r'].get(h, 0.0))} with {x['hq'][1] if x['hq'] else 'an unknown starter'} "
+                                     f"({x['qh']:+.1f}); {aname} {margin.rating_text(m['r'].get(a, 0.0))} with {x['aq'][1] if x['aq'] else 'an unknown starter'} ({x['qa']:+.1f})."},
         {"title": "Home field and rest", "text": f"Home field is worth {x['hfa']:.1f} points here (it is fitted and has fallen from about three points to under two), "
                                                  f"and the rest difference {x['rest_pts']:+.1f}. Our ratings make it {model_spread}."},
         {"title": "The market", "text": (f"The books have {market['text']}" + (f" with a total of {tline:g}" if tline is not None else "") + ". " if market else "No line is posted for this pairing. ")
@@ -697,11 +678,9 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
         "sport": "nfl", "league": "NFL", "market": market, "home": home_blk, "away": away_blk,
         "neutral_venue": x["neutral"], "date": row.gameday if row is not None else None,
         **fields, "half_time": None, "basis": "market" if line is not None else "model",
-        "model_view": {"margin": round(x["model_mu"], 1), "total": round(x["model_total"], 1), "home_win": round(model_p, 4), "spread": model_spread},
+        "model_view": {"total": round(x["model_total"], 1), "spread": model_spread},
         "adjustments": adjustments,
-        "inputs": {"rating_gap": round(rating_gap, 2), "home_field_pts": round(x["hfa"], 2), "rest_adjust": round(x["rest_pts"], 2),
-                   "qb_adjust": round(x["qh"] - x["qa"], 2), "sd_margin": round(sigma, 1), "sd_total": round(total_sigma, 1),
-                   "model_weight": round(m["model_weight"], 3), "seasons": m["season"] - FIT_FROM + 1, "games": m["n_games"]},
+        "inputs": {"sd_total": round(total_sigma, 1)},
         "explain": explain, "analysis": read, "weather": weather or None,
         "teaser": _teaser(row, stats.margin_pmf(anchored, f["sigma_market"], w, True) if anchored is not None else {}, (hname, aname), m),
         "elo_history": {"home": m["hist"].get(h, [])[-40:], "away": m["hist"].get(a, [])[-40:]},
@@ -730,7 +709,7 @@ def grade_odds(key: str | None = None) -> dict:
         tpmf = stats.total_pmf(x["model_total"], f["sigma_total_model"])
         return margin.edge_spec(ev["home_team"], ev["away_team"], pmf, tpmf, sigma=f["sigma_market"],
                                 total_sigma=f["sigma_total_market"], market_weight=weight, key_weights=f["weights"],
-                                allow_zero=True, extra={"home_id": m["cards"][h]["id"], "away_id": m["cards"][a]["id"]})
+                                allow_zero=True)
 
     return edge.edges("nfl", ["americanfootball_nfl"], "h2h,spreads,totals", key, per_event=per_event, window_h=7 * 24)
 
@@ -907,8 +886,7 @@ def grade_props(home: str, away: str, key: str | None = None) -> dict:
         return over if name == "Over" else 1 - over
 
     # not measured against prop prices, so the market stands alone (weight 1) and the bar is the wider prop bar
-    spec = {"model_prob": model_prob, "market_weight": {"*": 1.0}, "policy": {**edge.POLICY, "min_edge_pct": 5.0},
-            "extra": {"home_id": m["cards"][h]["id"], "away_id": m["cards"][a]["id"]}}
+    spec = {"model_prob": model_prob, "market_weight": {"*": 1.0}, "policy": {**edge.POLICY, "min_edge_pct": 5.0}}
     out = edge.edges("nfl", ["americanfootball_nfl"], ",".join(by_market), key, per_event=lambda _ev: dict(spec),
                      window_h=10 * 24, event_id=hit["id"], top=40)
     return {**out, "match": f"{hit['home_team']} vs {hit['away_team']}", "commence": hit.get("commence_time"), "caveats": props["caveats"]}
@@ -916,16 +894,7 @@ def grade_props(home: str, away: str, key: str | None = None) -> dict:
 
 def meta() -> dict:
     m = model()
-    f, ev = m["fit"], m["eval"]
-    return {
-        "games": m["n_games"], "data_from": m["data_from"], "data_to": m["data_to"], "season": str(m["season"]),
-        "eval": {"window": ev["window"], "games": ev["n"], "accuracy": round(ev["accuracy"], 4), "brier": round(ev["brier"], 4),
-                 "spread_mae": round(ev["mae"], 2), "method": "parameters fitted on the seasons before each evaluated season"},
-        "fit": {"home_field_pts": round(m["hfa"], 2), "rest_pts_per_day": round(f["rest_coef"], 3), "sd_margin": round(f["sigma_market"], 2),
-                "sd_total": round(f["sigma_total_market"], 2), "model_weight": round(m["model_weight"], 3),
-                "key_weights": {str(k): round(f["weights"][k], 2) for k in KEY_MARGINS}, "seasons": list(range(FIT_FROM, m["season"] + 1)),
-                "games": f["n_train"], "window": list(f["window"]), "fitted": f["fitted"]},
-    }
+    return {"games": m["n_games"], "data_from": m["data_from"], "data_to": m["data_to"], "season": str(m["season"])}
 
 
 def report() -> dict:
@@ -942,7 +911,7 @@ def report() -> dict:
         "vs_market": {"available": True,
                       "note": "The closing line is the better number. The model is a second opinion and the price when no line exists.",
                       "rows": [{"label": "Weight the model earns beside the closing spread", "value": f"{ev['model_weight'] + 0.0:.2f}".replace("-0.00", "0.00")},
-                               {"label": f"Our side when {GAP_FLAG:g}+ points from the close", "value": f"{ev['gap_wins']}-{ev['gap_losses']} ({ev['gap_wins'] / n_gap:.1%})"},
+                               {"label": f"Our side when {margin.GAP_FLAG:g}+ points from the close", "value": f"{ev['gap_wins']}-{ev['gap_losses']} ({ev['gap_wins'] / n_gap:.1%})"},
                                {"label": "Total error, ours and the closing total", "value": f"{ev['total_mae']:.1f} and {ev['total_mae_market']:.1f} pts"},
                                {"label": "Teaser legs crossing 3 and 7", "value": f"{ctx['wong']['wins'] / ctx['wong']['n']:.1%} of {ctx['wong']['n']:,}"},
                                {"label": "All other teaser legs", "value": f"{ctx['other_legs']['wins'] / ctx['other_legs']['n']:.1%} of {ctx['other_legs']['n']:,}"}]},
