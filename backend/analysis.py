@@ -52,30 +52,30 @@ def _verdict(call: str, views: list[dict], level: str, bad: list[str], record: s
              model_beats_market: bool) -> dict:
     live = [v for v in views if v["available"]]
     if not live:
-        return {"action": "pass", "pick": None, "grade": None, "call": call,
+        return {"action": "pass", "pick": None, "call": call,
                 "headline": "No market line to compare yet",
                 "why": "Without a sportsbook price there is nothing to bet against. Come back once a line is posted."}
     top = max(live, key=lambda v: v["strength"] or 0.0)
     gap = f"{abs(top['gap']):.1f} {top['gap_unit']}"
     tail = f" {record}" if record else ""
     if top["stance"] == "agree":
-        return {"action": "pass", "pick": None, "grade": None, "call": call, "headline": "No edge visible",
+        return {"action": "pass", "pick": None, "call": call, "headline": "No edge visible",
                 "why": f"Our number ({top['ours']}) and the books' ({top['books']}) are {gap} apart, inside the model's noise."}
     if not model_beats_market:
-        return {"action": "pass", "pick": None, "grade": None, "call": call,
+        return {"action": "pass", "pick": None, "call": call,
                 "headline": "The books' number is the better one here",
                 "why": (f"Our number ({top['ours']}) is {gap} from the books' ({top['books']}), but in this league the model "
                         f"has not beaten the closing line, so the gap is not an edge.{tail} Value here comes from a "
                         f"sportsbook price that beats the fair price, not from the model disagreeing with the books.")}
     if top["stance"] == "disagree" and level != "high":
-        return {"action": "pass", "pick": None, "grade": None, "call": call,
+        return {"action": "pass", "pick": None, "call": call,
                 "headline": "Wide gap: treat it as a warning, not a bet",
                 "why": (f"Our number ({top['ours']}) is {gap} from the books' ({top['books']}). A gap this wide usually means "
                         f"the market knows something the model does not, such as a lineup change or an injury.{tail}")}
     if level == "low":
-        return {"action": "pass", "pick": None, "grade": None, "call": call, "headline": "A gap, but not one to trust",
+        return {"action": "pass", "pick": None, "call": call, "headline": "A gap, but not one to trust",
                 "why": f"Our number ({top['ours']}) is {gap} from the books' ({top['books']}), but confidence is low: {bad[0]}.{tail}"}
-    return {"action": "lean", "pick": top["pick"], "grade": None, "call": call,
+    return {"action": "lean", "pick": top["pick"], "call": call,
             "headline": f"Lean: {top['pick']}" if top["pick"] else "A lean, no more",
             "why": (f"Our number ({top['ours']}) is {gap} from the books' ({top['books']}). That is a lean, not a bet: "
                     f"it only becomes a bet if a sportsbook price beats the fair price.{tail}")}

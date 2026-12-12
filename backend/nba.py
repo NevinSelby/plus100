@@ -49,7 +49,7 @@ DATA = Path(__file__).resolve().parent.parent / "data" / "nba"
 GAMES, LINES = DATA / "games.csv", DATA / "lines.csv"
 TEAMS_FILE = DATA / "teams.json"          # last good ESPN franchise list (fallback if ESPN is down)
 SCAN_FILE = DATA / "scanned_to.txt"       # last US calendar day the scoreboard scan has finished
-PROPS_FIT = DATA / "props_fit.json"       # measured prop distributions (docs/research/nba_props_constants.py)
+PROPS_FIT = DATA / "props_fit.json"       # measured prop distributions (docs/research/nba-market-study.md, section 5)
 FIT_FILE = DATA / "fit.json"              # the walk-forward record and the win spread: written offline by `python -m backend.fit`
 COLS = ["date", "season", "stype", "espn_id", "home", "home_abbr", "away", "away_abbr",
         "hs", "as_", "neutral", "h_q1", "h_q2", "h_q3", "h_q4", "a_q1", "a_q2", "a_q3", "a_q4", "ot"]
@@ -72,7 +72,7 @@ TOTAL_K, TOTAL_PULL = 0.05, 0.5  # a side's total tendency: share of the miss ag
 MIN_FIT_GAMES = 200
 HOME_SEASONS = 3               # home court is fitted on the latest three seasons (it has been falling)
 # Measured on 2,417 games of 2024-25 and 2025-26, absences read from box scores
-# (docs/research/nba_injury_fit.py). ESPN keeps no injury history, so these
+# (docs/research/nba-market-study.md, section 4). ESPN keeps no injury history, so these
 # cannot be refitted at build; they are stated as measured constants.
 INJURY_MARGIN = 0.085          # points of margin per point of an absent player's scoring average (se 0.009)
 INJURY_TOTAL = 0.035           # points off the game total per point of absent scoring (se 0.011)
@@ -977,8 +977,6 @@ def grade_props(home: str, away: str, key: str | None = None) -> dict:
         return over if name == "Over" else 1 - over
 
     # props carry a wider sportsbook margin and a noisier fair price than sides: the bar is 5%, not 2%
-    spec = {"model_prob": model_prob, "market_weight": PROP_MARKET_WEIGHT,
-            "policy": {**edge.POLICY, "min_edge_pct": 5.0}}
-    out = edge.edges("nba", ["basketball_nba"], ",".join(PROP_MARKETS), key, per_event=lambda _ev: dict(spec),
-                     window_h=7 * 24, event_id=hit["id"], top=40)
+    out = edge.edges("nba", "basketball_nba", ",".join(PROP_MARKETS), key, hit["id"], window_h=7 * 24, top=40,
+                     model_prob=model_prob, market_weight=PROP_MARKET_WEIGHT, policy={**edge.POLICY, "min_edge_pct": 5.0})
     return {**out, "match": f"{hit['home_team']} vs {hit['away_team']}", "commence": hit.get("commence_time"), "caveats": props["caveats"]}

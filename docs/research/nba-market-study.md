@@ -725,21 +725,18 @@ Keep `lines.csv` current: one call to the odds endpoint per finished game during
 
 ## 9. How to reproduce every number
 
-All scripts are in `docs/research/`, use only pandas-free standard Python plus numpy and requests, and
-import `backend/nba.py` read-only. Outputs of the runs behind this report are in
-`docs/research/nba-market-study-output/`.
+All scripts use only pandas-free standard Python plus numpy and requests, and import `backend/nba.py`
+read-only. Outputs of the runs behind this report are in `docs/research/nba-market-study-output/`.
+The game model, props, distribution, constants and absent-player scripts measured the NBA module as it
+stood before ratings learned from closing lines; they no longer run against it and were removed. They
+are in the repository history up to commit da12ed90.
 
 | Step | Command | Output |
 |---|---|---|
 | Lines backfill (18 minutes, resumable) | `python docs/research/nba_lines_backfill.py fetch <raw.jsonl>`, then `tips <raw.jsonl>`, then `build <raw.jsonl>` | `data/nba/lines.csv` |
-| Game model against the close | `python docs/research/nba_market_eval.py [out.json]` | `market_eval.txt` (tables A to K) |
 | De-vig comparison | `python docs/research/nba_devig_check.py` | `devig_check.txt` |
 | Player logs (1,097 calls) | `python docs/research/nba_props_fetch.py <logs_dir>` | `leaders_<season>.json`, `log_<athlete>_<season>.json` |
 | Prop lines backfill | `python docs/research/nba_proplines_backfill.py fetch 2025 <raw25.jsonl>`, `fetch 2026 <raw26.jsonl>`, `build <raw25.jsonl> <raw26.jsonl>` | `data/nba/prop_lines.csv.gz` |
-| Props study | `python docs/research/nba_props_eval.py <logs_dir>` | `props_eval.txt` (tables P, S, M, L) |
-| Extra distribution check | `python docs/research/nba_props_dist_check.py <logs_dir>` | `props_dist_check.txt` |
-| Pooled props constants | `python docs/research/nba_props_constants.py <logs_dir>` | `data/nba/props_fit.json` |
-| Absent players | `python docs/research/nba_injury_fit.py <logs_dir> [minutes bar, default 20]` | `injury_fit_20min.txt`, `injury_fit_28min.txt`, `injury_fit_all.txt` |
 
 The raw caches (15 MB of odds, 20 MB of game logs, 21 MB of prop items) are scratch files and are not in
 the repository; the scripts rebuild them. Files added under `data/nba/`: `lines.csv`,

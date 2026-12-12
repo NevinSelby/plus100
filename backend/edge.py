@@ -729,21 +729,20 @@ def _load_scans() -> None:
             pass
 
 
-def shared_scan(sport_key: str, markets: str, key: str, *, window_h: int = 48,
-                books: tuple[str, ...] = DEFAULT_BOOKS, event_id: str | None = None) -> dict:
-    """One paid odds payload per league and market set, shared by every visitor.
+def shared_scan(sport_key: str, markets: str, key: str, event_id: str, *, window_h: int,
+                books: tuple[str, ...] = DEFAULT_BOOKS) -> dict:
+    """One paid odds payload per event and market set, shared by every visitor.
 
     Served from memory (and a local file, so a restart does not pay twice)
     while scan_fresh() says so. Otherwise the free schedule call says whether
-    anything starts inside the window and how many credits are left; the paid
-    call is made only if budget_ok(). With event_id, one event is priced
-    through the per-event endpoint (the only one that serves props and
-    alternate lines).
+    the event starts inside the window and how many credits are left; the paid
+    per-event call (the only endpoint that serves props) is made only if
+    budget_ok().
     Returns {events, cached, cache_age_s, error, remaining}; on a refusal the
     last payload is still returned, with the error beside it.
     """
     now = time.time()
-    k = f"{sport_key}|{markets}|{','.join(books)}|{event_id or ''}"
+    k = f"{sport_key}|{markets}|{','.join(books)}|{event_id}"
     with _scan_lock:
         _load_scans()
         hit = _scans.get(k)
@@ -754,18 +753,17 @@ def shared_scan(sport_key: str, markets: str, key: str, *, window_h: int = 48,
         listed, err, left = odds_get(f"/sports/{sport_key}/events", {}, key)      # free
         if err:
             return {**stale, "error": err, "remaining": left}
-        soon = [e for e in listed if now < (_parse_ts(e.get("commence_time")) or 0) <= now + window_h * 3600
-                and (event_id is None or e.get("id") == event_id)]
-        if not soon:
+        if not any(e.get("id") == event_id and now < (_parse_ts(e.get("commence_time")) or 0) <= now + window_h * 3600
+                   for e in listed):
             return {"events": [], "cached": False, "cache_age_s": 0, "error": None, "remaining": left}
         cost = scan_cost(len(markets.split(",")), len(books))
-        if left is not None and not budget_ok(left, cost, dt.date.today(), keep_back=30 if event_id else 0):
+        if left is not None and not budget_ok(left, cost, dt.date.today(), keep_back=30):
             return {**stale, "error": "budget", "remaining": left}
-        path = f"/sports/{sport_key}/events/{event_id}/odds" if event_id else f"/sports/{sport_key}/odds"
-        data, err, left2 = odds_get(path, {"bookmakers": ",".join(books), "markets": markets, "oddsFormat": "decimal"}, key)
+        data, err, left2 = odds_get(f"/sports/{sport_key}/events/{event_id}/odds",
+                                    {"bookmakers": ",".join(books), "markets": markets, "oddsFormat": "decimal"}, key)
         if err:
             return {**stale, "error": err, "remaining": left2 if left2 is not None else left}
-        events = [data] if event_id else data
+        events = [data]
         _scans[k] = [now, first_start(events, now), events]
         for old in [x for x, v in _scans.items() if now - v[0] > 2 * POLICY["scan_ttl_far_s"]]:
             del _scans[old]
@@ -776,39 +774,18 @@ def shared_scan(sport_key: str, markets: str, key: str, *, window_h: int = 48,
         return {"events": events, "cached": False, "cache_age_s": 0, "error": None, "remaining": left2}
 
 
-def edges(sport: str, sport_keys: list[str], markets: str, key: str | None, *, per_event,
-          window_h: int = 48, event_id: str | None = None, top: int = 15) -> dict:
-    """The Edge board of one league: the body of GET /api/{league}/edges.
-
-    per_event(event) -> None to skip an event the league cannot place, or the
-    keyword arguments grade_event needs for it (model_prob, label,
-    market_weight, n_outcomes, line_prob, policy).
-    """
+def edges(sport: str, sport_key: str, markets: str, key: str, event_id: str, *, window_h: int,
+          top: int, **spec) -> dict:
+    """One event's prices against the fair price. spec is what grade_event
+    needs besides the event (model_prob, market_weight, policy)."""
+    scan = shared_scan(sport_key, markets, key, event_id, window_h=window_h)
+    now, events = time.time(), scan["events"] or []
     out = {"sport": sport, "bets": [], "watch": [], "fixtures": 0, "n_books": 0, "n_sharp_books": 0,
-           "all_evaluated": 0, "skipped": [], "errors": [], "remaining_credits": None,
-           "cached": False, "cache_age_s": None,
-           "method": METHOD_TEXT}
-    key = api_key(key)
-    if not key:
-        return {**out, "error": "no_key", "detail": ERROR_TEXT["no_key"]}
-    now = time.time()
-    rows, events, ages = [], [], []
-    for sk in sport_keys:
-        scan = shared_scan(sk, markets, key, window_h=window_h, event_id=event_id)
-        if scan["remaining"] is not None:
-            out["remaining_credits"] = scan["remaining"]
-        if scan["error"]:
-            out["errors"].append({"sport_key": sk, "code": scan["error"], "detail": ERROR_TEXT[scan["error"]]})
-        if scan["cache_age_s"] is not None:
-            ages.append(scan["cache_age_s"])
-        events += scan["events"] or []
+           "all_evaluated": 0, "skipped": [], "remaining_credits": scan["remaining"],
+           "cached": bool(scan["cache_age_s"]), "cache_age_s": scan["cache_age_s"], "method": METHOD_TEXT}
+    rows = []
     for ev in events:
-        start = _parse_ts(ev.get("commence_time")) or 0
-        if not now < start <= now + window_h * 3600:
-            continue
-        spec = per_event(ev)
-        if spec is None:
-            out["skipped"].append(f"{ev.get('home_team')} vs {ev.get('away_team')} (not in our data)")
+        if not now < (_parse_ts(ev.get("commence_time")) or 0) <= now + window_h * 3600:
             continue
         got, why = grade_event(ev, sport=sport, now=now, **spec)
         if why:
@@ -819,11 +796,9 @@ def edges(sport: str, sport_keys: list[str], markets: str, key: str | None, *, p
     books = {b.get("key") for ev in events for b in ev.get("bookmakers", [])}
     value = [r for r in rows if r["value"]]
     out.update(bets=value[:top], watch=[r for r in rows if not r["value"] and r.get("min_edge_pct") is not None][:8],
-               all_evaluated=len(rows), n_books=len(books), n_sharp_books=len(books & SHARP_BOOKS),
-               cached=bool(ages) and all(a > 0 for a in ages), cache_age_s=max(ages) if ages else None)
-    if out["errors"] and not rows:
-        out["error"] = out["errors"][0]["code"]
-        out["detail"] = out["errors"][0]["detail"]
+               all_evaluated=len(rows), n_books=len(books), n_sharp_books=len(books & SHARP_BOOKS))
+    if scan["error"]:   # with rows, they are the last payload and the error says why it was not refreshed
+        out["error"], out["detail"] = scan["error"], ERROR_TEXT[scan["error"]]
     return out
 
 

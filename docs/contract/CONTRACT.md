@@ -67,8 +67,8 @@ no new client code beyond the registry entry it gets from `/api/sports`.
 
 Existing soccer endpoints keep their paths and shapes (additive fields only):
 `/api/teams`, `/api/predict`, `/api/lineup`, `/api/h2h`, `/api/teamstate`,
-`/api/logo`, `/api/fixtures/upcoming`, `/api/parlay/suggest`, `/api/bestbets`,
-`/api/meta`, `/healthz`, `/api/admin/*`.
+`/api/logo`, `/api/fixtures/upcoming`, `/api/meta`, `/healthz` (adds `analytics`: the last
+analytics write, `ok` or the database's error), `/api/admin/*`.
 
 Generic league endpoints (`{sport}` in the paths below is a LEAGUE route id: `nba`, `nfl`, `cfb`, `tennis`, and `soccer` where noted; unknown id -> 404):
 
@@ -80,9 +80,8 @@ Generic league endpoints (`{sport}` in the paths below is a LEAGUE route id: `nb
 | `GET /api/tennis/players?q=&tour=` | player search | at most 12 results |
 | `GET /api/{sport}/fixtures?days=` | upcoming schedule | soccer aliases `/api/fixtures/upcoming` |
 | `GET /api/{sport}/predict` | the prediction | margin: `home, away, neutral, date`; tennis: `p1, p2, surface, best_of, tour, date` |
-| `GET /api/{sport}/edges` | the Edge board scan for that sport | costs odds credits; cached server-side; `bestbets` stays as an alias |
 | `GET /api/{sport}/report` | the report card | all five sports |
-| `GET /api/{sport}/props` and `/props/market` | player props | `nba` today |
+| `GET /api/{sport}/props` and `/props/market` | player props, and their sportsbook prices | `nba` and `nfl`; `/props/market` costs odds credits |
 
 Errors: 400 for bad input (same team twice), 404 for an unknown team or sport,
 503 with `{"detail": "..."}` while a model is still building. Odds problems are
@@ -103,7 +102,7 @@ never hard-code maths copy or constants.
 ### 3.3 `analysis` (the read: quantitative and qualitative, same shape for every sport)
 ```json
 {
-  "verdict": {"action": "pass", "pick": null, "grade": null,
+  "verdict": {"action": "pass", "pick": null,
               "headline": "No edge visible", "why": "Our number and the books' are within a point."},
   "factors": [
     {"key": "rest", "label": "Rest", "detail": "Boston play the second night of a back-to-back",
@@ -115,11 +114,8 @@ never hard-code maths copy or constants.
                   "gap": 0.8, "gap_unit": "pts", "stance": "agree"}
 }
 ```
-- `verdict.action`: `pass`, `lean` or `play`. On a predict page there is no
-  price, so only `pass` or `lean` can appear. `play` is reserved for Edge board
-  rows where a real price is attached. Pass is the normal state.
-- `verdict.grade`: `A`, `B`, `C` or null. A means model and market-derived fair
-  price agree on the side and the edge clears the bar; see section 5.
+- `verdict.action`: `pass` or `lean`. A predict page has no price to take, so
+  it never says bet. Pass is the normal state.
 - `factors[].favours`: `home`, `away`, `over`, `under`, `p1`, `p2` or `neutral`.
 - `factors[].size`: `big`, `medium`, `small`. `basis`: `fitted` (estimated from
   stored data at build), `measured` (a direct statistic), `market` (from a
@@ -160,7 +156,6 @@ def upcoming(days: int = 7) -> list[dict]      # fixture rows
 def predict(home: str, away: str, neutral: bool = False, date=None) -> dict   # KeyError on unknown team
 def meta() -> dict
 def report() -> dict
-def grade_odds(key: str) -> dict               # the Edge board scan, built on backend/edge.py
 def refresh() -> bool                          # append new results; True if anything changed (rebuilds the model)
 def model(force: bool = False) -> dict         # lazy, cached, thread-safe build
 ```
@@ -197,21 +192,16 @@ Everything in `samples/nba_predict.json` stays for all margin sports (`sport`,
 `inputs` keeps the numeric inputs; every number a client shows in a sentence
 comes from `explain`, `adjustments` or `inputs`.
 
-## 5. The market engine (`backend/edge.py`) and Edge board rows
+## 5. The market engine (`backend/edge.py`) and prop price rows
 
-One engine prices every market for every sport. See
+One engine grades sportsbook prices; it serves `/api/{sport}/props/market`. See
 docs/research/market-engine.md for the evidence behind the method.
 
-Row shape (legacy fields first, kept exactly):
+Row shape:
 `outcome, match, p_market, p_model, p_blend, edge_pct, odds, book,
 quarter_kelly_pct, value, books` plus
 `sport, market, line, selection, commence, fair_odds, hold_pct, n_books,
 price_vs_fair_pct, model_edge_pct, grade, stake_pct, ev_per_100, reasons, flags`.
-
-Response shape of `/api/{sport}/edges` (legacy keys kept):
-`{bets: [...], fixtures, n_books, remaining_credits, errors, error?,
-all_evaluated, method, generated_at, cached, cache_age_s, sport}`.
-Soccer also keeps `selected` for a targeted grade.
 
 Grades: `A` the price beats the market-derived fair price by the bar AND the
 model agrees on the side; `B` the market-only edge clears the bar and the model
@@ -285,7 +275,7 @@ Players are the entity. `tour` is `atp` or `wta`. Surfaces: `hard`, `clay`,
 ```
 Module interface (`backend/tennis.py`): `players(q, tour)`, `upcoming(days)`,
 `predict(p1, p2, surface, best_of, tour, date)`, `meta()`, `report()`,
-`grade_odds(key)`, `refresh()`, `model(force)`.
+`refresh()`, `model(force)`.
 
 ## 8. Soccer additions (additive)
 
@@ -298,31 +288,22 @@ Soccer in every user-visible string.
 ## 9. Clients
 
 ### 9.1 Storage
-Web `localStorage`: `plus100.sport.v2` (`soccer` | `basketball` | `football` |
-`tennis`; an older `plus100.sport` value of `football` meant soccer),
-`plus100.league.<sport>` for a sport with more than one league, `plus100.theme`
-(`auto` | `light` | `dark`, for every sport), `plus100.settings.v1`
-(`{bankroll, kelly, oddsFormat}`), `plus100.journal.v1`.
+Web `localStorage`: `plus100.theme` (`auto` | `light` | `dark`, for every
+sport), `plus100.settings.v1` (`{oddsFormat}`), `plus100.home` (the sport page
+`/` opens). The sport and league live in the address, not in storage.
 Mobile `AsyncStorage`: `plus100.settings.v1` (`v: 2` marks the four-sport
-values; adds `footballLeague` and `kelly`; `appearance` is global),
-`plus100.journal.v1`.
+values; adds `footballLeague`, `bankroll` and `kelly` for prop price stakes;
+`appearance` is global).
 
-### 9.2 Bet journal entry (stored on the device, never on the server)
-```json
-{"id": "j_1733790000_ab12", "ts": 1733790000, "sport": "nfl", "event": "KC @ CIN", "commence": "2026-12-13T18:00Z",
- "market": "spread", "selection": "KC -2.5", "line": -2.5, "odds": 1.95, "book": "DraftKings",
- "stake": 25, "fair_prob": 0.531, "model_prob": 0.548, "edge_pct": 3.5, "grade": "A",
- "status": "open", "closing_odds": null, "clv_pct": null, "settled_ts": null, "note": ""}
-```
-`status`: `open`, `won`, `lost`, `push`, `void`. Journal statistics (bets, win
-rate, units, ROI, average CLV, by sport and market) are computed on the device.
-CLV in percent is `(odds / closing_odds - 1) * 100`.
+### 9.2 Addresses (web)
+`/<sport>[/<league>][/about]`, e.g. `/football/cfb`. An open matchup is a
+history entry on the sport's address, so Back returns to the list.
 
 ### 9.3 Design
 One palette per sport, each in a day and a night version: the token block at
 the top of `frontend/style.css` and `THEMES` in `mobile/App.js` (both derived
-from `docs/research/design_tokens.py`, where contrast is checked). Soccer keeps
-its matchday layout; every other sport uses the scoreboard layout. The brand
+from `docs/research/design_tokens.py`, where contrast is checked). Every sport
+uses the same layout and components. The brand
 mark is fixed: a plus inside a ring with one segment per sport.
 
 ### 9.4 Fields added while building

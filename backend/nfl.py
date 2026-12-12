@@ -863,9 +863,8 @@ def grade_props(home: str, away: str, key: str | None = None) -> dict:
         return over if name == "Over" else 1 - over
 
     # not measured against prop prices, so the market stands alone (weight 1) and the bar is the wider prop bar
-    spec = {"model_prob": model_prob, "market_weight": {"*": 1.0}, "policy": {**edge.POLICY, "min_edge_pct": 5.0}}
-    out = edge.edges("nfl", ["americanfootball_nfl"], ",".join(by_market), key, per_event=lambda _ev: dict(spec),
-                     window_h=10 * 24, event_id=hit["id"], top=40)
+    out = edge.edges("nfl", "americanfootball_nfl", ",".join(by_market), key, hit["id"], window_h=10 * 24, top=40,
+                     model_prob=model_prob, market_weight={"*": 1.0}, policy={**edge.POLICY, "min_edge_pct": 5.0})
     return {**out, "match": f"{hit['home_team']} vs {hit['away_team']}", "commence": hit.get("commence_time"), "caveats": props["caveats"]}
 
 

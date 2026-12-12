@@ -738,7 +738,7 @@ function renderEdge(out, d) {
     out.append(h("h3", "sec", `Close, but not a bet <span class="note">best prices just short of the bar</span>`));
     watch.forEach(b => out.append(edgeRow(b)));
   }
-  if (d.errors?.length) out.append(h("div", "mini", "Some prices could not be fetched: " + esc(d.errors.map(e => e.detail || e.code || e).join("; "))));
+  if (d.error) out.append(h("div", "mini", "These prices could not be refreshed: " + esc(d.detail || d.error)));
   out.append(h("div", "mini", esc([d.cached ? `prices from ${Math.round((d.cache_age_s || 0) / 60)} minutes ago, shared by every visitor` : "fresh prices",
     d.remaining_credits != null ? `odds credits left this month: ${d.remaining_credits}` : "",
     d.skipped?.length ? `${d.skipped.length} games skipped` : "", "an edge is a long-run advantage, never a sure thing"].filter(Boolean).join(" · "))));

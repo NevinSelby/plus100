@@ -10,6 +10,7 @@ create table if not exists usage_events (
   ip text,                             -- raw client address, for the site owner
   home text, away text, context text, neutral boolean
 );
+alter table usage_events add column if not exists ip text;   -- tables made before the column existed
 create index if not exists usage_events_ts on usage_events (ts);
 create index if not exists usage_events_kind on usage_events (kind);
 
