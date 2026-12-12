@@ -136,7 +136,7 @@ def healthz():
     """Liveness probe: answers immediately, even while the model is building."""
     return {"ok": True, "model_ready": warmup["ready"],
             "warming_for_s": round(time.time() - warmup["since"]),
-            "error": warmup["error"]}
+            "error": warmup["error"], "analytics": _sb_last["write"] if SB_URL and SB_KEY else "off"}
 
 
 def _require_store():
@@ -919,6 +919,7 @@ SB_URL, SB_KEY = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get(
 _sb_queue: list[dict] = []
 _sb_lock = threading.Lock()
 _sb_flusher_started = False
+_sb_last = {"write": None}   # the last analytics write, shown on /healthz so a failing store is visible
 _SCRIPT_UA = re.compile(r"bot|crawl|spider|monitor|uptime|python|curl|wget|headless", re.I)
 
 
@@ -959,9 +960,12 @@ def _sb_flusher() -> None:
         cols = ("kind", "path", "visitor", "ip", "home", "away", "context", "neutral")
         batch = [{c: e.get(c) for c in cols} for e in batch]
         try:
-            requests.post(f"{SB_URL}/rest/v1/usage_events", json=batch,
-                          headers=_sb_headers(), timeout=10).raise_for_status()
-        except Exception:  # noqa: BLE001 (re-queue once so a blip loses nothing)
+            r = requests.post(f"{SB_URL}/rest/v1/usage_events", json=batch, headers=_sb_headers(), timeout=10)
+            _sb_last["write"] = f"{r.status_code} {r.text[:120]}".strip() if r.status_code >= 400 else "ok"
+            r.raise_for_status()
+        except Exception as e:  # noqa: BLE001 (re-queue once so a blip loses nothing)
+            if not isinstance(e, requests.HTTPError):
+                _sb_last["write"] = type(e).__name__
             with _sb_lock:
                 _sb_queue[:0] = batch[-500:]
 
