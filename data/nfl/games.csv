@@ -7480,7 +7480,7 @@ game_id,season,game_type,week,gameday,weekday,gametime,away_team,away_score,home
 2026_14_HOU_WAS,2026,REG,14,2026-12-13,Sunday,13:00,HOU,,WAS,,Home,,,,401873113,7,7,-160.0,135.0,-3.0,-110.0,-109.0,45.5,-115.0,-104.0,0,outdoors,,,00-0039163,00-0039910,C.J. Stroud,Jayden Daniels
 2026_14_LAC_LV,2026,REG,14,2026-12-13,Sunday,16:05,LAC,,LV,,Home,,,,401873118,7,14,143.0,-170.0,3.0,-109.0,-110.0,43.5,-115.0,-104.0,1,dome,,,00-0036355,00-0041562,Justin Herbert,Fernando Mendoza
 2026_14_NYG_SEA,2026,REG,14,2026-12-13,Sunday,16:25,NYG,,SEA,,Home,,,,401873121,7,6,364.0,-471.0,9.5,-109.0,-110.0,39.5,-107.0,-112.0,0,outdoors,,,00-0039923,00-0034869,J.J. McCarthy,Sam Darnold
-2026_14_LA_SF,2026,REG,14,2026-12-13,Sunday,16:25,LA,,SF,,Home,,,,401873120,10,7,219.0,-266.0,5.5,-104.0,-116.0,46.5,-104.0,-115.0,1,outdoors,,,00-0026498,00-0037834,Matthew Stafford,Brock Purdy
+2026_14_LA_SF,2026,REG,14,2026-12-13,Sunday,16:25,LA,,SF,,Home,,,,401873120,10,7,218.0,-265.0,5.5,-104.0,-116.0,46.5,-104.0,-115.0,1,outdoors,,,00-0026498,00-0037834,Matthew Stafford,Brock Purdy
 2026_14_BUF_GB,2026,REG,14,2026-12-13,Sunday,20:20,BUF,,GB,,Home,,,,401873122,7,7,-144.0,122.0,-2.5,-114.0,-105.0,50.5,-101.0,-118.0,0,outdoors,,,00-0034857,00-0036264,Josh Allen,Jordan Love
 2026_14_PIT_JAX,2026,REG,14,2026-12-14,Monday,20:15,PIT,,JAX,,Home,,,,401873123,8,8,240.0,-294.0,6.5,-107.0,-112.0,38.5,-110.0,-109.0,0,outdoors,,,00-0034771,00-0036971,Mason Rudolph,Trevor Lawrence
 2026_15_SF_LAC,2026,REG,15,2026-12-17,Thursday,20:15,SF,,LAC,,Home,,,,401873124,4,4,-1080.0,690.0,-13.5,-110.0,-110.0,46.5,-104.0,-115.0,0,dome,,,00-0037834,00-0036355,Brock Purdy,Justin Herbert

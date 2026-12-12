@@ -326,13 +326,15 @@ def predict_endpoint(request: Request, home: str, away: str, neutral: bool = Fal
     # actually play. predict() writes the caveat for every absentee it prices.
     f_h, f_a = _pool.submit(_auto_absences, home), _pool.submit(_auto_absences, away)
     oh, oa = f_h.result(), f_a.result()
-    p = predict(store, home, away, neutral, out_home=oh, out_away=oa)
+    odds = None if neutral else _fixture_odds(home, away)      # a listed fixture carries the sportsbooks' price
+    fair = dict(zip(("home", "draw", "away"), edge.devig([odds["home"], odds["draw"], odds["away"]], "power"))) if odds else None
+    p = predict(store, home, away, neutral, out_home=oh, out_away=oa, market=fair)
     p["home"] |= _effective_elo(home, oh)
     p["away"] |= _effective_elo(away, oa)
     p["elo_note"] = ("Ratings are re-learned from every new result at each data "
                      f"refresh (last: {refresher_state.get('last_refresh') or 'startup'}); "
                      "the effective numbers additionally discount players missing today.")
-    p |= _soccer_read(p, home, away)
+    p |= _soccer_read(p, odds, fair)
     _track(request, "prediction", home=p["home"]["name"], away=p["away"]["name"], context="soccer", neutral=bool(neutral))
     return p
 
@@ -346,16 +348,16 @@ def _fixture_odds(home: str, away: str) -> dict | None:
     return None
 
 
-def _soccer_read(p: dict, home: str, away: str) -> dict:
+def _soccer_read(p: dict, odds: dict | None, fair: dict | None) -> dict:
     """The fields every sport's prediction carries (contract sections 3 and 8):
-    league, the market's view, the worked explanation and the analysis."""
+    league, the market's view, the worked explanation and the analysis. The
+    market view sets the model's own chances beside the books'."""
     hn, an = p["home"]["name"], p["away"]["name"]
-    ox, eg, md = p["markets"]["one_x_two"], p["expected_goals"], p["model_detail"]
+    page, eg, md = p["markets"]["one_x_two"], p["expected_goals"], p["model_detail"]
+    ox, ours = p["model_view"]["one_x_two"], p["model_view"]["expected_goals"]
     le = store.live_eval or {}
-    odds = _fixture_odds(home, away)
     market, views = None, []
     if odds:
-        fair = dict(zip(("home", "draw", "away"), edge.devig([odds["home"], odds["draw"], odds["away"]], "power")))
         market = {"line": None, "total": None, "probs": {k: round(v, 4) for k, v in fair.items()}, "odds": odds,
                   "text": f"{odds['home']:.2f} / {odds['draw']:.2f} / {odds['away']:.2f}",
                   "provider": "average sportsbook price, margin removed"}
@@ -395,18 +397,21 @@ def _soccer_read(p: dict, home: str, away: str) -> dict:
                                      + (f"On ratings alone the expected goals are {by_elo[0]:.2f} to {by_elo[1]:.2f}." if by_elo else "")},
         {"title": "Scoring form", "text": (f"A second model fitted on goals scored and conceded" + (" and on chance quality" if md.get("uses_xg") else "")
                                            + f" makes it {dc[0]:.2f} to {dc[1]:.2f}. " if dc else "")
-                                          + f"The blend used on this page is {eg['home']:.2f} to {eg['away']:.2f} expected goals"
+                                          + f"Our blend is {ours['home']:.2f} to {ours['away']:.2f} expected goals"
                                           + (f", {md['elo_weight']:.0%} of it from ratings." if md.get("elo_weight") is not None and dc else ".")},
-        {"title": "From goals to chances", "text": f"Each scoreline gets a probability from those two numbers, with the usual correction for low scores. Adding them up: "
-                                                   f"{hn} {ox['home']:.1%}, draw {ox['draw']:.1%}, {an} {ox['away']:.1%}. The single likeliest score is "
-                                                   f"{p['verdict']['predicted_score']}."},
         {"title": "The market", "text": (f"The sportsbooks' average price is {market['text']}. With their margin removed that is {market['probs']['home']:.1%}, "
                                          f"{market['probs']['draw']:.1%} and {market['probs']['away']:.1%}. " if market else "No sportsbook price is attached to this pairing. ")
-                                        + "In every league studied the closing price was the better forecast, so treat our number as a second opinion."},
+                                        + (f"This page is priced from that price: the goals it implies are {eg['home']:.2f} to {eg['away']:.2f}. On 6,000 recent matches "
+                                           "the goals implied by the price forecast results, totals and exact scores better than our own."
+                                           if market else "So the numbers on this page are our model's.")},
+        {"title": "From goals to chances", "text": f"Each scoreline gets a probability from the page's two expected-goal numbers, with the usual correction for low scores. Adding them up: "
+                                                   f"{hn} {page['home']:.1%}, draw {page['draw']:.1%}, {an} {page['away']:.1%}. The single likeliest score is "
+                                                   f"{p['verdict']['predicted_score']}."},
         {"title": "How good is this?", "text": (record + " Value comes from a price that beats the fair price, not from the model disagreeing with the books."
                                                 if record else "Too few recent matches with prices to grade the model right now.")},
     ]
-    read = analysis.build(p["verdict"]["call"], factors,
+    call = {"home": f"{hn} win", "draw": "Draw", "away": f"{an} win"}[max(("home", "draw", "away"), key=lambda k: ox[k])]
+    read = analysis.build(call, factors,
                           ["Line-ups are not known until an hour before kick-off.", "A red card or an early goal changes everything this is built on."],
                           good, bad, views, record=record, model_beats_market=False)
     return {"sport": "soccer", "league": p["home"].get("league") or "Soccer", "market": market, "explain": explain, "analysis": read}

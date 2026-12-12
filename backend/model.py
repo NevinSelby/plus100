@@ -96,6 +96,33 @@ def expected_goals(store: Store, home: str, away: str, neutral: bool) -> dict:
                            "elo_weight": w}}
 
 
+def market_goals(ph: float, pd: float, pa: float) -> tuple[float, float]:
+    """The two expected-goal numbers whose score matrix reproduces a
+    sportsbook's home, draw and away chances (margin already removed).
+
+    Measured 2026-12-11 on the 6,000 most recent club matches with prices
+    (2025-07-28 to 2026-12-09), against the rating model's own goals: the
+    goals implied by the price were better on the result (log loss 0.993 v
+    1.009), over 2.5 goals (Brier 0.241 v 0.248) and the exact score (log loss
+    2.931 v 2.966), each beyond its 95% range, and level on both teams to
+    score. So a listed fixture is priced from these. They fitted all 6,000
+    prices; their goal totals ran 0.14 a game above what was scored."""
+    def chances(total: float, gap: float) -> tuple[float, float]:
+        mat = score_matrix((total + gap) / 2, (total - gap) / 2)
+        return float(np.tril(mat, -1).sum()), float(np.trace(mat))
+
+    lo, hi = 0.3, 9.0
+    for _ in range(20):                          # more goals in the game, fewer draws
+        total = (lo + hi) / 2
+        glo, ghi = 0.02 - total, total - 0.02
+        for _ in range(20):                      # the goal gap sets home against away
+            gap = (glo + ghi) / 2
+            h, d = chances(total, gap)
+            glo, ghi = (gap, ghi) if h - (1 - h - d) < ph - pa else (glo, gap)
+        lo, hi = (total, hi) if d > pd else (lo, total)
+    return (total + gap) / 2, (total - gap) / 2
+
+
 def fair(p: float) -> float | None:
     return round(1.0 / p, 2) if p > 0.005 else None
 
@@ -238,7 +265,11 @@ FIRST_HALF_GOAL_SHARE = 0.456   # fallback only: the store measures its own shar
 
 
 def predict(store: Store, home: str, away: str, neutral: bool = False,
-            out_home: list[str] | None = None, out_away: list[str] | None = None) -> dict:
+            out_home: list[str] | None = None, out_away: list[str] | None = None,
+            market: dict | None = None) -> dict:
+    """`market` is the sportsbooks' home/draw/away chances for this fixture
+    (margin removed) when it is listed; the page is then priced from the goals
+    that price implies, and the model's own numbers ride along as `model_view`."""
     eg = expected_goals(store, home, away, neutral)
     lh, la = eg["lambda_home"], eg["lambda_away"]
     adj_home, adj_away = [], []
@@ -248,6 +279,10 @@ def predict(store: Store, home: str, away: str, neutral: bool = False,
     if out_away:
         f, adj_away = _absence_factor(store, away, out_away)
         la *= f
+    model_view = {"expected_goals": {"home": round(lh, 2), "away": round(la, 2)},
+                  "one_x_two": markets_from_matrix(score_matrix(lh, la))["one_x_two"]}
+    if market:
+        lh, la = market_goals(market["home"], market["draw"], market["away"])
     mat = score_matrix(lh, la)
     mk = markets_from_matrix(mat)
 
@@ -310,8 +345,9 @@ def predict(store: Store, home: str, away: str, neutral: bool = False,
     for side_adj, side_out, reg in ((adj_home, out_home or [], rh),
                                     (adj_away, out_away or [], ra)):
         for a in side_adj:
-            caveats.append(f"Adjusted for {a['player']} OUT: {reg['name']}'s goal numbers "
-                           "were reduced for the absence.")
+            caveats.append(f"{a['player']} is flagged out for {reg['name']} and removed from the scorer list; the sportsbooks' price already carries the team news."
+                           if market else
+                           f"Adjusted for {a['player']} OUT: {reg['name']}'s goal numbers were reduced for the absence.")
         priced = {a["player"] for a in side_adj}
         missed = [p for p in side_out if p not in priced]
         if missed:
@@ -373,6 +409,8 @@ def predict(store: Store, home: str, away: str, neutral: bool = False,
         "home": team_block(home, rh),
         "away": team_block(away, ra),
         "neutral_venue": neutral,
+        "basis": "market" if market else "model",
+        "model_view": model_view,
         "expected_goals": {"home": round(lh, 2), "away": round(la, 2)},
         "model_detail": eg["components"] | {"elo_diff": eg["elo_diff"], "uses_xg": eg["uses_xg"],
                                             "first_half_share": h1},

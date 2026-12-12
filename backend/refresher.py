@@ -181,6 +181,10 @@ def start_background() -> None:
             refresh_leagues()
             state["last_refresh"] = dt.datetime.now().isoformat(timespec="seconds")
             state["last_ts"] = time.time()
+            state["refreshing"] = False
             _start_prewarm()
 
+    # claimed before the thread starts: a request arriving during this pass must not start a
+    # second refresh, because two passes writing one results file at once damage it
+    state["refreshing"] = True
     threading.Thread(target=once, daemon=True, name="plus100-refresher").start()
