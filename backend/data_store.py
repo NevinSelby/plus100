@@ -451,6 +451,17 @@ class Store:
         recent = m[(m.date >= "2008-01-01") & (m.scope == "club")]
         self.goal_fit_club = fit_elo_goals(recent.pre_elo_diff.to_numpy(),
                                            recent.hg.to_numpy(), recent.ag.to_numpy())
+        # The curve is one shape for every club match; each league then takes its own scoring level from its
+        # last 300 matches, shrunk toward 1 by 40 matches' worth. Measured 2026-12-11 on 20,000 matches from
+        # 2024-12, each level taken from earlier matches only: over 2.5 goals Brier 0.2481 to 0.2443, exact-score
+        # log loss 2.937 to 2.923, both beyond their 95% range; result chances unchanged.
+        club = m[m.scope == "club"].sort_values("date")
+        d = club.pre_elo_diff.to_numpy() / 400.0
+        f = self.goal_fit_club
+        lv = pd.DataFrame({"league": club.league.to_numpy(), "act": (club.hg + club.ag).to_numpy(), "n": 1,
+                           "pred": np.exp(f["a"] + f["b"] * d) + np.exp(f["c"] - f["e"] * d)}).groupby("league").tail(300).groupby("league").sum()
+        prior = 40 * lv.pred / lv.n
+        self.goal_level = ((lv.act + prior) / (lv.pred + prior)).to_dict()
         rintl = m[(m.date >= "1990-01-01") & (m.scope == "intl")]
         self.goal_fit_intl = fit_elo_goals(rintl.pre_elo_diff.to_numpy(),
                                            rintl.hg.to_numpy(), rintl.ag.to_numpy())

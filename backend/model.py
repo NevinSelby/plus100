@@ -71,8 +71,10 @@ def expected_goals(store: Store, home: str, away: str, neutral: bool) -> dict:
     a, c = fit["a"], fit["c"]
     if neutral:
         a = c = (fit["a"] + fit["c"]) / 2
-    elo_lh = math.exp(a + fit["b"] * d)
-    elo_la = math.exp(c - fit["e"] * d)
+    # club goals sit at the two leagues' own recent scoring level (see Store.goal_level)
+    level = 1.0 if intl or scope_mix else (store.goal_level.get(rh["league"], 1.0) + store.goal_level.get(ra["league"], 1.0)) / 2
+    elo_lh = math.exp(a + fit["b"] * d) * level
+    elo_la = math.exp(c - fit["e"] * d) * level
 
     # --- blend (geometric). Validation (10k matches, Jul 2024 - Jul 2025) showed
     # Elo is the stronger 1X2 signal at every weight tested; the strengths part

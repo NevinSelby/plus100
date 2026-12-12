@@ -82,7 +82,11 @@ function dotTap(dot) {
   $$(".pdot.on", wrap).forEach(d => { if (d !== dot) d.classList.remove("on"); });
   info.textContent = on ? dot.title : "";
 }
-document.addEventListener("click", (e) => { const d = e.target.closest(".pdot"); if (d) dotTap(d); });
+document.addEventListener("click", (e) => {
+  const d = e.target.closest(".pdot"); if (d) dotTap(d);
+  if (!$("#settings").contains(e.target)) $("#settings").open = false;   // a click anywhere else closes the settings menu
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#settings").open = false; });
 document.addEventListener("keydown", (e) => {
   const d = e.target.closest?.(".pdot"); if (!d || (e.key !== "Enter" && e.key !== " ")) return;
   e.preventDefault(); dotTap(d);

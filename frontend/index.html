@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#F2F7F0">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=63">
+<link rel="stylesheet" href="/static/style.css?v=64">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -22,8 +22,15 @@
       <a data-go data-page="predict">Games</a>
       <a data-go data-page="about">About</a>
     </nav>
-    <div class="themesw" id="oddssw" role="group" aria-label="Odds format"><button data-v="decimal">2.50</button><button data-v="american">+150</button></div>
-    <div class="themesw" id="themesw" role="group" aria-label="Appearance"><button data-theme="auto">Auto</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div>
+    <details class="settings" id="settings">
+      <summary aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1.08-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1.08 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></summary>
+      <div class="menu">
+        <div class="mini">Odds shown as</div>
+        <div class="themesw" id="oddssw" role="group" aria-label="Odds format"><button data-v="decimal">Decimal 2.50</button><button data-v="american">American +150</button></div>
+        <div class="mini">Appearance</div>
+        <div class="themesw" id="themesw" role="group" aria-label="Appearance"><button data-theme="auto">Auto</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div>
+      </div>
+    </details>
   </div>
   <div class="bar tabs">
     <nav class="sportsw" id="sportsw" aria-label="Sport"></nav>
@@ -79,6 +86,6 @@
       <div class="card" id="aboutout"></div>
     </section>
   </main>
-<script src="/static/app.js?v=63"></script>
+<script src="/static/app.js?v=64"></script>
 </body>
 </html>

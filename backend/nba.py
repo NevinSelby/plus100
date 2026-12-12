@@ -1,4 +1,4 @@
-"""Basketball (NBA): Elo ratings for the margin, scoring rates for the total,
+"""Basketball (NBA): ratings that learn from results and closing lines,
 priced from the market when a line exists.
 
 A game is a point margin and a point total. Everything that turns ratings
@@ -6,7 +6,7 @@ into points is fitted on data/nba/games.csv at build, and checked walk-forward
 against the closing lines in data/nba/lines.csv:
 
   margin = slope x Elo gap + home court + back-to-back term
-  total  = a + b x (the two sides' recent scoring and conceding rates), with a
+  total  = a + b x (the two sides' total tendencies), with a
            playoff offset
 
 What the evidence says (docs/research/nba-market-study.md), and so what this
@@ -59,7 +59,16 @@ ESPN_ODDS = f"{espn.CORE}/basketball/leagues/nba/events/{{e}}/competitions/{{e}}
 # Rating constants (the standard published Elo design; not refitted here).
 K = 20.0
 SEASON_REGRESS = 0.25          # pull a quarter of the way back to 1505 each summer
-RATE_DECAY = 0.5 ** (1 / 22.0)  # team scoring and conceding rates: half-life 22 games
+RATE_DECAY = 0.5 ** (1 / 22.0)  # team scoring rate: half-life 22 games
+# Ratings also learn from each game's closing line, which carries what the books knew that night (injuries,
+# trades, rest). Measured 2026-12-11 on five seasons, each predicted from earlier games only, against ratings
+# that learn from results alone: winners 65.2% to 66.9%, spread error 11.06 to 10.82 points, total error 15.32
+# to 14.56, better in every season (the closing line itself: 67.9%, 10.55, 14.23). Chosen from a flat range:
+# every setting tried beat results alone in every season.
+K_LINE = 10.0                  # with a closing line a result moves a rating half as far
+PULL = 0.5                     # and the rating closes half its gap to the rating the line implied
+TOTAL_START = 225.0            # where the total walk starts; the fitted intercept absorbs the level
+TOTAL_K, TOTAL_PULL = 0.05, 0.5  # a side's total tendency: share of the miss against the result, and against the closing total
 MIN_FIT_GAMES = 200
 HOME_SEASONS = 3               # home court is fitted on the latest three seasons (it has been falling)
 # Measured on 2,417 games of 2024-25 and 2025-26, absences read from box scores
@@ -212,48 +221,57 @@ def load_games(raw: list[dict] | None = None) -> list[dict]:
 
 
 # ------------------------------------------------------------------ ratings and fits
-def _passes(games: list[dict], home_elo: float) -> dict:
+def _passes(games: list[dict], home_elo: float, lines: dict | None = None, f: dict | None = None) -> dict:
     """The one walk through the games: Elo with `home_elo` rating points of
-    home court, and each side's running scoring and conceding rates. Returns
-    the final state plus, per game, the PRE-game inputs every fit needs."""
+    home court, each side's total tendency and its running scoring rate.
+    Given `lines` (closing lines by game) and `f` (the margin fit of a
+    results-only walk, which turns a line into a rating gap) the ratings also
+    learn from each game's closing line and total. Returns the final state
+    plus, per game, the PRE-game inputs every fit needs."""
     elo: dict[str, float] = {}
+    tend: dict[str, float] = {}          # team -> points it adds to a game's total
+    played: dict[str, int] = {}
     last_season: dict[str, int] = {}
     last_played: dict[str, dt.date] = {}
     hist: dict[str, list] = {}
-    rate: dict[str, list] = {}           # team -> [points for (weighted sum), points against, weight, games]
+    rate: dict[str, list] = {}           # team -> [points for (weighted sum), weight]
     recs = []
     for g in games:
         h, a = g["home"], g["away"]
         for t in (h, a):
             elo.setdefault(t, 1500.0)
+            tend.setdefault(t, 0.0)
             if t in last_season and last_season[t] != g["season"]:
                 elo[t] += SEASON_REGRESS * (1505.0 - elo[t])
+                tend[t] += SEASON_REGRESS * (sum(tend.values()) / len(tend) - tend[t])
             last_season[t] = g["season"]
         gap = elo[h] - elo[a]
-        tired_h = h in last_played and (g["date"] - last_played[h]).days == 1
-        tired_a = a in last_played and (g["date"] - last_played[a]).days == 1
-        margin_ = g["hs"] - g["as"]
-        rh, ra = rate.get(h), rate.get(a)
-        raw = None
-        if rh and ra and rh[3] >= 10 and ra[3] >= 10:
-            raw = (rh[0] / rh[2] + ra[1] / ra[2]) / 2 + (ra[0] / ra[2] + rh[1] / rh[2]) / 2
+        tired = float(a in last_played and (g["date"] - last_played[a]).days == 1) - float(h in last_played and (g["date"] - last_played[h]).days == 1)
+        margin_, total = g["hs"] - g["as"], g["hs"] + g["as"]
+        x = TOTAL_START + tend[h] + tend[a]
         recs.append({"id": g["id"], "season": g["season"], "playoff": g["stype"] == 3, "neutral": g["neutral"], "gap": gap,
-                     "tired": float(tired_a) - float(tired_h), "margin": margin_, "total": g["hs"] + g["as"], "raw": raw,
-                     "h1": g["h1"], "a1": g["a1"]})
+                     "tired": tired, "margin": margin_, "total": total,
+                     "raw": x if played.get(h, 0) >= 10 and played.get(a, 0) >= 10 else None, "h1": g["h1"], "a1": g["a1"]})
+        line, tline = (lines or {}).get(g["id"], (None, None))
         d = gap + (0.0 if g["neutral"] else home_elo)
         exp_h = 1.0 / (1.0 + 10 ** (-d / 400.0))
         mult = math.log(abs(margin_) + 1.0) * (2.2 / (2.2 + 0.001 * (d if margin_ > 0 else -d)))
-        delta = K * mult * ((1.0 if margin_ > 0 else 0.0) - exp_h)
+        delta = (K_LINE if f else K) * mult * ((1.0 if margin_ > 0 else 0.0) - exp_h)
+        if f and line is not None:
+            delta += PULL * ((line - (0.0 if g["neutral"] else f["hca"]) - f["b2b"] * tired) / f["slope"] - gap) / 2
         elo[h] += delta
         elo[a] -= delta
+        step = (TOTAL_K * (total - x) + (TOTAL_PULL * (tline - x) if tline is not None else 0.0)) / 2
         for t in (h, a):
+            tend[t] += step
+            played[t] = played.get(t, 0) + 1
             hist.setdefault(t, []).append((g["date"].isoformat(), round(elo[t])))
             last_played[t] = g["date"]
-        if g["stype"] == 2:                      # scoring rates: regular season only (playoff games are slower)
-            for t, pf, pa in ((h, g["hs"], g["as"]), (a, g["as"], g["hs"])):
-                r = rate.setdefault(t, [0.0, 0.0, 0.0, 0])
-                r[0], r[1], r[2], r[3] = r[0] * RATE_DECAY + pf, r[1] * RATE_DECAY + pa, r[2] * RATE_DECAY + 1.0, r[3] + 1
-    return {"elo": elo, "last_season": last_season, "last_played": last_played, "hist": hist, "rate": rate, "recs": recs}
+        if g["stype"] == 2:                      # scoring rate: regular season only (playoff games are slower)
+            for t, pf in ((h, g["hs"]), (a, g["as"])):
+                r = rate.setdefault(t, [0.0, 0.0])
+                r[0], r[1] = r[0] * RATE_DECAY + pf, r[1] * RATE_DECAY + 1.0
+    return {"elo": elo, "tend": tend, "last_season": last_season, "last_played": last_played, "hist": hist, "rate": rate, "recs": recs}
 
 
 def _fit_margin(recs: list[dict]) -> dict | None:
@@ -274,9 +292,8 @@ def _fit_margin(recs: list[dict]) -> dict | None:
 
 
 def _fit_total(recs: list[dict]) -> dict | None:
-    """total = a + b x raw rate projection on regular-season games (the raw
-    projection averages offence with defence, which halves every team's
-    deviation; b undoes that), plus the mean playoff shortfall."""
+    """total = a + b x the two sides' total tendencies on regular-season games,
+    plus the mean playoff shortfall."""
     reg = [r for r in recs if r["raw"] is not None and not r["playoff"]]
     if len(reg) < MIN_FIT_GAMES:
         return None
@@ -322,7 +339,7 @@ def _season_rows(games: list[dict], s: int, lines: dict) -> list[tuple]:
     first = _fit_margin(_passes([g for g in games if g["season"] < s], 0.0)["recs"])
     if not first:
         return []
-    recs = _passes([g for g in games if g["season"] <= s], first["hca"] / first["slope"])["recs"]
+    recs = _passes([g for g in games if g["season"] <= s], first["hca"] / first["slope"], lines, first)["recs"]
     train = [r for r in recs if r["season"] < s]
     fm, ft = _fit_margin(train), _fit_total(train)
     sd_win = _fit_sd_win([_mu(r, fm) for r in train], [int(r["margin"] > 0) for r in train])
@@ -374,7 +391,7 @@ def _rated(games: list[dict]) -> tuple[dict, dict, dict]:
     first = _fit_margin(_passes(games, 0.0)["recs"])
     if first is None:
         raise RuntimeError(f"fewer than {MIN_FIT_GAMES} stored NBA games: nothing can be fitted yet")
-    state = _passes(games, first["hca"] / first["slope"])      # the Elo home bonus that agrees with the fitted home court
+    state = _passes(games, first["hca"] / first["slope"], _read_lines(), first)      # the Elo home bonus that agrees with the fitted home court
     return state, _fit_margin(state["recs"]), _fit_total(state["recs"])
 
 
@@ -402,6 +419,7 @@ def build() -> dict:
     for t, s in state["last_season"].items():       # a side yet to play this season gets its summer regression now
         if s < cur_season:
             elo[t] += SEASON_REGRESS * (1505.0 - elo[t])
+            state["tend"][t] += SEASON_REGRESS * (sum(state["tend"].values()) / len(state["tend"]) - state["tend"][t])
     sd_win = stored["sd_win"]
     with_half = [r for r in recs if r["h1"] is not None and r["a1"] is not None]
     hm = np.array([r["h1"] - r["a1"] for r in with_half])
@@ -415,7 +433,7 @@ def build() -> dict:
     lg = float(np.mean([r["total"] for r in recs if not r["playoff"] and r["season"] >= cur_season - 1]))
     seasons = sorted({g["season"] for g in games})
     return {"elo": elo, "hist": state["hist"], "last_played": state["last_played"], "games_this_season": games_this_season,
-            "off": {t: r[0] / r[2] for t, r in state["rate"].items()}, "def": {t: r[1] / r[2] for t, r in state["rate"].items()},
+            "off": {t: r[0] / r[1] for t, r in state["rate"].items()}, "tend": state["tend"],
             "fm": fm, "ft": ft, "sd_win": sd_win, "ev": ev, "lg_total": lg, "fitted": stored["fitted"],
             "model_weight": max(0.0, min(1.0, ev["model_weight"])), "total_weight": max(0.0, min(1.0, ev["total_weight"])),
             "half_share": float(sum(r["h1"] + r["a1"] for r in with_half) / sum(r["total"] for r in with_half)),
@@ -603,8 +621,7 @@ def _numbers(home: str, away: str, neutral: bool, day: dt.date | None, m: dict) 
     gap = m["elo"][home] - m["elo"][away]
     hca = 0.0 if neutral else fm["hca"]
     inj_pts = INJURY_MARGIN * (out_a - out_h)
-    lg = m["lg_total"] / 2
-    raw = (m["off"].get(home, lg) + m["def"].get(away, lg)) / 2 + (m["off"].get(away, lg) + m["def"].get(home, lg)) / 2
+    raw = TOTAL_START + m["tend"][home] + m["tend"][away]
     playoff = bool(g and g["stype"] == 3)
     inj_total = -INJURY_TOTAL * (out_h + out_a)
     return {"rest_h": rest_h, "rest_a": rest_a, "tired": tired, "inj": {home: (inj_h, unav_h), away: (inj_a, unav_a)},
@@ -690,7 +707,7 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
     priced_from = (f"the market line, moved toward our ratings by the weight their record has earned ({m['model_weight']:.0%})"
                    if line is not None else "our ratings, because no market line is posted")
     explain = [
-        {"title": "Rating gap", "text": f"{home} are rated {hc['elo']} and {away} {ac['elo']}. Each Elo point is worth {fm['slope']:.4f} points of margin, "
+        {"title": "Rating gap", "text": f"{home} are rated {hc['elo']} and {away} {ac['elo']}, from every result and every closing line so far. Each rating point is worth {fm['slope']:.4f} points of margin, "
                                         f"fitted on {m['n_games']:,} games, so the gap is worth {rating_pts:+.1f} to the home side."},
         {"title": "Home court, rest and absences", "text": f"Home court adds {x['hca']:.1f} points. A side on the second night of a back-to-back gives up {fm['b2b']:.1f} "
                                                            f"(fitted; here {x['rest_pts']:+.1f}). A player listed Out costs {INJURY_MARGIN:.1%} of his scoring average, the rate measured "
@@ -701,8 +718,8 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
                                         + f"So this page prices from {priced_from}."},
         {"title": "From a number to chances", "text": f"Margins scatter around the number by about {sigma:.1f} points, which gives every spread on this page. Wins and losses fit a "
                                                       f"tighter spread of {win_sigma:.1f} (blowouts stretch the margins, not the results), which gives {fields['win_prob']['home']:.1%} for {home}."},
-        {"title": "The total", "text": f"The two sides' recent scoring and conceding rates project {x['model_total']:.1f} points, after the fitted correction that stops the rates "
-                                       f"shrinking every game toward the league average" + (f" and {abs(ft['playoff']):.1f} points off for playoff pace" if x["playoff"] else "")
+        {"title": "The total", "text": f"Each side carries a total tendency learned from its games' closing totals and results; the two project {x['model_total']:.1f} points"
+                                       + (f", with {abs(ft['playoff']):.1f} points off for playoff pace" if x["playoff"] else "")
                                        + (f"; the books' total is {tline:g}." if tline is not None else ".") + f" Totals scatter by about {total_sigma:.1f} points."},
         {"title": "How good is this?", "text": f"Over {ev['games']:,} games replayed without peeking ({ev['season']}), our ratings picked {ev['accuracy']:.1%} of winners"
                                                + (f" and the closing line {ev['accuracy_market']:.1%}" if "accuracy_market" in ev else "")
@@ -781,7 +798,7 @@ def report() -> dict:
         "notes": [f"An absent player's cost ({INJURY_MARGIN:.1%} of his scoring average) was measured on 2,417 games of 2024-25 and 2025-26 and cannot be "
                   "refitted here because no injury history is stored.",
                   "Player props were measured on 31,535 player-games; against 54,392 sportsbook prop lines the book's number was the better one.",
-                  f"This card was graded on {m['fitted']}; ratings and the fitted slope, home court and rest term move with every result."],
+                  f"This card was graded on {m['fitted']}; ratings and the fitted slope, home court and rest term move with every result and closing line."],
     }
 
 
