@@ -785,27 +785,6 @@ def report() -> dict:
     }
 
 
-# ------------------------------------------------------------------ market
-def grade_odds(key: str | None = None) -> dict:
-    """The NBA Edge board: every posted moneyline, spread and total against
-    the sharp-weighted fair price, with the model as a second opinion."""
-    m = model()
-    fm, ft, ev = m["fm"], m["ft"], m["ev"]
-    weight = {"h2h": 1.0 - m["model_weight"], "spreads": 1.0 - m["model_weight"], "totals": 1.0 - m["total_weight"], "*": 1.0}
-
-    def per_event(event: dict) -> dict | None:
-        try:
-            h, a = _team(event.get("home_team"), m), _team(event.get("away_team"), m)
-        except KeyError:
-            return None
-        x = _numbers(h, a, False, us_day(event.get("commence_time")), m)
-        return margin.edge_spec(event["home_team"], event["away_team"], stats.margin_pmf(x["model_mu"], fm["sd"]),
-                                stats.total_pmf(x["model_total"], ft["sd"]), sigma=ev.get("sd_market", fm["sd"]),
-                                total_sigma=ev.get("sd_total_market", ft["sd"]), market_weight=weight)
-
-    return edge.edges("nba", ["basketball_nba"], "h2h,spreads,totals", key, per_event=per_event, window_h=48)
-
-
 # ------------------------------------------------------------------ player props
 def _ew_means(logs: list[dict]) -> dict:
     """Exponentially weighted mean of each stat and of minutes, the latest game weighted 1."""

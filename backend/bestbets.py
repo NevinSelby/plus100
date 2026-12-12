@@ -1,35 +1,11 @@
-"""Soccer on the market engine: the league table, sportsbook-name matching
-and the soccer Edge board.
-
-The evidence (docs/research/soccer-market-study.md, 33,306 recent matches):
-the closing price beats the model in every league and the best weight on the
-market is 1.00 in every tier and season. So a price is called value only when
-it beats the sharp-weighted fair price (backend/edge.py); the model's own
-probability rides along as a second opinion and sets the grade.
-"""
+"""Soccer names: the league table and matching a sportsbook's or feed's team
+name to our registry."""
 from __future__ import annotations
 
 import difflib
 import re
 
-import numpy as np
-
-from . import edge
 from .data_store import Store, norm_key
-from .model import MAX_GOALS, expected_goals, score_matrix
-
-MARKET_WEIGHT = {"*": 1.0}      # fitted: the market's best weight was 1.00 in every tier, 2019 to 2026
-
-# The Odds API sport key -> (scope, is_neutral_venue)
-SPORT_META = {
-    "soccer_epl": ("club", False), "soccer_uefa_champs_league": ("club", False),
-    "soccer_spain_la_liga": ("club", False), "soccer_germany_bundesliga": ("club", False),
-    "soccer_italy_serie_a": ("club", False), "soccer_france_ligue_one": ("club", False),
-    "soccer_usa_mls": ("club", False), "soccer_mexico_ligamx": ("club", False),
-    "soccer_brazil_campeonato": ("club", False),
-    "soccer_fifa_world_cup": ("intl", True),
-    "soccer_uefa_european_championship": ("intl", True),
-}
 
 # The one league table: registry code -> (Odds API sport key, display name, country, rank).
 # Rank is the display order in fixture rails (1 = first).
@@ -45,27 +21,6 @@ LEAGUE_TO_SPORT = {
     "BRA": ("soccer_brazil_campeonato", "Serie A (Brazil)", "Brazil", 11),
     "MEX": ("soccer_mexico_ligamx", "Liga MX", "Mexico", 12),
 }
-
-
-def sport_key(code: str) -> str | None:
-    return LEAGUE_TO_SPORT[code][0] if code in LEAGUE_TO_SPORT else None
-
-
-def candidate_sports(store: Store, sel_home: str, sel_away: str) -> list[str]:
-    """Narrow the query to the competition(s) this matchup could appear in."""
-    rh = store.registry.get(sel_home)
-    ra = store.registry.get(sel_away)
-    if not rh or not ra:
-        return list(SPORT_META)
-    if rh["scope"] == "intl" and ra["scope"] == "intl":
-        return ["soccer_fifa_world_cup", "soccer_uefa_european_championship"]
-    if rh["scope"] == "club" and ra["scope"] == "club":
-        lh, la = rh["league"], ra["league"]
-        if lh == la and sport_key(lh):
-            return [sport_key(lh), "soccer_uefa_champs_league"]
-        keys = {sport_key(lh), sport_key(la)} - {None}
-        return ["soccer_uefa_champs_league", *sorted(keys)]
-    return list(SPORT_META)
 
 
 ODDSAPI_ALIASES = {
@@ -166,80 +121,3 @@ def resolve_team(store: Store, name: str, scope: str, league: str | None = None)
     if scope == "intl" and (slugged := name.lower().replace(" ", "-") + "@intl") in store.registry:
         return slugged
     return None
-
-
-def _label(market: str, _line, _subject, name: str, point) -> str:
-    if market == "h2h":
-        return name if name == "Draw" else f"{name} win"
-    if market == "totals":
-        return f"{name} {float(point):g} goals"
-    if market == "btts":
-        return f"Both teams score: {name}"
-    return f"{name} {float(point):+g}"
-
-
-def _spec(store: Store, ev: dict) -> dict | None:
-    """What the engine needs to grade one fixture: the model's probability of
-    every 1X2, total, both-teams-score and handicap outcome from its score
-    matrix. None when a side cannot be matched to our data."""
-    scope, neutral = SPORT_META.get(ev.get("sport_key"), ("club", False))
-    home, away = ev.get("home_team") or "", ev.get("away_team") or ""
-    hid, aid = resolve_team(store, home, scope), resolve_team(store, away, scope)
-    if not hid or not aid or hid == aid:
-        return None
-    eg = expected_goals(store, hid, aid, neutral)
-    mat = score_matrix(eg["lambda_home"], eg["lambda_away"])
-    g = np.arange(MAX_GOALS + 1)
-    Hm, Am = np.meshgrid(g, g, indexing="ij")
-
-    def model_prob(market, _line, subject, name, point):
-        if subject is not None:
-            return None
-        if market == "h2h":
-            return {home: float(mat[Hm > Am].sum()), "Draw": float(np.trace(mat)), away: float(mat[Hm < Am].sum())}.get(name)
-        if market == "btts":
-            yes = float(mat[(Hm > 0) & (Am > 0)].sum())
-            return {"Yes": yes, "No": 1 - yes}.get(name)
-        if point is None or float(point) * 2 != round(float(point) * 2):
-            return None                                   # quarter lines split the stake: not priced
-        pt = float(point)
-        if market == "totals" and name in ("Over", "Under"):
-            over, push = float(mat[(Hm + Am) > pt].sum()), float(mat[(Hm + Am) == pt].sum())
-            return (over if name == "Over" else 1 - over - push, push)
-        if market == "spreads" and name in (home, away):
-            diff = (Hm - Am) if name == home else (Am - Hm)
-            return (float(mat[diff + pt > 0].sum()), float(mat[diff + pt == 0].sum()))
-        return None
-
-    return {"model_prob": model_prob, "label": _label, "market_weight": MARKET_WEIGHT,
-            "n_outcomes": lambda market: 3 if market == "h2h" else 2}
-
-
-def edges(key: str | None, store: Store, sel_home: str = "", sel_away: str = "") -> dict:
-    """The soccer Edge board. With no fixture selected: the match-winner price
-    of every league that plays in the next two days (one shared scan a league).
-    With a fixture: free schedule calls locate it, then one shared per-game
-    scan prices 1X2, totals, both teams to score and handicaps (4 credits; 0
-    if no book lists it yet)."""
-    per_event = lambda ev: _spec(store, ev)
-    if not (sel_home and sel_away):
-        return {**edge.edges("soccer", list(SPORT_META), "h2h", key, per_event=per_event), "selected": None}
-    empty = {"sport": "soccer", "bets": [], "watch": [], "fixtures": 0, "all_evaluated": 0, "selected": None, "targeted": None}
-    key = edge.api_key(key)
-    if not key:
-        return {**empty, "error": "no_key", "detail": edge.ERROR_TEXT["no_key"]}
-    left = None
-    for sport in candidate_sports(store, sel_home, sel_away):
-        scope = SPORT_META.get(sport, ("club", False))[0]
-        listed, err, left = edge.odds_get(f"/sports/{sport}/events", {}, key)
-        if err in ("invalid_key", "quota"):
-            return {**empty, "error": err, "detail": edge.ERROR_TEXT[err], "remaining_credits": left}
-        hit = next((e for e in listed or [] if {resolve_team(store, e.get("home_team") or "", scope),
-                                                 resolve_team(store, e.get("away_team") or "", scope)} == {sel_home, sel_away}), None)
-        if hit:
-            out = edge.edges("soccer", [sport], "h2h,totals,btts,spreads", key, per_event=per_event,
-                             window_h=14 * 24, event_id=hit["id"], top=60)
-            return {**out, "targeted": sport,
-                    "selected": {"match": f"{hit['home_team']} vs {hit['away_team']}", "commence": hit.get("commence_time"),
-                                 "bets": out["bets"] + out["watch"]}}
-    return {**empty, "remaining_credits": left, "note": "No sportsbook lists this fixture yet, so no credits were spent."}

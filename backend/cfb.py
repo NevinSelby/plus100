@@ -650,30 +650,7 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
     }
 
 
-# ------------------------------------------------------------------ market and reports
-def grade_odds(key: str | None = None) -> dict:
-    """The college football Edge board: prices against the sharp-weighted fair
-    price; the model is a second opinion."""
-    m = model()
-    ev = m["ev"]
-    weight = {"h2h": 1.0 - m["model_weight"], "spreads": 1.0 - m["model_weight"], "totals": 1.0 - m["total_weight"], "*": 1.0}
-
-    def per_event(event: dict) -> dict | None:
-        try:
-            h, a = _resolve(event.get("home_team"), m), _resolve(event.get("away_team"), m)
-        except KeyError:
-            return None
-        if h not in m["fbs"] or a not in m["fbs"]:
-            return None
-        x = _numbers(h, a, False, m)
-        pmf = stats.margin_pmf(x["model_mu"], x["sd_model"], ev["weights"])
-        tpmf = stats.total_pmf(x["model_total"] or 54.0, ev["sd_total"])
-        return margin.edge_spec(event["home_team"], event["away_team"], pmf, tpmf, sigma=ev["sd_market"], total_sigma=ev["sd_total_market"],
-                                market_weight=weight, key_weights=ev["weights"])
-
-    return edge.edges("cfb", ["americanfootball_ncaaf"], "h2h,spreads,totals", key, per_event=per_event, window_h=10 * 24)
-
-
+# ------------------------------------------------------------------ reports
 def meta() -> dict:
     m = model()
     return {"games": m["n_games"], "data_from": m["data_from"], "data_to": m["data_to"], "season": str(m["season"])}

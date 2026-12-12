@@ -691,29 +691,6 @@ def predict(home: str, away: str, neutral: bool = False, date=None) -> dict:
     return out
 
 
-# ------------------------------------------------------------------ market and reports
-def grade_odds(key: str | None = None) -> dict:
-    """The NFL Edge board: every posted moneyline, spread and total against the
-    sharp-weighted fair price, with the model as a second opinion."""
-    m = model()
-    f = m["fit"]
-    weight = {"h2h": 1.0 - m["model_weight"], "spreads": 1.0 - m["model_weight"], "totals": 1.0 - m["total_weight"], "*": 1.0}
-
-    def per_event(ev: dict) -> dict | None:
-        try:
-            h, a = _resolve(ev.get("home_team"), m), _resolve(ev.get("away_team"), m)
-        except KeyError:
-            return None
-        x = _numbers(h, a, False, m)
-        pmf = stats.margin_pmf(x["model_mu"], f["sigma_model"], f["weights"], True)
-        tpmf = stats.total_pmf(x["model_total"], f["sigma_total_model"])
-        return margin.edge_spec(ev["home_team"], ev["away_team"], pmf, tpmf, sigma=f["sigma_market"],
-                                total_sigma=f["sigma_total_market"], market_weight=weight, key_weights=f["weights"],
-                                allow_zero=True)
-
-    return edge.edges("nfl", ["americanfootball_nfl"], "h2h,spreads,totals", key, per_event=per_event, window_h=7 * 24)
-
-
 # ------------------------------------------------------------------ player props
 # stat -> (column label, usage field that makes a game count, least usage, ESPN prop type id, sportsbook market key)
 PROPS = {"passing_yards": ("PASS", "passingAttempts", 10, "8", "player_pass_yds"),

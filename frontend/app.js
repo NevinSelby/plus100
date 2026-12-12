@@ -14,7 +14,6 @@ const ICONS = {
   divide: FE('<circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8h.01M12 16h.01"/>'),
   bar: FE('<path d="M12 20V10M18 20V4M6 20v-4"/>'),
   check: FE('<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-9 -9"/>'),
-  dollar: FE('<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>'),
 };
 const LOADER = (label) => `<div class="loading"><div class="ball"></div>${label}</div>`;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -122,8 +121,7 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
 };
-/* bankroll is yours to set on the Journal page; 1,000 is only the starting figure stakes are shown against */
-const SET = { bankroll: 1000, kelly: 0.25, oddsFormat: "decimal", ...store.get("plus100.settings.v1", {}) };
+const SET = { oddsFormat: "decimal", ...store.get("plus100.settings.v1", {}) };
 /* the registry the server also serves at /api/sports; this copy paints the page before the server wakes */
 let SPORTS = [
   { id: "soccer", label: "Soccer", kind: "soccer", leagues: [{ id: "soccer", label: "Soccer" }] },
@@ -131,9 +129,8 @@ let SPORTS = [
   { id: "football", label: "Football", kind: "margin", leagues: [{ id: "nfl", label: "NFL", tools: { props: true } }, { id: "cfb", label: "College" }] },
   { id: "tennis", label: "Tennis", kind: "tennis", leagues: [{ id: "tennis", label: "Tennis" }] },
 ];
-/* before four sports the stored value "football" meant soccer */
-const S = { home: null, away: null, prediction: null, run: 0, kickoff: null, meta: {}, metaP: {}, teams: {}, league: null,
-            sport: localStorage.getItem("plus100.sport.v2") || (localStorage.getItem("plus100.sport") === "basketball" ? "basketball" : "soccer"),
+/* sport, league and page come from the address (see route) */
+const S = { home: null, away: null, prediction: null, run: 0, kickoff: null, meta: {}, metaP: {}, teams: {}, sport: null, league: null, page: null,
             theme: localStorage.getItem("plus100.theme") || "auto", dark: false,
             tennis: { tour: "atp", surface: "hard", best_of: 3 } };
 const sportNow = () => SPORTS.find(s => s.id === S.sport) || SPORTS[0];
@@ -154,18 +151,42 @@ const COPY = {
 };
 const fmtOdds = (d) => !(d > 1) ? "–" : SET.oddsFormat === "american"
   ? (d >= 2 ? "+" + Math.round((d - 1) * 100) : "-" + Math.round(100 / (d - 1))) : Number(d).toFixed(2);
-const money = (x) => (x < 0 ? "-" : "") + Math.abs(x).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const whenOf = (iso) => { const t = new Date(iso); return dayOf(t) + " · " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
 
-/* ---- navigation ---- */
-$("#nav").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  $$("#nav button").forEach(x => x.classList.toggle("on", x === b));
-  $$(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + b.dataset.page));
-  if (b.dataset.page === "parlays") loadParlays();
-  if (b.dataset.page === "journal") renderJournal();
-  if (b.dataset.page === "about") renderAbout();
+/* ---- navigation: the address is the state, /<sport>[/<league>][/<page>]; an open matchup rides in history.state ---- */
+const pathFor = (sp, lg, page) => "/" + sp.id + (lg === sp.leagues[0].id ? "" : "/" + lg) + (page === "predict" ? "" : "/" + page);
+function route() {
+  const segs = (location.pathname === "/" ? localStorage.getItem("plus100.home") || "" : location.pathname).split("/").filter(Boolean);
+  const sp = SPORTS.find(s => s.id === segs[0]) || SPORTS[0];
+  const lg = (sp.leagues.find(l => segs.includes(l.id)) || sp.leagues[0]).id;
+  const link = $$("#nav a").find(a => segs.includes(a.dataset.page)) || $("#nav a");
+  const page = link.dataset.page, changed = sp.id !== S.sport || lg !== S.league;
+  Object.assign(S, { sport: sp.id, league: lg, page });
+  history.replaceState(history.state, "", pathFor(sp, lg, page));      // one spelling per page
+  localStorage.setItem("plus100.home", pathFor(sp, lg, "predict"));    // where "/" lands next time
+  if (changed) applySport();
+  drawSwitches();
+  $$(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + page));
+  document.title = [page === "predict" ? "" : link.textContent, leagueLabel(), "Plus100"].filter(Boolean).join(" · ");
+  if (page === "about") renderAbout();
+  const m = page === "predict" && history.state?.m;
+  if (m) {   // Back, Forward or a reload landed on a matchup: put the two sides back and price it again
+    Object.assign(S.tennis, m.tennis); drawTennisOpts();
+    pickTeam("home", m.home, true); pickTeam("away", m.away, true);
+    $("#neutral").checked = m.neutral; S.kickoff = m.kickoff;
+    predictNow();
+  } else if (!$("#matchup").hidden) { S.prediction = null; showMatchup(false); scrollTo(0, S.listY || 0); }
+}
+function go(path) {
+  if (path !== location.pathname || history.state) history.pushState(null, "", path);
+  route(); scrollTo(0, 0);
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-go]");
+  if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;   // a modified click opens a new tab as usual
+  e.preventDefault(); go(a.getAttribute("href"));
 });
+addEventListener("popstate", route);
 
 /* ---- health + meta ---- */
 async function boot() {
@@ -250,7 +271,7 @@ function pickTeam(key, t, keepNeutral, hydrated) {
   $(".dd", slot).hidden = true;
   slot.classList.add("filled");
   setSlotArt(slot, t.logo || t.badge || null, t.sub || "", "");   // never leave the previous side's crest up
-  updateGo(); sweepLabel();
+  updateGo();
   if (S.home && S.away && !keepNeutral)   // real home fixture unless country vs country
     $("#neutral").checked = !t.rich && S.home.scope === "intl" && S.away.scope === "intl";
   // every sport but soccer hands over a fully described side; a swap has nothing new to fetch
@@ -272,7 +293,7 @@ function pickTeam(key, t, keepNeutral, hydrated) {
 }
 const updateGo = () => { $("#go").disabled = $("#swap").disabled = !(S.home && S.away); };
 wireSlot("#slot-home", "home"); wireSlot("#slot-away", "away");
-$("#go").onclick = () => predictNow();
+$("#go").onclick = () => predictNow(true);
 $("#swap").onclick = () => {
   if (!S.home || !S.away) return;
   const keepNeutral = $("#neutral").checked;
@@ -287,7 +308,7 @@ function fxCard(inner, onPick) {
   const card = h("div", "fx", inner + `<div class="go">View matchup &rarr;</div>`);
   card.tabIndex = 0; card.setAttribute("role", "button");
   card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } };
-  card.onclick = () => { onPick(); predictNow(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  card.onclick = () => { onPick(); predictNow(true); };
   return card;
 }
 async function fillRail(load, msgs, cards) {
@@ -311,7 +332,7 @@ async function fillRail(load, msgs, cards) {
     if (!REDUCE) $$(".fx", box).forEach((c, i) => { c.classList.add("a-rise"); c.style.animationDelay = (i * 40) + "ms"; });
   } catch {
     if (lg !== S.league) return;
-    box.innerHTML = ""; box.append(h("div", "mini", msgs.error));
+    box.innerHTML = ""; box.append(h("div", "mini", $("#srvdot").classList.contains("ok") ? msgs.error : "The server is waking up. The schedule appears as soon as it is ready."));
   }
 }
 const dayOf = (ko) => ko.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -379,7 +400,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) load
 /* ---- prediction flow: one request id, one loader, one error path for every sport ---- */
 /* the Games page is a list of fixtures or one matchup, never both */
 const showMatchup = (on) => { $("#list").hidden = on; $("#matchup").hidden = !on; };
-$("#back").onclick = () => showMatchup(false);
+$("#back").onclick = () => history.back();
 async function runPrediction(label, fetcher, render) {
   const out = $("#results"), rid = ++S.run;   // only the latest request may render
   showMatchup(true);
@@ -393,7 +414,11 @@ async function runPrediction(label, fetcher, render) {
     out.innerHTML = `<div class="err">${esc(e.message)}. If the server was asleep, give it a minute and try again.</div>`;
   }
 }
-function predictNow() {
+function predictNow(fresh) {
+  // a newly picked matchup is its own history entry, so the browser's Back returns to the list where it was left
+  const m = { m: { home: S.home, away: S.away, kickoff: S.kickoff, neutral: $("#neutral").checked, tennis: S.tennis } };
+  if (fresh) { S.listY = scrollY; history.pushState(m, ""); scrollTo(0, 0); } else history.replaceState(m, "");
+  document.title = `${S.home.name} v ${S.away.name} · Plus100`;
   const lg = S.league, kind = kindNow();
   if (kind === "soccer") return predictSoccer();
   if (kind === "tennis")
@@ -680,38 +705,28 @@ function openModal(title, sub, body) {
   $(".x", ov).focus();
 }
 
-/* ---- Edge board: best available price against the sharp-weighted fair price ---- */
-const EDGE_SUB = "Every posted price has the sportsbook's margin removed, then the fair price is a weighted median across books with the sharpest book carrying the most weight. A bet is listed only when the best price you can take beats that fair price by enough to matter. Most days most prices do not, and passing is the right move.";
-const stakeOf = (b) => { const p = Math.min(2, (b.stake_pct || 0) * SET.kelly / 0.25); return { pct: p, amount: SET.bankroll * p / 100 }; };
+/* ---- player prop prices: the best price on offer against the sharp-weighted fair price ---- */
 function edgeRow(b) {
-  const st = stakeOf(b), fair = b.p_market > 0 ? 1 / b.p_market : null;
-  const card = h("div", "card betcard" + (b.value ? " good" : ""), `<div class="edgerow">
+  const fair = b.p_market > 0 ? 1 / b.p_market : null;
+  return h("div", "card betcard" + (b.value ? " good" : ""), `<div class="edgerow">
     <div class="grade${b.grade ? "" : " none"}" title="${b.grade ? "A: the market and our model both see it. B: the market sees it. C: the two disagree." : "close, but not a bet"}">${esc(b.grade || "WATCH")}</div>
     <div><div class="o">${esc(b.outcome)}</div><div class="m">${esc(b.match || "")}${b.commence ? " · " + esc(whenOf(b.commence)) : ""}</div></div>
     <div class="px"><b>${fmtOdds(b.odds)}</b><span>${esc(b.book || "")}</span>
       ${b.price_vs_fair_pct != null ? `<div class="e${b.price_vs_fair_pct < 0 ? " negv" : ""}">${b.price_vs_fair_pct >= 0 ? "+" : ""}${b.price_vs_fair_pct}% against fair ${fmtOdds(fair)}</div>` : ""}</div>
     ${(b.reasons || []).length ? `<details class="more why"><summary>Why</summary><ul>${b.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details>` : ""}
     <div class="act">${(b.flags || []).map(f => `<span class="flag">${esc(String(f).replace(/_/g, " "))}</span>`).join("")}
-      ${b.value ? `<span>Stake ${st.pct.toFixed(2)}% of bankroll (${money(st.amount)})</span>` : ""}
-      ${b.playable_to ? `<span>Still a bet down to ${fmtOdds(b.playable_to)}</span>` : ""}
-      <button class="btn sm ghost">Add to journal</button></div></div>`);
-  $("button", card).onclick = (e) => { addJournal(b, st.amount); e.target.textContent = "In your journal"; e.target.disabled = true; };
-  return card;
+      ${b.value ? `<span>Stake ${Math.min(2, b.stake_pct || 0).toFixed(2)}% of bankroll</span>` : ""}
+      ${b.playable_to ? `<span>Still a bet down to ${fmtOdds(b.playable_to)}</span>` : ""}</div></div>`);
 }
-function sweepLabel() {
-  $("#sweep").textContent = S.league === "soccer" && S.home && S.away ? `Price ${S.home.name} v ${S.away.name}` : `Scan ${leagueLabel()} prices`;
-}
-/* shared by the Edge board and the player-prop comparison */
-function renderEdge(out, d, pair) {
+function renderEdge(out, d) {
   out.innerHTML = "";
-  const rows = d.selected?.bets || d.bets || [], watch = d.selected ? [] : d.watch || [];
+  const rows = d.bets || [], watch = d.watch || [];
   if (d.error && !rows.length) { out.append(h("div", "err", esc(d.detail || d.error))); return; }
-  out.append(h("div", "tiles", [[d.fixtures ?? 0, "games priced"], [d.all_evaluated ?? 0, "prices checked"], [(d.bets || []).length, "clear the bar"],
+  out.append(h("div", "tiles", [[d.all_evaluated ?? 0, "prices checked"], [rows.length, "clear the bar"],
     [d.n_books ?? 0, d.n_sharp_books ? "books, one of them sharp" : "books"]].map(([v, l]) => `<div class="tile2"><b>${v}</b><span>${l}</span></div>`).join("")));
   if (!rows.length) out.append(h("div", "card", `<h3 class="sec">${ICONS.bar} Nothing to bet right now</h3><div class="sub" style="margin:0">${esc(d.note
     || (d.fixtures ? "No price beats the fair price by enough to bet. That is the normal state, and passing costs nothing."
-      : pair ? "No sportsbook lists this one yet. Prices usually appear a day or two before the start."
-      : "No sportsbook is listing games in this window yet. Lines usually appear a day or two before the start."))}</div>`));
+      : "No sportsbook lists this one yet. Prices usually appear a day or two before the start."))}</div>`));
   if (rows.length && d.cached && d.cache_age_s > 900)
     out.append(h("div", "caveat", `${ICONS.warn} These prices were read ${Math.round(d.cache_age_s / 60)} minutes ago and lines move. Check the sportsbook now: a price is only still a bet at or above its "still a bet down to" number.`));
   rows.forEach(b => out.append(edgeRow(b)));
@@ -725,104 +740,6 @@ function renderEdge(out, d, pair) {
     d.skipped?.length ? `${d.skipped.length} games skipped` : "", "an edge is a long-run advantage, never a sure thing"].filter(Boolean).join(" · "))));
   if (d.method) out.append(h("div", "mini", esc(d.method)));
   animateIn(out);
-}
-$("#sweep").onclick = async () => {
-  const btn = $("#sweep"), out = $("#marketout"), lg = S.league;
-  btn.disabled = true;   // a scan can spend odds credits; no double-fires
-  out.innerHTML = LOADER("shopping the sportsbooks for prices…");
-  try {
-    const pair = lg === "soccer" && S.home && S.away ? { home: S.home.id, away: S.away.id } : undefined;
-    const d = await api(lg === "soccer" ? "/api/soccer/edges" : `/api/${lg}/edges`, pair);
-    if (lg === S.league) renderEdge(out, d, pair);
-  } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
-  finally { btn.disabled = false; }
-};
-
-/* ---- bet journal: kept on this device only; closing line value is the yardstick ---- */
-const J = { list: store.get("plus100.journal.v1", []), save() { store.set("plus100.journal.v1", this.list); } };
-function addJournal(b, stake) {
-  const ts = Math.floor(Date.now() / 1000);
-  J.list.unshift({ id: `j_${ts}_${Math.random().toString(36).slice(2, 6)}`, ts, sport: b.sport || S.league, event: b.match || "", commence: b.commence || null,
-    market: b.market, selection: b.outcome, line: b.line ?? null, odds: b.odds, book: b.book || "", stake: Math.round(stake * 100) / 100,
-    fair_prob: b.p_market ?? null, model_prob: b.p_model ?? null, edge_pct: b.edge_pct ?? null, grade: b.grade || null,
-    status: "open", closing_odds: null, clv_pct: null, settled_ts: null, note: "" });
-  J.save();
-}
-function renderJournal() {
-  const out = $("#journalout"), L = J.list;
-  const settled = L.filter(x => ["won", "lost", "push"].includes(x.status));
-  const staked = settled.reduce((s, x) => s + x.stake, 0);
-  const profit = settled.reduce((s, x) => s + (x.status === "won" ? x.stake * (x.odds - 1) : x.status === "lost" ? -x.stake : 0), 0);
-  const won = settled.filter(x => x.status === "won").length, lost = settled.filter(x => x.status === "lost").length;
-  const clv = L.filter(x => x.clv_pct != null);
-  const tile = (v, l, cls = "") => `<div class="tile2"><b class="${cls}">${v}</b><span>${l}</span></div>`;
-  const seg = (name, opts, cur) => `<div class="seg" data-set="${name}">${segHTML(opts, cur)}</div>`;
-  out.innerHTML = `<div class="tiles">
-      ${tile(L.length, "bets logged")}${tile(`${won}-${lost}`, "won and lost")}
-      ${tile(staked ? money(profit) : "–", "profit on settled bets", profit > 0 ? "pos" : profit < 0 ? "negv" : "")}
-      ${tile(staked ? (profit / staked * 100).toFixed(1) + "%" : "–", "return on stakes")}
-      ${tile(clv.length ? (clv.reduce((s, x) => s + x.clv_pct, 0) / clv.length).toFixed(1) + "%" : "–", "average closing line value")}
-      ${tile(clv.length ? `${clv.filter(x => x.clv_pct > 0).length} of ${clv.length}` : "–", "beat the closing price")}</div>
-    <div class="card"><h3 class="sec">${ICONS.dollar} Bankroll and display</h3>
-      <div class="setgrid"><label class="fld">Bankroll<input class="field" id="set-bankroll" type="number" min="0" step="50" inputmode="decimal" value="${SET.bankroll}"></label>
-        <div><div class="mini" style="margin:0 0 4px">Share of full Kelly</div>${seg("kelly", [[0.125, "Eighth"], [0.25, "Quarter"], [0.5, "Half"]], SET.kelly)}</div>
-        <div><div class="mini" style="margin:0 0 4px">Odds shown as</div>${seg("oddsFormat", [["decimal", "Decimal"], ["american", "American"]], SET.oddsFormat)}</div></div>
-      <div class="mini">Stakes on the Edge board are a share of Kelly on the fair price, never more than 2% of bankroll on one bet. Quarter Kelly keeps most of the growth with far smaller swings, and survives an edge that is overstated.</div></div>
-    <div class="card"><h3 class="sec">${ICONS.list} Your bets <span class="note">stored on this device only</span></h3>
-      ${L.length ? `<div class="tblwrap"><table class="tbl"><tr><th>Bet</th><th class="n">Price</th><th class="n">Stake</th><th>Closing price</th><th class="n">CLV</th><th>Result</th><th></th></tr>
-        ${L.map(x => `<tr data-id="${esc(x.id)}"><td><b>${esc(x.selection)}</b>${x.grade ? ` <span class="flag">${esc(x.grade)}</span>` : ""}<div class="mini" style="margin:0">${esc(x.event)} · ${esc(x.book)} · ${new Date(x.ts * 1000).toLocaleDateString()}</div></td>
-          <td class="n">${fmtOdds(x.odds)}</td><td class="n">${money(x.stake)}</td>
-          <td><input data-f="closing_odds" type="number" step="0.01" min="1.01" inputmode="decimal" placeholder="decimal" aria-label="Closing price, decimal" value="${x.closing_odds ?? ""}"></td>
-          <td class="n ${x.clv_pct > 0 ? "pos" : x.clv_pct < 0 ? "negv" : ""}">${x.clv_pct != null ? (x.clv_pct > 0 ? "+" : "") + x.clv_pct.toFixed(1) + "%" : "–"}</td>
-          <td><select data-f="status" aria-label="Result">${["open", "won", "lost", "push", "void"].map(s => `<option${s === x.status ? " selected" : ""}>${s}</option>`).join("")}</select></td>
-          <td><button class="btn sm ghost" data-del aria-label="Remove this bet">Remove</button></td></tr>`).join("")}</table></div>`
-      : `<div class="mini" style="margin:0">Nothing logged yet. Use "Add to journal" on an Edge board price to track it here.</div>`}
-      <div class="mini">Closing line value is your price against the last price before the start: (your odds / closing odds - 1). Bettors who beat the close win over time; results alone need thousands of bets to say anything.</div></div>`;
-  $("#set-bankroll", out).onchange = (e) => { SET.bankroll = Math.max(0, Number(e.target.value) || 0); store.set("plus100.settings.v1", SET); };
-  $$(".seg[data-set]", out).forEach(sg => sg.onclick = (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    SET[sg.dataset.set] = sg.dataset.set === "kelly" ? Number(b.dataset.v) : b.dataset.v;
-    store.set("plus100.settings.v1", SET); renderJournal();
-  });
-  $$("tr[data-id]", out).forEach(tr => {
-    const x = L.find(y => y.id === tr.dataset.id);
-    $("[data-f=closing_odds]", tr).onchange = (e) => {
-      const c = Number(e.target.value);
-      x.closing_odds = c > 1 ? c : null; x.clv_pct = c > 1 ? (x.odds / c - 1) * 100 : null; J.save(); renderJournal();
-    };
-    $("[data-f=status]", tr).onchange = (e) => { x.status = e.target.value; x.settled_ts = x.status === "open" ? null : Math.floor(Date.now() / 1000); J.save(); renderJournal(); };
-    $("[data-del]", tr).onclick = () => { J.list = L.filter(y => y !== x); J.save(); renderJournal(); };
-  });
-}
-
-/* ---- parlays ---- */
-async function loadParlays() {
-  const out = $("#parlayout");
-  if (!S.home || !S.away) { out.innerHTML = `<div class="card mini">Pick a match on the Predict page first, then come back here.</div>`; return; }
-  out.innerHTML = LOADER("simulating this match over and over…");
-  try {
-    const d = await api("/api/parlay/suggest", { home: S.home.id, away: S.away.id, neutral: $("#neutral").checked });
-    const list = d.parlays || (Array.isArray(d) ? d : []);
-    $("#parlay-sub").textContent = `True combined chances from ${d.n_sims ? d.n_sims.toLocaleString() + " simulations" : "repeated simulations"} of your selected match. Build the combo in your book and take it only if their payout beats the "take if" number.`;
-    if (!list.length) {
-      out.innerHTML = "";
-      out.append(h("div", "card", `<h3 class="sec">${ICONS.divide} No parlay clears the bar</h3>
-        <div class="sub" style="margin:0">Every combination for this match either ${d.min_prob != null ? `has less than a ${pct(d.min_prob)} real chance` : "is too unlikely to be worth quoting"} or has no fair price worth quoting. Skipping is the right call here.</div>`));
-      return;
-    }
-    const grid = h("div", "duo"); out.innerHTML = ""; out.append(grid);
-    list.forEach(pl => grid.append(h("div", "card", `
-      <div style="color:var(--accent-ink);font-weight:800;font-size:12.5px;margin-bottom:6px">${esc(pl.name)}${pl.n_legs >= 4 ? " · Boost eligible" : ""}</div>
-      <b>${esc(pl.labels.join("  +  "))}</b>
-      <div class="hbar" style="margin-top:10px"><div style="width:${pl.joint_prob*100}%;background:var(--accent)"></div></div>
-      <div class="scores">
-        <div class="sc"><b style="color:var(--accent-ink)">${pct(pl.joint_prob)}</b><span>hits</span></div>
-        <div class="sc"><b>${fmtOdds(pl.fair_odds)}</b><span>fair odds</span></div>
-        <div class="sc"><b style="color:var(--warn)">${fmtOdds(pl.min_quote)}</b><span>take if ≥</span></div>
-      </div>
-      ${pl.correlation_boost > 1.15 ? `<div class="mini">legs reinforce each other ×${pl.correlation_boost} vs independent; books often underpay these</div>` : ""}`)));
-    animateIn(out);
-  } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 
 /* ---- About: what this is, and the current league's report card ---- */
@@ -862,12 +779,16 @@ function clearSlots() {
     setSlotArt(slot, null, "", ""); $(".dd", slot).hidden = true;
   }
   S.prediction = null; S.kickoff = null; $("#results").innerHTML = "";
-  showMatchup(false); updateGo(); sweepLabel();
+  showMatchup(false); updateGo();
 }
 const segHTML = (opts, cur) => opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? "on" : ""}">${esc(l)}</button>`).join("");
 function drawSwitches() {
-  $("#sportsw").innerHTML = SPORTS.map(s => `<button data-s="${s.id}" class="${s.id === S.sport ? "on" : ""}">${esc(s.label)}</button>`).join("");
-  const lgs = sportNow().leagues;
+  const sp = sportNow(), lgs = sp.leagues;
+  $("#brand").href = pathFor(sp, S.league, "predict");
+  $$("#oddssw button").forEach(b => b.classList.toggle("on", b.dataset.v === SET.oddsFormat));
+  $$("#nav a").forEach(a => { const on = a.dataset.page === S.page; a.href = pathFor(sp, S.league, a.dataset.page); a.classList.toggle("on", on); a.ariaCurrent = on ? "page" : null; });
+  // switching sport keeps the page you are on
+  $("#sportsw").innerHTML = SPORTS.map(s => `<a data-go href="${pathFor(s, s.leagues[0].id, S.page)}"${s === sp ? ' class="on" aria-current="true"' : ""}>${esc(s.label)}</a>`).join("");
   $("#leaguesw").hidden = lgs.length < 2;
   $("#leaguesw .seg").innerHTML = segHTML(lgs.map(l => [l.id, l.label]), S.league);
 }
@@ -877,16 +798,11 @@ function drawTennisOpts() {
   $("#opt-bestof").innerHTML = segHTML([[3, "Best of 3"], [5, "Best of 5"]], S.tennis.best_of);
 }
 function applySport() {
-  const sp = sportNow(), kind = sp.kind;
-  const saved = localStorage.getItem("plus100.league." + sp.id);
-  S.league = sp.leagues.some(l => l.id === S.league) ? S.league : sp.leagues.some(l => l.id === saved) ? saved : sp.leagues[0].id;
-  const c = COPY[S.league];
+  const sp = sportNow(), kind = sp.kind, c = COPY[S.league];
   document.documentElement.dataset.sport = sp.id;
-  drawSwitches(); drawTennisOpts(); applyTheme();
+  drawTennisOpts(); applyTheme();
   $("#predict-h1").textContent = c.h1;
-  document.title = `Plus100 · ${leagueLabel()}`;
   $("#railtitle").textContent = c.rail;
-  $("#edge-sub").textContent = EDGE_SUB;
   const narrow = matchMedia("(max-width: 780px)").matches;   // phones: a placeholder that fits the slot
   [["#slot-home", kind === "tennis" ? "PLAYER 1" : "HOME"], ["#slot-away", kind === "tennis" ? "PLAYER 2" : "AWAY"]].forEach(([id, label]) => {
     $("label", $(id)).textContent = label; $("input", $(id)).placeholder = narrow ? c.phShort : c.ph;
@@ -895,16 +811,12 @@ function applySport() {
   $("label.switch").hidden = kind === "tennis";
   $("label.switch .lbl").textContent = c.neutral;
   $("#tennis-opts").hidden = kind !== "tennis";
-  $("#marketout").innerHTML = "";
-  const onPage = $$(".page").find(p => p.classList.contains("on"));
-  if (kind !== "soccer" && onPage?.id === "page-parlays") $$("#nav button")[0].click();
   clearSlots();
   metaCopy();
   leagueMeta().then(metaCopy).catch(() => {});
   S.fixturesSig = null;
   $("#fixtures").innerHTML = LOADER("fetching the schedule…");
   loadFixtures();
-  if (onPage?.id === "page-about") renderAbout();
 }
 /* appearance: every sport has a day and a night palette; Auto follows the system */
 const MQ_DARK = matchMedia("(prefers-color-scheme: dark)");
@@ -921,13 +833,14 @@ $("#themesw").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || b.dataset.theme === S.theme) return;
   S.theme = b.dataset.theme; localStorage.setItem("plus100.theme", S.theme); applyTheme(); rethemeResult();
 });
-$("#sportsw").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b || b.dataset.s === S.sport) return;
-  S.sport = b.dataset.s; localStorage.setItem("plus100.sport.v2", S.sport); applySport();
+$("#oddssw").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || b.dataset.v === SET.oddsFormat) return;
+  SET.oddsFormat = b.dataset.v; store.set("plus100.settings.v1", SET); drawSwitches();
+  S.fixturesSig = null; loadFixtures();      // every price on the page is redrawn in the new format
+  if (S.prediction) predictNow();
 });
 $("#leaguesw").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b || b.dataset.v === S.league) return;
-  S.league = b.dataset.v; localStorage.setItem("plus100.league." + S.sport, S.league); applySport();
+  const b = e.target.closest("button"); if (b) go(pathFor(sportNow(), b.dataset.v, S.page));
 });
 $("#tennis-opts").addEventListener("click", (e) => {
   const b = e.target.closest("button"), box = b?.closest(".seg"); if (!b) return;
@@ -1065,7 +978,7 @@ function renderProps(box, r, q) {
     btn.disabled = true;   // real odds credits are spent on every click
     out.innerHTML = LOADER("shopping the sportsbooks for player prices…");
     try {
-      renderEdge(out, await api(`/api/${S.league}/props/market`, { home: q.home, away: q.away }), true);
+      renderEdge(out, await api(`/api/${S.league}/props/market`, { home: q.home, away: q.away }));
     } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
     finally { btn.disabled = false; }
   };
@@ -1128,6 +1041,6 @@ function renderTennis(out, p) {
   animateIn(out);
 }
 
-/* ---- start: theme and copy for the chosen sport first, then wait for the server ---- */
-applySport();
+/* ---- start: theme and copy for the sport in the address first, then wait for the server ---- */
+route();
 boot();

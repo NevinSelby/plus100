@@ -160,7 +160,7 @@ def markets_from_matrix(mat: np.ndarray) -> dict:
     }
 
 
-# ---------- player shares: one computation for scorers, absences and parlay legs ----------
+# ---------- player shares: one computation for scorers and absences ----------
 # Some goals go to players outside the tracked list, so a list's shares are thinned.
 CLUB_SHARE_SCALE = 0.92     # shot-data list (top 10 by xG share)
 INTL_SHARE_SCALE = 0.85     # recent-scorer list for national teams
@@ -234,163 +234,7 @@ def _absence_factor(store: Store, tid: str, out_players: list[str]) -> tuple[flo
     return max(factor, 0.6), applied
 
 
-# --- same-game parlay legs: each is a boolean condition over (home goals, away goals)
 FIRST_HALF_GOAL_SHARE = 0.456   # fallback only: the store measures its own share
-N_SIMS = 150_000
-MIN_PARLAY_PROB = 0.015         # suggestions below this joint probability are dropped
-
-
-class _MatchSim:
-    """Monte Carlo scoreline draws for one fixture, taken once from the calibrated
-    Dixon-Coles matrix (exact). Half-time splits and scorer legs are layered on
-    lazily with documented approximations (goals split by the measured
-    first-half share, player goals thinned from team goals by share). Every
-    parlay for the fixture is evaluated on the same draws."""
-
-    def __init__(self, store: Store, home: str, away: str, neutral: bool = False,
-                 out_home: list[str] | None = None,
-                 out_away: list[str] | None = None, n: int = N_SIMS):
-        self.store, self.n = store, n
-        self.rng = np.random.default_rng(20260715)
-        self.ids = {"home": home, "away": away}
-        self.regs = {"home": store.registry[home], "away": store.registry[away]}
-        self.names = {s: r["name"] for s, r in self.regs.items()}
-        eg = expected_goals(store, home, away, neutral)
-        lh, la = eg["lambda_home"], eg["lambda_away"]
-        # the same absentees that shape the main prediction shape every parlay leg
-        if out_home:
-            lh *= _absence_factor(store, home, out_home)[0]
-        if out_away:
-            la *= _absence_factor(store, away, out_away)[0]
-        self.lh, self.la = lh, la
-        self.outs = set((out_home or []) + (out_away or []))
-        mat = score_matrix(lh, la)
-        flat = mat.ravel()
-        cells = self.rng.choice(len(flat), size=n, p=flat / flat.sum())
-        self.hg = cells // (MAX_GOALS + 1)
-        self.ag = cells % (MAX_GOALS + 1)
-        self.layers: dict[str, np.ndarray] = {}
-
-    def _first_goal(self) -> tuple[np.ndarray, np.ndarray]:
-        if "first_home" not in self.layers:
-            tot = self.hg + self.ag
-            p_home_first = np.where(tot > 0, self.hg / np.maximum(tot, 1), 0.0)
-            r = self.rng.random(self.n)
-            self.layers["first_home"] = (tot > 0) & (r < p_home_first)
-            self.layers["first_away"] = (tot > 0) & ~self.layers["first_home"]
-        return self.layers["first_home"], self.layers["first_away"]
-
-    def _player_goals(self, side: str, player: str) -> np.ndarray:
-        key = f"pg:{side}:{player}"
-        if key not in self.layers:
-            if player in self.outs:
-                raise ValueError(f"{player} is flagged out of this match")
-            sh = _player_share(self.store, self.ids[side], self.regs[side], player)
-            if sh is None:
-                raise ValueError(f"no data for player: {player}")
-            self.layers[key] = self.rng.binomial(self.hg if side == "home" else self.ag,
-                                                 min(sh, 0.95))
-        return self.layers[key]
-
-    def leg(self, leg: str) -> tuple[str, np.ndarray]:
-        h, a, tot = self.hg, self.ag, self.hg + self.ag
-        nm = self.names
-        simple = {
-            "home": (f"{nm['home']} win", h > a), "draw": ("Draw", h == a),
-            "away": (f"{nm['away']} win", h < a),
-            "btts": ("Both teams score", (h > 0) & (a > 0)),
-            "home_cs": (f"{nm['home']} clean sheet", a == 0),
-            "away_cs": (f"{nm['away']} clean sheet", h == 0),
-        }
-        if leg in simple:
-            return simple[leg]
-        p = leg.split(":")
-        if p[0] in ("o", "u"):                      # o:2.5 / u:3.5 total goals
-            line = float(p[1])
-            return (f"{'Over' if p[0] == 'o' else 'Under'} {line} goals",
-                    tot > line if p[0] == "o" else tot < line)
-        if p[0] in ("home_o", "away_o"):            # home_o:1.5 team goals
-            line = float(p[1])
-            side = "home" if p[0] == "home_o" else "away"
-            arr = h if side == "home" else a
-            return f"{nm[side]} over {line} goals", arr > line
-        if p[0] == "margin":                        # margin:home:2 -> win by 2+
-            side, k = p[1], int(p[2])
-            d = h - a if side == "home" else a - h
-            return f"{nm[side]} win by {k}+", d >= k
-        if p[0] == "first":                         # first:home / first:away
-            first_home, first_away = self._first_goal()
-            return (f"{nm[p[1]]} scores first", first_home if p[1] == "home" else first_away)
-        if p[0] == "scorer":                        # scorer:home:Mohamed Salah
-            side, player = p[1], ":".join(p[2:])
-            return f"{player} to score", self._player_goals(side, player) > 0
-        raise ValueError(f"unknown leg: {leg}")
-
-    def parlay(self, legs: list[str]) -> dict:
-        """Joint probability of all legs on the shared draws, next to the naive
-        product of the marginals, so the correlation between legs is visible."""
-        labels, mask, naive = [], np.ones(self.n, dtype=bool), 1.0
-        for leg in legs:
-            label, m = self.leg(leg)
-            labels.append(label)
-            naive *= float(m.mean())
-            mask &= m
-        joint = float(mask.mean())
-        return {"labels": labels, "joint_prob": round(joint, 4), "fair_odds": fair(joint),
-                "correlation_boost": round(joint / naive, 3) if naive > 1e-9 else None}
-
-
-def suggest_parlays(store: Store, home: str, away: str,
-                    neutral: bool = False,
-                    out_home: list[str] | None = None,
-                    out_away: list[str] | None = None) -> dict:
-    """Auto-build same-game parlay candidates around the model's read of the
-    match. Each comes with true fair odds and the minimum book quote worth
-    taking (fair +5% safety margin for model uncertainty). Players flagged
-    out never headline a suggestion, and every leg is priced with the same
-    absentee-reduced goal expectations as the main prediction."""
-    sim = _MatchSim(store, home, away, neutral, out_home, out_away)
-    favside = "home" if sim.lh >= sim.la else "away"
-    tid, reg = sim.ids[favside], sim.regs[favside]
-    outs_fav = set((out_home or []) if favside == "home" else (out_away or []))
-    top = next((p for p, _ in _team_shares(store, tid, reg) if p not in outs_fav), None)
-
-    T = [
-        ("Banker build", [favside, "o:1.5"]),
-        ("Win & both score", [favside, "btts"]),
-        ("Win & goals", [favside, "o:2.5"]),
-        ("Team firepower", [favside, f"{favside}_o:1.5"]),
-        ("Statement win", [f"margin:{favside}:2", "o:2.5"]),
-        ("Win to nil", [favside, f"{favside}_cs"]),
-        ("Fast start", [f"first:{favside}", favside]),
-        ("Cagey affair", ["draw", "u:2.5"]),
-        ("Goal fest", ["btts", "o:2.5"]),
-    ]
-    if top:
-        T.insert(4, ("Star delivers", [favside, f"scorer:{favside}:{top}"]))
-        T.insert(5, ("Star & goals", [f"scorer:{favside}:{top}", "o:2.5"]))
-        T.insert(6, ("Full script", [favside, f"scorer:{favside}:{top}", "o:2.5"]))
-        T.append(("Boost qualifier (4 legs)",
-                  [favside, "o:1.5", f"scorer:{favside}:{top}", f"first:{favside}"]))
-
-    out = []
-    for name, legs in T:
-        try:
-            r = sim.parlay(legs)
-        except (ValueError, KeyError):
-            continue
-        p = r["joint_prob"]
-        if p < MIN_PARLAY_PROB or not r["fair_odds"]:
-            continue
-        out.append({
-            "name": name, "legs": legs, "labels": r["labels"],
-            "joint_prob": p, "fair_odds": r["fair_odds"],
-            "min_quote": round(r["fair_odds"] * 1.05, 2),
-            "correlation_boost": r["correlation_boost"],
-            "n_legs": len(legs),
-        })
-    out.sort(key=lambda x: -x["joint_prob"])
-    return {"parlays": out, "n_sims": sim.n, "min_prob": MIN_PARLAY_PROB}
 
 
 def predict(store: Store, home: str, away: str, neutral: bool = False,
@@ -420,8 +264,7 @@ def predict(store: Store, home: str, away: str, neutral: bool = False,
         "none": round(p_00, 4),
     }
     # Half-time: goals cluster late, so the first half carries the measured
-    # first-half share of scoring; the parlay legs use the same number, so both
-    # endpoints price half-time identically.
+    # first-half share of scoring.
     h1 = store.first_half_share or FIRST_HALF_GOAL_SHARE
     ht_mat = score_matrix(lh * h1, la * h1)
     hi, hj = np.unravel_index(int(ht_mat.argmax()), ht_mat.shape)

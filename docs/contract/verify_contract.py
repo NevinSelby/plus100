@@ -4,7 +4,7 @@ Usage:  python docs/contract/verify_contract.py [base-url] [sport ...]
         python docs/contract/verify_contract.py http://localhost:8111 nfl cfb
 
 Exercises every endpoint of the named sports (default: all five) and checks
-shapes and invariants. Spends no odds credits: the Edge board endpoints are
+shapes and invariants. Spends no odds credits: the prop price comparison is
 never called here. Exit code 1 if anything fails.
 """
 import json
@@ -242,8 +242,6 @@ def check_soccer() -> None:
     clean_copy(tag, p)
     st, lu = get("/api/lineup", home=g["home_id"], away=g["away_id"])
     chk(st == 200 and len(lu["home"]["players"]) == 11, f"soccer: lineup has 11 chips (known {lu['home'].get('known') if st == 200 else st})")
-    st, par = get("/api/parlay/suggest", home=g["home_id"], away=g["away_id"])
-    chk(st == 200 and isinstance(par, dict) and "parlays" in par and par.get("n_sims"), "soccer: parlays payload shape")
     check_report("soccer")
 
 

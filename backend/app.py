@@ -28,7 +28,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import analysis, bestbets, edge, pl_feed, sports
 from .data_store import DIV_RANK, LEAGUE_NAMES, get_store, norm_key, season_start, slug
-from .model import expected_goals, likely_scorers, predict, suggest_parlays
+from .model import expected_goals, likely_scorers, predict
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGO_CACHE_FILE = ROOT / "data" / "logo_cache.json"
@@ -414,21 +414,6 @@ def _soccer_read(p: dict, home: str, away: str) -> dict:
 
 from pydantic import BaseModel
 
-
-@app.get("/api/parlay/suggest")
-def parlay_suggest(home: str, away: str, neutral: bool = False):
-    _team_or_404(home)
-    _team_or_404(away)
-    if home == away:
-        raise HTTPException(400, "pick two different teams")
-    return suggest_parlays(store, home, away, neutral, out_home=_auto_absences(home), out_away=_auto_absences(away))
-
-
-@app.get("/api/bestbets")
-@app.get("/api/soccer/edges")
-def soccer_edges(key: str = "", home: str = "", away: str = ""):
-    _require_store()
-    return bestbets.edges(key or None, store, home.strip(), away.strip())
 
 
 # football-data short names that TheSportsDB doesn't know under that spelling:
@@ -914,8 +899,8 @@ def soccer_report():
         "method": "The ratings-driven core is replayed on the most recent six months of club matches that carry prices; each match is predicted "
                   "from the ratings as they stood before it. The table grades the home-win chance.",
         "notes": ["Sportsbook prices have their margin removed with the power method.",
-                  "A wider study on 33,306 matches found the closing price ahead of the model in all 32 leagues, which is why the Edge board "
-                  "grades prices against the market and not against the model."],
+                  "A wider study on 33,306 matches found the closing price ahead of the model in all 32 leagues, which is why a price "
+                  "is judged against the market and not against the model."],
     }
 
 
@@ -1168,12 +1153,6 @@ def league_predict(request: Request, league: str, home: str, away: str, neutral:
     return out
 
 
-@app.get("/api/nba/bestbets")          # the path older app builds call
-@app.get("/api/{league}/edges")
-def league_edges(league: str = "nba", key: str = ""):
-    return _run(_league(league).grade_odds, key or None)
-
-
 @app.get("/api/{league}/report")
 def league_report(league: str):
     return _run(_league(league).report)
@@ -1192,6 +1171,11 @@ def index():
     # always revalidate the page itself; versioned ?v= query strings handle JS/CSS
     return FileResponse(ROOT / "frontend" / "index.html",
                         headers={"Cache-Control": "no-cache"})
+
+
+for _s in sports.SPORTS:      # every sport has its own address (/soccer, /football/cfb/edge); the page reads it
+    app.get(f"/{_s}")(index)
+    app.get(f"/{_s}/{{rest:path}}")(index)
 
 
 # ---------- upcoming fixtures (same source as our match history) ----------

@@ -250,8 +250,8 @@ function Root() {
   const [games, setGames] = useState({});
   const game = games[league] || NO_GAME;
   const patchGame = (patch) => setGames((cur) => ({ ...cur, [league]: { ...(cur[league] || NO_GAME), ...patch } }));
-  // Fetched payloads that should survive a tab switch: fixtures rails, NBA teams,
-  // parlays, Edge board scans. Keyed by string; cleared when the server changes.
+  // Fetched payloads that should survive a tab switch: fixtures rails and team lists.
+  // Keyed by string; cleared when the server changes.
   const [cache, setCache] = useState({});
   const cacheSet = (key, value) => setCache((cur) => ({ ...cur, [key]: value }));
   useEffect(() => { setCache({}); }, [server]);
@@ -383,15 +383,12 @@ function Root() {
   };
 
   const TABS = [
-    ["predict", "crosshair", "Predict"],
-    ["bets", "bar-chart-2", "Edge"],
-    ...(sport === "soccer" ? [["parlays", "layers", "Parlays"]] : []),
+    ["predict", "crosshair", "Games"],
     ["settings", "settings", "Settings"],
   ];
   const switchSport = (sp) => {
     if (sp === sport) return;
     springy(); saveSettings({ sport: sp });
-    if (sp !== "soccer" && tab === "parlays") setTab("predict");
   };
 
   const sysScheme = useColorScheme();
@@ -436,8 +433,6 @@ function Root() {
       <TabFade key={tab} style={{ flex: 1 }}>
         {tab === "predict" && (sport === "soccer" ? <PredictScreen {...shared} />
           : sport === "tennis" ? <TennisScreen {...shared} /> : <LeagueScreen key={league} {...shared} />)}
-        {tab === "bets" && <EdgeScreen {...shared} />}
-        {tab === "parlays" && <ParlaysScreen {...shared} />}
         {tab === "settings" && <SettingsScreen {...shared} />}
       </TabFade>
 
@@ -1644,7 +1639,7 @@ function PropsCard({ api, league, nba, patchNba, kitH, kitA, bankroll, kelly }) 
             )}
             {busy && <BallLoader label="Shopping the sportsbooks for prop prices…" />}
             {mk && !busy && (
-              <EdgeResults data={mk} bankroll={bankroll} kelly={kelly} onLog={logBet}
+              <EdgeResults data={mk} bankroll={bankroll} kelly={kelly}
                 emptyNote="The sportsbooks have no prop prices for this game yet." />
             )}
           </>
@@ -2202,29 +2197,14 @@ function TennisScreen({ api, game, patchGame, cache, cacheSet }) {
   );
 }
 
-/* ================= Edge board and bet journal ================= */
+/* ================= player prop prices against the fair price ================= */
 
-const JOURNAL_KEY = "plus100.journal.v1";
-// the one writer of a new journal entry: the Edge board and the props card both log through it
-const logBet = async (b, stake) => {
-  try {
-    const ts = Math.floor(Date.now() / 1000);
-    const list = [{ id: `j_${ts}_${Math.random().toString(36).slice(2, 6)}`, ts, sport: b.sport, event: b.match || "", commence: b.commence || null,
-      market: b.market, selection: b.outcome, line: b.line ?? null, odds: b.odds, book: b.book || "", stake: Math.round(stake * 100) / 100,
-      fair_prob: b.p_market ?? null, model_prob: b.p_model ?? null, edge_pct: b.edge_pct ?? null, grade: b.grade || null,
-      status: "open", closing_odds: null, clv_pct: null, settled_ts: null, note: "" },
-      ...JSON.parse((await AsyncStorage.getItem(JOURNAL_KEY)) || "[]")];
-    await AsyncStorage.setItem(JOURNAL_KEY, JSON.stringify(list));
-    return list;
-  } catch { return null; }
-};
 const stakeOf = (b, bankroll, kelly) => {
   const pct = Math.min(2, (b.stake_pct || 0) * Number(kelly) / 0.25);
   return { pct, amount: Number(bankroll) > 0 ? Number(bankroll) * pct / 100 : null };
 };
 
-function EdgeRow({ b, bankroll, kelly, onLog }) {
-  const [logged, setLogged] = useState(false);
+function EdgeRow({ b, bankroll, kelly }) {
   const st = stakeOf(b, bankroll, kelly);
   const vs = b.price_vs_fair_pct;
   return (
@@ -2253,19 +2233,13 @@ function EdgeRow({ b, bankroll, kelly, onLog }) {
           {b.playable_to ? ` · still a bet down to ${fmtOdds(b.playable_to)}` : ""}
         </Text>
       )}
-      <Pressable disabled={logged} style={[s.detailsBtn, { marginTop: 10 }, logged && { opacity: 0.5 }]}
-        onPress={() => { onLog(b, st.amount || 0); setLogged(true); }}>
-        <Feather name={logged ? "check" : "plus"} size={14} color={C.accent} />
-        <Text style={s.detailsBtnTxt}>  {logged ? "In your journal" : "Add to journal"}</Text>
-      </Pressable>
     </Card>
   );
 }
 
-// Everything under a scan: the tiles, the rows that clear the bar, the near misses, then what the scan cost.
-function EdgeResults({ data, bankroll, kelly, onLog, emptyNote }) {
-  const rows = data.selected?.bets || data.bets || [];
-  const watch = data.selected ? [] : data.watch || [];
+// Everything under a price check: the tiles, the rows that clear the bar, the near misses, then what the check cost.
+function EdgeResults({ data, bankroll, kelly, emptyNote }) {
+  const rows = data.bets || [], watch = data.watch || [];
   if (data.error && rows.length === 0) {
     return (
       <Card>
@@ -2277,9 +2251,8 @@ function EdgeResults({ data, bankroll, kelly, onLog, emptyNote }) {
   return (
     <>
       <View style={s.tileRow}>
-        <StatTile label="games priced" value={`${data.fixtures ?? 0}`} />
         <StatTile label="prices checked" value={`${data.all_evaluated ?? 0}`} />
-        <StatTile label="clear the bar" value={`${(data.bets || []).length}`} color={C.accent} />
+        <StatTile label="clear the bar" value={`${rows.length}`} color={C.accent} />
       </View>
       {rows.length === 0 && (
         <Card>
@@ -2293,9 +2266,9 @@ function EdgeResults({ data, bankroll, kelly, onLog, emptyNote }) {
         <View style={s.caveatRow}><Feather name="alert-triangle" size={13} color={C.warn} />
           <Text style={s.caveat}> These prices were read {Math.round(data.cache_age_s / 60)} minutes ago and lines move. Check the sportsbook now: a price is only still a bet at or above its "still a bet down to" number.</Text></View>
       )}
-      {rows.map((b, i) => <EdgeRow key={i} b={b} bankroll={bankroll} kelly={kelly} onLog={onLog} />)}
+      {rows.map((b, i) => <EdgeRow key={i} b={b} bankroll={bankroll} kelly={kelly} />)}
       {watch.length > 0 && <Text style={s.h3}>Close, but not a bet</Text>}
-      {watch.map((b, i) => <EdgeRow key={`w${i}`} b={b} bankroll={bankroll} kelly={kelly} onLog={onLog} />)}
+      {watch.map((b, i) => <EdgeRow key={`w${i}`} b={b} bankroll={bankroll} kelly={kelly} />)}
       <Text style={[s.axisNote, { marginTop: 10 }]}>
         {[data.n_books != null && `${data.n_books} books${data.n_sharp_books ? ", one of them sharp" : ""}`,
           data.cached ? `prices from ${Math.round((data.cache_age_s || 0) / 60)} minutes ago, shared by every user` : "fresh prices",
@@ -2304,151 +2277,6 @@ function EdgeResults({ data, bankroll, kelly, onLog, emptyNote }) {
       </Text>
       {!!data.method && <Text style={s.axisNote}>{data.method}</Text>}
     </>
-  );
-}
-
-function Journal({ list, save }) {
-  const settled = list.filter((x) => ["won", "lost", "push"].includes(x.status));
-  const staked = settled.reduce((t, x) => t + x.stake, 0);
-  const profit = settled.reduce((t, x) => t + (x.status === "won" ? x.stake * (x.odds - 1) : x.status === "lost" ? -x.stake : 0), 0);
-  const clv = list.filter((x) => x.clv_pct != null);
-  const patch = (id, p) => save(list.map((x) => (x.id === id ? { ...x, ...p } : x)));
-  return (
-    <>
-      <View style={s.tileRow}>
-        <StatTile label="bets logged" value={`${list.length}`} />
-        <StatTile label="return on stakes" value={staked ? `${(profit / staked * 100).toFixed(1)}%` : "–"} color={profit > 0 ? C.pos : profit < 0 ? C.neg : undefined} />
-        <StatTile label="average CLV" value={clv.length ? `${(clv.reduce((t, x) => t + x.clv_pct, 0) / clv.length).toFixed(1)}%` : "–"} />
-      </View>
-      <Text style={s.axisNote}>Closing line value is your price against the last price before the start. Bettors who beat the close win over time; results alone need thousands of bets to say anything. Stored on this phone only.</Text>
-      {list.length === 0 && <Text style={[s.dimTxt, { marginTop: 16 }]}>Nothing logged yet. Use "Add to journal" on a price to track it here.</Text>}
-      {list.map((x) => (
-        <Card key={x.id}>
-          <View style={s.rowBetween}>
-            <Text style={[s.betOutcome, { flexShrink: 1 }]}>{x.selection}</Text>
-            <Text style={[NUM, TNUM, { fontSize: 20, color: C.ink }]}>{fmtOdds(x.odds)}</Text>
-          </View>
-          <Text style={s.axisNote} numberOfLines={1}>{[x.event, x.book, x.stake ? `$${x.stake.toFixed(0)}` : null, new Date(x.ts * 1000).toLocaleDateString()].filter(Boolean).join(" · ")}</Text>
-          <View style={[s.row, { marginTop: 10, gap: 10 }]}>
-            <TextInput style={[s.input, { flex: 1, fontSize: 14, paddingVertical: 8 }]} keyboardType="decimal-pad" placeholder="closing price, decimal"
-              placeholderTextColor={C.muted} defaultValue={x.closing_odds ? String(x.closing_odds) : ""} accessibilityLabel="Closing price, decimal"
-              onEndEditing={(e) => { const c = Number(e.nativeEvent.text); patch(x.id, { closing_odds: c > 1 ? c : null, clv_pct: c > 1 ? (x.odds / c - 1) * 100 : null }); }} />
-            <Text style={[NUM, TNUM, { fontSize: 18, width: 74, textAlign: "right", color: x.clv_pct > 0 ? C.pos : x.clv_pct < 0 ? C.neg : C.muted }]}>
-              {x.clv_pct != null ? `${signed(Number(x.clv_pct.toFixed(1)))}%` : "CLV –"}</Text>
-          </View>
-          <Seg options={[["open", "Open"], ["won", "Won"], ["lost", "Lost"], ["push", "Push"]]} value={x.status}
-            onPick={(v) => patch(x.id, { status: v, settled_ts: v === "open" ? null : Math.floor(Date.now() / 1000) })} />
-          <Pressable style={[s.detailsBtn, { marginTop: 10 }]} onPress={() => save(list.filter((y) => y.id !== x.id))}>
-            <Feather name="trash-2" size={14} color={C.dim} /><Text style={[s.detailsBtnTxt, { color: C.dim }]}>  Remove</Text>
-          </Pressable>
-        </Card>
-      ))}
-    </>
-  );
-}
-
-function EdgeScreen({ api, home, away, bankroll, kelly, league, cache, cacheSet }) {
-  const soccer = league === "soccer";
-  const [view, setView] = useState("board");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const [journal, setJournal] = useState([]);
-  useEffect(() => { AsyncStorage.getItem(JOURNAL_KEY).then((raw) => { if (raw) setJournal(JSON.parse(raw)); }).catch(() => {}); }, []);
-  const saveJournal = (list) => { setJournal(list); AsyncStorage.setItem(JOURNAL_KEY, JSON.stringify(list)).catch(() => {}); };
-  const log = (b, stake) => logBet(b, stake).then((list) => list && setJournal(list));
-  // a scan can spend odds credits, so the last result is kept until the next explicit scan
-  const pair = soccer && home && away;
-  const key = `edge:${league}:${pair ? `${home.id}:${away.id}` : "all"}`;
-  const data = cache[key];
-  const run = async () => {
-    setBusy(true); setErr(""); cacheSet(key, undefined);
-    try {
-      cacheSet(key, await api(soccer ? "/api/soccer/edges" : `/api/${league}/edges`, pair ? { home: home.id, away: away.id } : undefined));
-    } catch (e) { setErr(String(e.message)); }
-    setBusy(false);
-  };
-  const name = { soccer: "soccer", nba: "NBA", nfl: "NFL", cfb: "college football", tennis: "tennis" }[league];
-  return (
-    <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
-      <Text style={s.h2}>Edge board</Text>
-      <Seg options={[["board", "Prices"], ["journal", `My bets${journal.length ? ` (${journal.length})` : ""}`]]} value={view} onPick={setView} />
-      {view === "journal" ? <View style={{ marginTop: 14 }}><Journal list={journal} save={saveJournal} /></View> : (
-        <>
-          <Text style={[s.dimTxt, { marginTop: 12 }]}>
-            Every posted price has the sportsbook's margin removed, then the fair price is a weighted median across books with the sharpest book carrying the most weight. A bet is listed only when the best price you can take beats that fair price by enough to matter. Most days most prices do not, and passing is the right move.
-          </Text>
-          <Pressable style={({ pressed }) => [s.btn, busy && s.btnOff, { marginTop: 14, alignItems: "center" }, pressed && { opacity: 0.8 }]} disabled={busy} onPress={run}>
-            <Text style={s.btnTxt}>{busy ? "Checking prices…" : pair ? `Price ${home.name} v ${away.name}` : `Scan ${name} prices`}</Text>
-          </Pressable>
-          {!!err && <Text style={s.errTxt}>{err}</Text>}
-          {busy && <BallLoader label="Shopping the sportsbooks for prices…" />}
-          {data && !busy && (
-            <>
-              {data.selected && <Text style={s.h3}>{data.selected.match}</Text>}
-              <EdgeResults data={data} bankroll={bankroll} kelly={kelly} onLog={log}
-                emptyNote={pair ? "No sportsbook lists this one yet. Prices usually appear a day or two before the start."
-                  : `No sportsbook is listing ${name} in this window yet. Lines usually appear a day or two before the start.`} />
-            </>
-          )}
-        </>
-      )}
-    </ScrollView>
-  );
-}
-
-/* ================= parlays ================= */
-function ParlaysScreen({ api, home, away, neutral, cache, cacheSet }) {
-  const key = home && away ? `parlay:${home.id}:${away.id}:${neutral}` : null;
-  const data = useCached(cache, cacheSet, key,
-    () => api("/api/parlay/suggest", { home: home.id, away: away.id, neutral }));
-  const parlays = data?.parlays || [];
-
-  return (
-    <ScrollView contentContainerStyle={s.scroll}>
-      <Text style={s.h2}>Parlay builds</Text>
-      {!home || !away ? (
-        <Text style={s.dimTxt}>Pick a match on the Predict tab first.</Text>
-      ) : data?.error ? (
-        <Text style={s.errTxt}>{data.error}</Text>
-      ) : !data ? (
-        <BallLoader label="Simulating this match…" />
-      ) : (
-        <>
-          <Text style={s.dimTxt}>
-            True hit chance from {data.n_sims != null ? `${Number(data.n_sims).toLocaleString()} simulated matches` : "simulated matches"}.
-            Build the combo in your sportsbook and bet ONLY if their payout beats the "take if" number.
-            Apply any 4+ leg boost first.
-          </Text>
-          {parlays.length === 0 && (
-            <Card>
-              <Text style={s.dimTxt}>
-                No parlay clears the bar for this match: every template combo lands under
-                {data.min_prob != null ? ` a ${(data.min_prob * 100).toFixed(1)}%` : " the minimum"} real chance,
-                which is lottery territory. Skipping is the play.
-              </Text>
-            </Card>
-          )}
-          {parlays.map((pl) => (
-            <Card key={pl.name}>
-              <Text style={s.suggName}>{pl.name}
-                {pl.n_legs >= 4 ? "  ·  Boost eligible" : ""}</Text>
-              <Text style={s.betOutcome}>{pl.labels.join("  +  ")}</Text>
-              <View style={{ marginTop: 10 }}><HBar frac={pl.joint_prob} color={C.accent} /></View>
-              <View style={s.tileRow}>
-                <StatTile label="hits" value={`${(pl.joint_prob * 100).toFixed(1)}%`} color={C.accent} />
-                <StatTile label="fair odds" value={fmtOdds(pl.fair_odds)} />
-                <StatTile label="take if ≥" value={fmtOdds(pl.min_quote)} color={C.warn} />
-              </View>
-              {pl.correlation_boost > 1.15 && (
-                <Text style={[s.axisNote, { color: C.market }]}>
-                  legs reinforce each other ×{pl.correlation_boost} vs independent, and books often underpay these
-                </Text>
-              )}
-            </Card>
-          ))}
-        </>
-      )}
-    </ScrollView>
   );
 }
 
@@ -2520,7 +2348,7 @@ function SettingsScreen({ api, server, srv, oddsFormat, bankroll, kelly, saveSet
       <Card>
         <SectionTitle icon="percent">Stake size</SectionTitle>
         <Text style={s.dimTxt}>
-          Stakes on the Edge board are a share of the Kelly stake on the fair price, never more than 2% of bankroll on one bet.
+          Stakes shown beside player prop prices are a share of the Kelly stake on the fair price, never more than 2% of bankroll on one bet.
           A quarter keeps most of the growth with far smaller swings, and survives an edge that is overstated.
         </Text>
         <Seg options={[["0.125", "Eighth"], ["0.25", "Quarter"], ["0.5", "Half"]]} value={kelly} onPick={(v) => saveSettings({ kelly: v })} />
@@ -2852,7 +2680,6 @@ const makeStyles = (C) => { const rad = (n) => Math.round(n * C.rScale); return 
 
   betOutcome: { color: C.ink, fontSize: 16, fontWeight: "700", flexShrink: 1 },
   betLine: { color: C.dim, fontSize: 13.5, marginTop: 8 },
-  suggName: { color: C.accent, fontSize: 12.5, fontWeight: "700", letterSpacing: 0.4, marginBottom: 6 },
 
   segRow: { flexDirection: "row", gap: 8 },
   segBtn: { flex: 1, paddingVertical: 12, borderRadius: rad(12), borderWidth: 1, borderColor: C.line,

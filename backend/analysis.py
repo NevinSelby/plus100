@@ -6,8 +6,7 @@ sportsbook line, then calls build(). Whether that adds up to a pass or a lean
 is decided here, so the tone and the bar are the same in every sport.
 
 A predict page has no price attached, so the strongest verdict it can give is
-"lean". "play" belongs to Edge board rows (backend/edge.py), where a real
-price has cleared the bar.
+"lean".
 """
 from __future__ import annotations
 
@@ -55,7 +54,7 @@ def _verdict(call: str, views: list[dict], level: str, bad: list[str], record: s
     if not live:
         return {"action": "pass", "pick": None, "grade": None, "call": call,
                 "headline": "No market line to compare yet",
-                "why": "Without a sportsbook price there is nothing to bet against. Check the Edge board once lines are posted."}
+                "why": "Without a sportsbook price there is nothing to bet against. Come back once a line is posted."}
     top = max(live, key=lambda v: v["strength"] or 0.0)
     gap = f"{abs(top['gap']):.1f} {top['gap_unit']}"
     tail = f" {record}" if record else ""
@@ -67,7 +66,7 @@ def _verdict(call: str, views: list[dict], level: str, bad: list[str], record: s
                 "headline": "The books' number is the better one here",
                 "why": (f"Our number ({top['ours']}) is {gap} from the books' ({top['books']}), but in this league the model "
                         f"has not beaten the closing line, so the gap is not an edge.{tail} Value here comes from a "
-                        f"sportsbook price that beats the fair price: see the Edge board.")}
+                        f"sportsbook price that beats the fair price, not from the model disagreeing with the books.")}
     if top["stance"] == "disagree" and level != "high":
         return {"action": "pass", "pick": None, "grade": None, "call": call,
                 "headline": "Wide gap: treat it as a warning, not a bet",
@@ -79,7 +78,7 @@ def _verdict(call: str, views: list[dict], level: str, bad: list[str], record: s
     return {"action": "lean", "pick": top["pick"], "grade": None, "call": call,
             "headline": f"Lean: {top['pick']}" if top["pick"] else "A lean, no more",
             "why": (f"Our number ({top['ours']}) is {gap} from the books' ({top['books']}). That is a lean, not a bet: "
-                    f"it only becomes a play if a sportsbook price beats the fair price on the Edge board.{tail}")}
+                    f"it only becomes a bet if a sportsbook price beats the fair price.{tail}")}
 
 
 def build(call: str, factors: list[dict], risks: list[str], good: list[str], bad: list[str],

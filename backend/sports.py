@@ -15,12 +15,12 @@ import importlib
 import threading
 from types import ModuleType
 
-_NO_TOOLS = {"props": False, "parlays": False, "teasers": False}
+_NO_TOOLS = {"props": False, "teasers": False}
 
 SPORTS: dict[str, dict] = {
     "soccer": {"label": "Soccer", "kind": "soccer", "entity": "team",
                "leagues": [{"id": "soccer", "label": "Soccer", "module": None,
-                            "tools": {**_NO_TOOLS, "props": True, "parlays": True}}]},
+                            "tools": {**_NO_TOOLS, "props": True}}]},
     "basketball": {"label": "Basketball", "kind": "margin", "entity": "team",
                    "leagues": [{"id": "nba", "label": "NBA", "module": "nba", "tools": {**_NO_TOOLS, "props": True}}]},
     "football": {"label": "Football", "kind": "margin", "entity": "team",

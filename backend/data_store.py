@@ -191,7 +191,7 @@ def load_club_matches() -> pd.DataFrame:
             "hg": pd.to_numeric(df["FTHG"], errors="coerce"),
             "ag": pd.to_numeric(df["FTAG"], errors="coerce"),
         })
-        # half-time goals: the measured first-half share for HT markets and parlays
+        # half-time goals: the measured first-half share for HT markets
         for src, col in (("HTHG", "hthg"), ("HTAG", "htag")):
             sub[col] = (pd.to_numeric(df[src], errors="coerce").astype("float32")
                         if src in df.columns else np.float32("nan"))

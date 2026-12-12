@@ -2,8 +2,7 @@
 
 A margin league describes a game with two integer distributions: the home
 margin and the total. Given their locations and spreads, this module derives
-every number the prediction shows, and wires the same distributions into the
-market engine, so the page and the Edge board can never disagree.
+every number the prediction shows.
 """
 from __future__ import annotations
 
@@ -51,42 +50,6 @@ def tables(home: str, away: str, mu: float, sigma: float, total_mu: float, total
         fields["key_numbers"] = [{"margin": k, "prob": round(pmf.get(k, 0.0) + pmf.get(-k, 0.0), 4)} for k in key_margins]
     return fields, pmf, tpmf
 
-
-def edge_spec(home: str, away: str, pmf: dict, tpmf: dict, *, sigma: float, total_sigma: float,
-              market_weight: dict, key_weights: dict[int, float] | None = None, allow_zero: bool = False) -> dict:
-    """What backend.edge.grade_event needs to price one game of a margin
-    league: the model's probability of any moneyline, spread or total outcome
-    (from the model's own distributions) and the league's distribution for
-    carrying a market price to a neighbouring line. `home` and `away` are the
-    names the odds feed uses for the two sides."""
-    def model_prob(market, _line, subject, name, point):
-        if subject is not None:
-            return None
-        if market == "h2h":
-            p = stats.win_probability(pmf)
-            return p if name == home else 1 - p if name == away else None
-        if point is None:
-            return None
-        if market.startswith("spreads") and name in (home, away):
-            h, a, push = stats.cover(pmf, point if name == home else -point)
-            return (h if name == home else a, push)
-        if market.startswith("totals") and name in ("Over", "Under"):
-            o, u, push = stats.over_under(tpmf, point)
-            return (o if name == "Over" else u, push)
-        return None
-
-    def line_prob(market, subject, mu, line):
-        if subject is not None:
-            return None
-        if market.startswith("spreads"):
-            h, _a, push = stats.cover(stats.margin_pmf(mu, sigma, key_weights, allow_zero), line)
-            return h / (1 - push) if push < 1 else None
-        if market.startswith("totals"):
-            o, _u, push = stats.over_under(stats.total_pmf(max(mu, 0.0), total_sigma), line)
-            return o / (1 - push) if push < 1 else None
-        return None
-
-    return {"model_prob": model_prob, "line_prob": line_prob, "market_weight": market_weight}
 
 GAP_FLAG = 3.0     # model-versus-close gap, in points, whose record the report cards show
 

@@ -11,25 +11,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#F2F7F0">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=62">
+<link rel="stylesheet" href="/static/style.css?v=63">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="bar">
-    <div class="brand"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#14161A"/><g fill="none" stroke-width="6"><path d="M12.67 10.01A18 18 0 0 1 35.33 10.01" stroke="#40D872"/><path d="M37.99 12.67A18 18 0 0 1 37.99 35.33" stroke="#FF7A1A"/><path d="M35.33 37.99A18 18 0 0 1 12.67 37.99" stroke="#5E9EFD"/><path d="M10.01 35.33A18 18 0 0 1 10.01 12.67" stroke="#BF8FF4"/></g><path d="M24 17v14M17 24h14" stroke="#F8F9FA" stroke-width="6" stroke-linecap="round"/></svg></div><div class="name">Plus100</div></div>
-    <nav class="nav" id="nav">
-      <button data-page="predict" class="on">Games</button>
-      <button data-page="edge">Edge</button>
-      <button data-page="parlays" class="soccer-only">Parlays</button>
-      <button data-page="journal">Journal</button>
-      <button data-page="about">About</button>
+    <a class="brand" id="brand" data-go aria-label="Plus100 home"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#14161A"/><g fill="none" stroke-width="6"><path d="M12.67 10.01A18 18 0 0 1 35.33 10.01" stroke="#40D872"/><path d="M37.99 12.67A18 18 0 0 1 37.99 35.33" stroke="#FF7A1A"/><path d="M35.33 37.99A18 18 0 0 1 12.67 37.99" stroke="#5E9EFD"/><path d="M10.01 35.33A18 18 0 0 1 10.01 12.67" stroke="#BF8FF4"/></g><path d="M24 17v14M17 24h14" stroke="#F8F9FA" stroke-width="6" stroke-linecap="round"/></svg></div><div class="name">Plus100</div></a>
+    <nav class="nav" id="nav" aria-label="Pages">
+      <a data-go data-page="predict">Games</a>
+      <a data-go data-page="about">About</a>
     </nav>
+    <div class="themesw" id="oddssw" role="group" aria-label="Odds format"><button data-v="decimal">2.50</button><button data-v="american">+150</button></div>
     <div class="themesw" id="themesw" role="group" aria-label="Appearance"><button data-theme="auto">Auto</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div>
   </div>
   <div class="bar tabs">
-    <div class="sportsw" id="sportsw" role="tablist" aria-label="Sport"></div>
-    <div class="leaguesw" id="leaguesw" hidden><div class="seg" role="tablist" aria-label="League"></div></div>
+    <nav class="sportsw" id="sportsw" aria-label="Sport"></nav>
+    <div class="leaguesw" id="leaguesw" hidden><div class="seg" role="group" aria-label="League"></div></div>
     <div class="side-foot"><span class="dot" id="srvdot"></span><span id="srvtxt">connecting…</span><span id="datastamp"></span></div>
   </div>
 </header>
@@ -75,34 +73,12 @@
       </div>
     </section>
 
-    <!-- ============ EDGE BOARD ============ -->
-    <section class="page" id="page-edge">
-      <h1>Edge board</h1>
-      <p class="sub" id="edge-sub"></p>
-      <button class="btn" id="sweep"></button>
-      <div id="marketout" style="margin-top:18px"></div>
-    </section>
-
-    <!-- ============ PARLAYS ============ -->
-    <section class="page" id="page-parlays">
-      <h1>Parlay builds</h1>
-      <p class="sub" id="parlay-sub">True combined chances from simulating your selected match. Build the combo in your book and take it only if their payout beats the "take if" number. Pick a match on the Predict page first.</p>
-      <div id="parlayout"></div>
-    </section>
-
-    <!-- ============ JOURNAL ============ -->
-    <section class="page" id="page-journal">
-      <h1>Bet journal</h1>
-      <p class="sub">Log the prices you take and see whether you are beating the closing line. That, not last week's results, is the measure professionals use.</p>
-      <div id="journalout"></div>
-    </section>
-
     <!-- ============ ABOUT ============ -->
     <section class="page" id="page-about">
       <h1>What Plus100 is, and how it has done</h1>
       <div class="card" id="aboutout"></div>
     </section>
   </main>
-<script src="/static/app.js?v=62"></script>
+<script src="/static/app.js?v=63"></script>
 </body>
 </html>

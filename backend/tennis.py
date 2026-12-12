@@ -19,8 +19,7 @@ How a price is made (docs/research/tennis_eval_results.json has the study):
      the data). That gives best-of-five, set scores, first set and games.
 
 No tennis price history is stored, so the model has not been measured against
-the market here. The Edge board therefore grades prices against the sharp
-fair price only and shows the model as a second opinion.
+the market here.
 """
 from __future__ import annotations
 
@@ -37,7 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import analysis, edge, espn, stats
+from . import analysis, espn, stats
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "tennis"
 POINTS_FILE = DATA / "points_fit.json"      # serve-point level and day-form spread per tour, format and surface
@@ -743,36 +742,7 @@ def predict(p1: str, p2: str, surface: str = "hard", best_of: int = 3, tour: str
     }
 
 
-# ------------------------------------------------------------------ market and reports
-def grade_odds(key: str | None = None) -> dict:
-    """The tennis Edge board: match-winner prices of every tournament in play
-    against the sharp fair price. The model is a second opinion only."""
-    m = model()
-    key = edge.api_key(key)
-    listing, err, _left = edge.odds_get("/sports", {}, key) if key else (None, "no_key", None)
-    if err:
-        return {"sport": "tennis", "bets": [], "watch": [], "fixtures": 0, "error": err, "detail": edge.ERROR_TEXT[err]}
-    keys = [s["key"] for s in listing if s.get("active") and s["key"].startswith(("tennis_atp_", "tennis_wta_"))]
-    surfaces = {f["tournament"]: f["surface"] for f in upcoming(7)["fixtures"]}
-
-    def per_event(ev: dict) -> dict | None:
-        tour = "wta" if ev.get("sport_key", "").startswith("tennis_wta") else "atp"
-        try:
-            k1, k2 = _resolve(ev.get("home_team"), tour, m), _resolve(ev.get("away_team"), tour, m)
-        except KeyError:
-            return None
-        title = (ev.get("sport_title") or "").lower()
-        surface = next((s for name, s in surfaces.items() if s and name and any(w in title for w in name.lower().split() if len(w) > 4)), None)
-        p3, _e1, _e2 = _match_prob(k1, k2, SURF_NAME.index(surface) if surface in SURF_NAME else -1, m[tour])
-        home = ev["home_team"]
-        return {"model_prob": lambda market, _line, subject, name, _point: (p3 if name == home else 1 - p3) if market == "h2h" and subject is None else None,
-                "market_weight": {"*": 1.0}}
-
-    if not keys:
-        return {"sport": "tennis", "bets": [], "watch": [], "fixtures": 0, "note": "No tennis tournament has prices posted right now."}
-    return edge.edges("tennis", keys, "h2h", key, per_event=per_event, window_h=48)
-
-
+# ------------------------------------------------------------------ reports
 def meta() -> dict:
     m = model()
     return {"data_from": min(m[t]["first"] for t in TOURS), "data_to": max(m[t]["last"] for t in TOURS),
@@ -788,8 +758,7 @@ def report() -> dict:
                      {"label": "ATP Brier score", "value": f"{a['brier']:.3f}"}, {"label": "WTA Brier score", "value": f"{w['brier']:.3f}"}],
         "calibration": a["calibration"],
         "vs_market": {"available": False, "rows": [],
-                      "note": "No tennis price history is stored, so the model has not been measured against the market here. The Edge board "
-                              "grades prices against the sharp fair price and shows the model as a second opinion."},
+                      "note": "No tennis price history is stored, so the model has not been measured against the market here."},
         "method": "The rating constants were chosen on 2012 to 2019. Every match from 2020 is predicted from earlier matches only, with a "
                   "calibration slope fitted on the three seasons before it.",
         "notes": [f"Log loss {a['log_loss']:.4f} (ATP) and {w['log_loss']:.4f} (WTA) after calibration; {a['log_loss_uncalibrated']:.4f} and "
