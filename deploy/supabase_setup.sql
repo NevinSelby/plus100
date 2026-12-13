@@ -62,6 +62,8 @@ language sql security definer set search_path = public as $$
         group by visitor order by max(ts) desc limit 20) v)
   );
 $$;
+-- it returns visitor addresses: only the server's service key may call it
+revoke execute on function usage_stats() from public, anon, authenticated;
 
 -- the API caches the table layout: reload it so a column added above is seen at once
 notify pgrst, 'reload schema';
