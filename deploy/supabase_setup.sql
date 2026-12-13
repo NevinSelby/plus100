@@ -62,3 +62,6 @@ language sql security definer set search_path = public as $$
         group by visitor order by max(ts) desc limit 20) v)
   );
 $$;
+
+-- the API caches the table layout: reload it so a column added above is seen at once
+notify pgrst, 'reload schema';
