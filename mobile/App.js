@@ -223,6 +223,12 @@ export default function App() {
 }
 
 const SETTINGS_KEY = "plus100.settings.v1";
+// an anonymous random id for this device, so analytics count it once however its network changes
+let VISITOR = "";
+AsyncStorage.getItem("plus100.visitor").then((v) => {
+  VISITOR = v || Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join("");
+  if (!v) AsyncStorage.setItem("plus100.visitor", VISITOR);
+}).catch(() => {});
 const SPORTS = [["soccer", "Soccer"], ["basketball", "Basketball"], ["football", "Football"], ["tennis", "Tennis"]];
 const NO_GAME = { home: null, away: null, neutral: false, date: null, prediction: null, props: null, propsMarket: null };
 
@@ -262,7 +268,7 @@ function Root() {
   const fetchT = (url, ms) => {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), ms);
-    return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+    return fetch(url, { signal: ctrl.signal, headers: VISITOR ? { "X-Visitor": VISITOR } : {} }).finally(() => clearTimeout(t));
   };
 
   const api = async (path, params) => {

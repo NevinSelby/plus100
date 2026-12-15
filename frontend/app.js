@@ -18,10 +18,13 @@ const ICONS = {
 const LOADER = (label) => `<div class="loading"><div class="ball"></div>${label}</div>`;
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+// an anonymous random id for this browser, so analytics count a device once however its network changes
+const VISITOR = localStorage.getItem("plus100.visitor") || (() => { const v = crypto.randomUUID().replace(/-/g, "");
+  localStorage.setItem("plus100.visitor", v); return v; })();
 const api = (p, q) => {
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), 90000);
-  return fetch(p + (q ? "?" + new URLSearchParams(q) : ""), { signal: ctl.signal })
+  return fetch(p + (q ? "?" + new URLSearchParams(q) : ""), { signal: ctl.signal, headers: { "X-Visitor": VISITOR } })
     .then(async r => {
       if (!r.ok) {
         let d = null; try { d = await r.json(); } catch { /* not json */ }

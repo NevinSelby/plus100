@@ -993,8 +993,13 @@ def _client_ip(request: Request) -> str:
 
 
 def _visitor_id(request: Request) -> str:
-    ua = request.headers.get("user-agent", "")[:80]
-    return hashlib.sha256(f"{_client_ip(request)}|{ua}".encode()).hexdigest()[:12]
+    """One device: the anonymous id the site and app keep on the device, so a
+    phone that changes network stays one visitor; address plus browser for a
+    client that sends none (old app builds, crawlers)."""
+    dev = request.headers.get("x-visitor", "")
+    key = f"d|{dev}" if re.fullmatch(r"[a-z0-9]{16,40}", dev) else \
+        f"{_client_ip(request)}|{request.headers.get('user-agent', '')[:80]}"
+    return hashlib.sha256(key.encode()).hexdigest()[:12]
 
 
 @app.middleware("http")

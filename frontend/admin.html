@@ -4,76 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Plus100 · Admin</title>
-<link rel="icon" type="image/png" href="/static/favicon.png?v=2">
-<link rel="stylesheet" href="/static/style.css?v=61">
+<title>Analytics · Plus100</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=5">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=67">
+<script>
+  // the main site's palette and appearance: the last sport visited, light or dark as set there
+  const D = document.documentElement, theme = localStorage.getItem("plus100.theme") || "auto";
+  D.dataset.sport = (localStorage.getItem("plus100.last") || "/soccer").split("/")[1] || "soccer";
+  D.classList.toggle("dark", theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches));
+</script>
 <style>
-  body { background: var(--bg); }
-  .wrap { max-width: 1020px; margin: 0 auto; padding: 40px 24px; }
-  .loginbox { max-width: 380px; margin: 12vh auto 0; }
-  .loginbox input { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px;
-    border: 1.5px solid var(--line); font-size: 15px; background: #F8F9FA; }
-  .loginbox input:focus { outline: none; border-color: var(--accent); }
-  .loginbox .btn { width: 100%; margin-top: 14px; justify-content: center; }
-  .err { color: #D33; font-size: 13.5px; margin-top: 10px; min-height: 18px; }
-  .headrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-  .tiles4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    padding: 18px; }
-  .stat b { font-size: 30px; letter-spacing: -.5px; display: block; }
-  .stat span { color: var(--muted); font-size: 12.5px; }
-  .twocol { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-top: 16px; }
-  @media (max-width: 800px) { .twocol { grid-template-columns: 1fr; } }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px;
-    padding: 8px 10px; border-bottom: 1px solid var(--line); }
-  td { padding: 9px 10px; border-bottom: 1px solid var(--panel2); color: var(--dim); }
-  td.m { color: var(--ink); font-weight: 600; }
-  .bars { display: flex; align-items: flex-end; gap: 6px; height: 130px; margin-top: 14px; }
-  .bcol { flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
-    align-items: center; gap: 3px; height: 100%; }
-  .b1 { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
-  .b2 { width: 100%; background: #8FBFF7; border-radius: 4px 4px 0 0; min-height: 2px; }
-  .bcol { min-width: 0; }
-  .bdate { font-size: 9.5px; color: var(--muted); white-space: nowrap; max-width: 100%; overflow: hidden; min-height: 14px; }
-  .tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .tscroll table { min-width: 480px; }
-  .legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--muted); }
-  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
-  .mini { color: var(--muted); font-size: 12.5px; }
+  .login { max-width: 400px; margin: 8vh auto 0; }
+  .login label { display: block; font-size: 13px; font-weight: 600; color: var(--dim); margin: 14px 0 6px; }
+  .login input { width: 100%; padding: 12px 14px; border-radius: var(--r-ctl); border: 1px solid var(--line-strong);
+    background: var(--panel2); color: var(--ink); font-size: 16px; }
+  .login input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .login .btn { width: 100%; margin-top: 18px; }
+  .chart { position: relative; height: 190px; margin-top: 6px; }
+  .chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .chart .vis { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .chart .area { fill: var(--accent-soft); }
+  .chart .pred { fill: var(--line-strong); opacity: .55; }
+  .chart .hit { fill: transparent; }
+  .chart .hit:hover { fill: var(--accent-soft); }
+  .chart .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .axis { display: grid; grid-template-columns: repeat(30, 1fr); font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .axis span { white-space: nowrap; }
+  .legend { display: flex; gap: 18px; font-size: 12.5px; color: var(--dim); margin-top: 12px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--dim); }
+  .tbl td { color: var(--dim); }
+  .tbl td.strong { color: var(--ink); font-weight: 600; }
+  .kpi .tile2 b { font-size: 34px; }
+  .kpi .tile2.hi { border-color: var(--accent); background: var(--accent-soft); }
 </style>
 </head>
 <body>
-<div class="wrap" id="root"></div>
+<header class="topbar">
+  <div class="bar">
+    <a class="brand" href="/" aria-label="Plus100 home"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#14161A"/><g fill="none" stroke-width="6"><path d="M12.67 10.01A18 18 0 0 1 35.33 10.01" stroke="#40D872"/><path d="M37.99 12.67A18 18 0 0 1 37.99 35.33" stroke="#FF7A1A"/><path d="M35.33 37.99A18 18 0 0 1 12.67 37.99" stroke="#5E9EFD"/><path d="M10.01 35.33A18 18 0 0 1 10.01 12.67" stroke="#BF8FF4"/></g><path d="M24 17v14M17 24h14" stroke="#F8F9FA" stroke-width="6" stroke-linecap="round"/></svg></div><div class="name">Plus100</div></a>
+    <nav class="nav" aria-label="Pages"><a class="on" aria-current="page" href="/admin">Analytics</a><a href="/">Site</a></nav>
+    <button class="back" id="out" style="margin:0" hidden>Sign out</button>
+  </div>
+</header>
+<main class="main"><div class="page on" id="root"></div></main>
 <script>
 const $ = (s, r) => (r || document).querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const num = (n) => Number(n || 0).toLocaleString();
 const TOKEN_KEY = "plus100.admin.token";
+const SPORT = { soccer: "Soccer", nba: "NBA", nfl: "NFL", cfb: "College football", tennis: "Tennis" };
 const root = $("#root");
 
 function loginView(msg) {
-  root.innerHTML = `
-    <div class="card loginbox">
-      <h3 class="sec">Admin sign-in</h3>
-      <input id="u" placeholder="username" autocomplete="username">
-      <input id="p" type="password" placeholder="password" autocomplete="current-password">
-      <button class="btn" id="go">Sign in</button>
-      <div class="err">${msg || ""}</div>
-      <div class="mini">Analytics are collected on this server only, with no third-party trackers.</div>
-    </div>`;
-  const go = async () => {
+  $("#out").hidden = true;
+  root.innerHTML = `<form class="card login" id="f">
+      <h1>Analytics</h1>
+      <p class="sub" style="margin:0">Sign in to see who is using Plus100.</p>
+      <label for="u">Username</label><input id="u" autocomplete="username" required>
+      <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
+      <button class="btn">Sign in</button>
+      <div class="err" role="alert">${esc(msg)}</div>
+    </form>`;
+  $("#f").onsubmit = async (e) => {
+    e.preventDefault();
     try {
-      const r = await fetch("/api/admin/login", { method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: $("#u").value.trim(), password: $("#p").value }) });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || "login failed");
+      if (!r.ok) throw new Error(d.detail || "Sign-in failed.");
       localStorage.setItem(TOKEN_KEY, d.token);
       dash();
-    } catch (e) { loginView(e.message); }
+    } catch (err) { loginView(err.message); }
   };
-  $("#go").onclick = go;
-  $("#p").onkeydown = (e) => { if (e.key === "Enter") go(); };
 }
+
+// last 30 days: visitors as a line over the predictions as columns, each on its own scale (peaks in the legend)
+function chart(days) {
+  const W = 300, H = 100, n = days.length, step = W / n;
+  const vMax = Math.max(1, ...days.map(x => x.visitors)), pMax = Math.max(1, ...days.map(x => x.predictions));
+  const pts = days.map((x, i) => `${(i + .5) * step},${H - x.visitors / vMax * H}`);
+  const cols = days.map((x, i) => `<rect class="pred" x="${i * step + step * .2}" y="${H - x.predictions / pMax * H}" width="${step * .6}" height="${x.predictions / pMax * H}"/>`).join("");
+  const hits = days.map((x, i) => `<rect class="hit" x="${i * step}" y="0" width="${step}" height="${H}"><title>${x.date}: ${x.visitors} visitors, ${x.predictions} predictions</title></rect>`).join("");
+  const grid = [.25, .5, .75].map(f => `<line class="grid" x1="0" x2="${W}" y1="${H * f}" y2="${H * f}"/>`).join("");
+  return `<div class="chart">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Visitors and predictions per day, last 30 days">
+        ${grid}${cols}<polygon class="area" points="${step / 2},${H} ${pts.join(" ")} ${W - step / 2},${H}"/>
+        <polyline class="vis" points="${pts.join(" ")}"/>${hits}</svg></div>
+    <div class="axis">${days.map((x, i) => `<span>${i % 6 === 0 || i === n - 1 ? new Date(x.date + "T12:00Z").toLocaleDateString([], { month: "short", day: "numeric" }) : ""}</span>`).join("")}</div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Visitors (peak ${vMax} a day)</span><span><i style="background:var(--line-strong);opacity:.55"></i>Predictions (peak ${pMax} a day)</span></div>`;
+}
+
+const table = (head, rows, empty) => `<div class="tblwrap"><table class="tbl"><tr>${head.map(([t, n]) => `<th${n ? ' class="n"' : ""}>${t}</th>`).join("")}</tr>
+  ${rows.join("") || `<tr><td colspan="${head.length}" class="mini">${empty}</td></tr>`}</table></div>`;
+const when = (ts) => new Date(ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 async function dash() {
   const tok = localStorage.getItem(TOKEN_KEY);
@@ -81,79 +107,48 @@ async function dash() {
   let d;
   try {
     const r = await fetch("/api/admin/stats", { headers: { "X-Admin-Token": tok } });
-    if (r.status === 401) { localStorage.removeItem(TOKEN_KEY); return loginView("session expired, sign in again"); }
+    if (r.status === 401) { localStorage.removeItem(TOKEN_KEY); return loginView("Your session expired. Sign in again."); }
     d = await r.json();
-    if (!r.ok) { root.innerHTML = `<div class="card loginbox"><h3 class="sec">No analytics to show</h3><div class="err">${d.detail}</div></div>`; return; }
-  } catch (e) { return loginView("server unreachable: " + e.message); }
-
-  const since = new Date(d.since * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-  const maxReq = Math.max(1, ...d.daily.map(x => x.requests));
-  const every = Math.ceil(d.daily.length / 8);   // label at most eight columns so dates never overlap
-  const bars = d.daily.map((x, i) => `
-    <div class="bcol" title="${x.date}: ${x.visitors} visitors, ${x.predictions} predictions, ${x.requests} requests">
-      <div class="b1" style="height:${Math.max(2, x.predictions / maxReq * 100)}%"></div>
-      <div class="b2" style="height:${Math.max(2, x.requests / maxReq * 100)}%"></div>
-      <div class="bdate">${i % every === 0 ? x.date.slice(5) : ""}</div>
-    </div>`).join("");
-  const fmtT = (ts) => new Date(ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-
+    if (!r.ok) { root.innerHTML = `<h1>Analytics</h1><div class="card"><div class="err" style="margin:0">${esc(d.detail)}</div></div>`; return; }
+  } catch (e) { return loginView("The server could not be reached: " + e.message); }
+  $("#out").hidden = false;
+  const since = new Date(d.since * 1000).toLocaleDateString([], { dateStyle: "long" });
+  const sports = Object.entries(d.by_sport || {}).sort((a, b) => b[1] - a[1]);
+  const topSport = Math.max(1, ...sports.map(s => s[1]));
   root.innerHTML = `
-    <div class="headrow">
-      <h1 style="font-size:24px;letter-spacing:-.5px">Plus100 admin</h1>
-      <button class="btn" id="out" style="background:var(--panel);color:var(--dim);border:1px solid var(--line)">Sign out</button>
+    <h1>Analytics</h1>
+    <p class="sub">Everyone who has used Plus100 since ${since}. Updates every minute.</p>
+    <div class="tiles kpi">
+      <div class="tile2 hi"><b>${num(d.unique_visitors)}</b><span>Visitors, all time</span></div>
+      <div class="tile2"><b>${num(d.visitors_30d)}</b><span>Visitors, last 30 days</span></div>
+      <div class="tile2"><b>${num(d.visitors_today)}</b><span>Visitors today</span></div>
+      <div class="tile2"><b>${num(d.total_predictions)}</b><span>Predictions, all time</span></div>
+      <div class="tile2"><b>${d.unique_visitors ? (d.total_predictions / d.unique_visitors).toFixed(1) : "0"}</b><span>Predictions per visitor</span></div>
     </div>
-    <div class="tiles4">
-      <div class="stat"><b>${d.unique_visitors}</b><span>unique visitors, all time</span></div>
-      <div class="stat"><b>${d.total_predictions}</b><span>predictions run, all time</span></div>
-      <div class="stat"><b>${d.total_requests}</b><span>requests served, all time</span></div>
-      <div class="stat"><b style="font-size:16px;margin-top:7px">${since}</b><span>tracking since</span></div>
+    <div class="card"><h2 class="sec">Last 30 days</h2>${chart(d.daily || [])}</div>
+    <div class="duo">
+      <div class="card"><h2 class="sec">Predictions by sport</h2>
+        ${sports.map(([k, n]) => `<div class="pair"><span class="tag">${esc(SPORT[k] || k)}</span>
+          <div class="hbar"><div style="width:${(n / topSport * 100).toFixed(1)}%;background:var(--accent)"></div></div><span class="val">${num(n)}</span></div>`).join("")
+          || '<div class="mini">None yet.</div>'}</div>
+      <div class="card"><h2 class="sec">Most predicted matchups</h2>
+        ${table([["Matchup"], ["Times", 1]], d.top_matchups.map(t => `<tr><td class="strong">${esc(t.matchup)}</td><td class="n">${num(t.n)}</td></tr>`), "None yet.")}</div>
     </div>
-    <div class="card" style="margin-top:16px">
-      <h3 class="sec">All time, by month</h3>
-      <div class="tscroll"><table><tr><th>month</th><th>visitors</th><th>predictions</th><th>requests</th></tr>
-      ${!d.monthly ? "<tr><td colspan=4 class='mini'>Run deploy/supabase_setup.sql in the Supabase SQL editor to see this.</td></tr>"
-        : d.monthly.map(m => `<tr><td class="m">${m.month}</td><td>${m.visitors}</td><td>${m.predictions}</td><td>${m.requests}</td></tr>`).join("")
-        || "<tr><td colspan=4 class='mini'>none yet</td></tr>"}</table></div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <h3 class="sec">Last 30 days</h3>
-      <div class="bars">${bars || '<div class="mini">nothing yet</div>'}</div>
-      <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>predictions</span>
-        <span><span class="sw" style="background:#8FBFF7"></span>all requests</span></div>
-    </div>
-    <div class="twocol">
-      <div class="card">
-        <h3 class="sec">Latest predictions</h3>
-        <div class="tscroll"><table><tr><th>when</th><th>matchup</th><th>venue</th><th>IP</th><th>visitor</th></tr>
-        ${d.recent.map(r => `<tr><td>${fmtT(r.ts)}</td><td class="m">${r.home} v ${r.away}</td>
-          <td>${r.neutral ? "neutral" : "home"}</td>
-          <td style="font-family:monospace;font-size:11.5px">${r.ip || "–"}</td>
-          <td style="font-family:monospace;font-size:11px">${r.visitor}</td></tr>`).join("")
-          || "<tr><td colspan=5 class='mini'>none yet</td></tr>"}</table></div>
-      </div>
-      <div class="card">
-        <h3 class="sec">Most predicted matchups</h3>
-        <div class="tscroll"><table><tr><th>matchup</th><th>times</th></tr>
-        ${d.top_matchups.map(t => `<tr><td class="m">${t.matchup}</td><td>${t.n}</td></tr>`).join("")
-          || "<tr><td colspan=2 class='mini'>none yet</td></tr>"}</table></div>
-      </div>
-    </div>
-    ${(d.visitors && d.visitors.length) ? `
-    <div class="card" style="margin-top:16px">
-      <h3 class="sec">Latest visitors</h3>
-      <div class="tscroll"><table><tr><th>IP</th><th>visitor</th><th>events</th><th>last seen</th></tr>
-      ${d.visitors.map(v => `<tr>
-        <td class="m" style="font-family:monospace;font-size:12.5px">${v.ip || "unknown"}</td>
-        <td style="font-family:monospace;font-size:11px">${v.visitor}</td>
-        <td>${v.n}</td><td>${v.last ? fmtT(v.last) : "–"}</td></tr>`).join("")}</table></div>
-      <div class="mini" style="margin-top:8px">One row per device (same IP with two browsers shows twice). Events older than the ip migration show "unknown".</div>
-    </div>` : ""}
-    <p class="mini" style="margin-top:14px">Every count is read from the database, so it survives restarts and deploys.
-      A visitor is one device (address plus browser). Scripts, crawlers and failed requests are not counted.
-      No third-party trackers; visitor IP addresses are recorded for the site owner.</p>`;
-  $("#out").onclick = () => { localStorage.removeItem(TOKEN_KEY); loginView(); };
+    <div class="card"><h2 class="sec">By month</h2>
+      ${table([["Month"], ["Visitors", 1], ["Predictions", 1], ["Requests", 1]], d.monthly.map(m => `<tr><td class="strong">${new Date(m.month + "-15").toLocaleDateString([], { month: "long", year: "numeric" })}</td>
+        <td class="n">${num(m.visitors)}</td><td class="n">${num(m.predictions)}</td><td class="n">${num(m.requests)}</td></tr>`), "None yet.")}</div>
+    <div class="card"><h2 class="sec">Latest predictions</h2>
+      ${table([["When"], ["Sport"], ["Matchup"], ["Address"]], d.recent.map(r => `<tr><td>${when(r.ts)}</td>
+        <td>${esc(SPORT[r.context] || "Soccer")}</td><td class="strong">${esc(r.home)} v ${esc(r.away)}</td><td class="mono">${esc(r.ip || "not recorded")}</td></tr>`), "None yet.")}</div>
+    <div class="card"><h2 class="sec">Latest visitors</h2>
+      ${table([["Address"], ["Device"], ["Actions", 1], ["Last seen"]], d.visitors.map(v => `<tr><td class="mono">${esc(v.ip || "not recorded")}</td>
+        <td class="mono">${esc(v.visitor)}</td><td class="n">${num(v.n)}</td><td>${when(v.last)}</td></tr>`), "None yet.")}</div>
+    <p class="mini">How this is counted: a visitor is one device that has used the site or the app. The site and app keep an anonymous id on
+      the device so a phone changing networks still counts once; devices that predate it are identified by address and browser.
+      Link previews, crawlers, scripts and failed requests are not counted. Days and months are UTC. No third-party trackers.</p>`;
   clearTimeout(window.__t); window.__t = setTimeout(dash, 60000);
 }
+$("#out").onclick = () => { localStorage.removeItem(TOKEN_KEY); clearTimeout(window.__t); loginView(); };
 dash();
 </script>
 </body>
