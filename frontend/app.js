@@ -158,20 +158,26 @@ const fmtOdds = (d) => !(d > 1) ? "–" : SET.oddsFormat === "american"
 const whenOf = (iso) => { const t = new Date(iso); return dayOf(t) + " · " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
 
 /* ---- navigation: the address is the state, /<sport>[/<league>][/<page>]; an open matchup rides in history.state ---- */
-const pathFor = (sp, lg, page) => "/" + sp.id + (lg === sp.leagues[0].id ? "" : "/" + lg) + (page === "predict" ? "" : "/" + page);
+// the home page has no sport of its own: from it, a sport link goes to that sport's games
+const pathFor = (sp, lg, page) => "/" + sp.id + (lg === sp.leagues[0].id ? "" : "/" + lg) + (page === "predict" || page === "home" ? "" : "/" + page);
 function route() {
-  const segs = (location.pathname === "/" ? localStorage.getItem("plus100.home") || "" : location.pathname).split("/").filter(Boolean);
+  const home = location.pathname === "/";
+  const segs = (home ? localStorage.getItem("plus100.last") || "" : location.pathname).split("/").filter(Boolean);
   const sp = SPORTS.find(s => s.id === segs[0]) || SPORTS[0];
   const lg = (sp.leagues.find(l => segs.includes(l.id)) || sp.leagues[0]).id;
   const link = $$("#nav a").find(a => segs.includes(a.dataset.page)) || $("#nav a");
-  const page = link.dataset.page, changed = sp.id !== S.sport || lg !== S.league;
+  const page = home ? "home" : link.dataset.page, changed = sp.id !== S.sport || lg !== S.league;
   Object.assign(S, { sport: sp.id, league: lg, page });
-  history.replaceState(history.state, "", pathFor(sp, lg, page));      // one spelling per page
-  localStorage.setItem("plus100.home", pathFor(sp, lg, "predict"));    // where "/" lands next time
+  if (!home) {
+    history.replaceState(history.state, "", pathFor(sp, lg, page));    // one spelling per page
+    localStorage.setItem("plus100.last", pathFor(sp, lg, "predict"));  // the sport the Games link opens from home
+  }
   if (changed) applySport();
   drawSwitches();
   $$(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + page));
-  document.title = [page === "predict" ? "" : link.textContent, leagueLabel(), "Plus100"].filter(Boolean).join(" · ");
+  document.title = home ? "Plus100 · Sports predictions, worked out with maths"
+    : [page === "predict" ? "" : link.textContent, leagueLabel(), "Plus100"].filter(Boolean).join(" · ");
+  if (home) renderHome();
   if (page === "about") renderAbout();
   const m = page === "predict" && history.state?.m;
   if (m) {   // Back, Forward or a reload landed on a matchup: put the two sides back and price it again
@@ -203,6 +209,7 @@ async function boot() {
         api("/api/sports").then(d => { SPORTS = d.sports; drawSwitches(); }).catch(() => {});
         leagueMeta().then(metaCopy).catch(() => {});
         S.fixturesSig = null; loadFixtures();   // the rail may have failed while the server was still building
+        if (S.page === "home") { S.homeDone = false; renderHome(); }   // and so may the report cards
         return;
       }
       txt.textContent = "model warming (~2 min)…";
@@ -758,17 +765,29 @@ function reportHTML(r) {
     ${vm.note ? `<p class="sub" style="margin:10px 0 0">${esc(vm.note)}</p>` : ""}
     <p class="mini">${esc(r.method || "")}</p>${(r.notes || []).map(n => `<p class="mini">${esc(n)}</p>`).join("")}`;
 }
+async function renderHome() {
+  if (S.homeDone) return;
+  S.homeDone = true;
+  const lgs = SPORTS.flatMap(sp => sp.leagues.map(l => ({ ...l, sport: sp.label })));
+  $("#hometrack").innerHTML = LOADER("grading every model…");
+  const reps = await Promise.all(lgs.map(l => api(l.id === "soccer" ? "/api/soccer/report" : `/api/${l.id}/report`).catch(() => null)));
+  const ok = lgs.map((l, i) => [l, reps[i]]).filter(([, r]) => r?.headline?.length);
+  $("#hometrack").innerHTML = ok.map(([l, r]) => `<div class="card"><div class="sec">${esc(l.sport === l.label ? l.label : `${l.sport} · ${l.label}`)}</div>
+    <div class="tiles">${r.headline.slice(0, 2).map(t => `<div class="tile2"><b>${esc(t.value)}</b><span>${esc(t.label)}</span></div>`).join("")}</div>
+    <div class="mini">${esc(r.window)} · ${Number(r.n).toLocaleString()} ${l.id === "tennis" ? "matches" : "games"}</div></div>`).join("")
+    || `<div class="mini">The report cards could not be loaded right now. Each sport's About page has its own.</div>`;
+  // the disclaimer, in real numbers: how often our strongest favourites still lost
+  const top = ok.map(([, r]) => r.calibration?.at(-1)).filter(b => b && parseInt(b.bucket) >= 80);
+  const n = top.reduce((a, b) => a + b.n, 0), lost = Math.round(top.reduce((a, b) => a + b.n * (1 - b.actual), 0));
+  if (n) $("#homecal").textContent = `In our own tests, sides we gave 80% or more still lost ${lost.toLocaleString()} of ${n.toLocaleString()} times (${(100 * lost / n).toFixed(1)}%).`;
+  S.homeDone = ok.length === lgs.length;   // a league still building is fetched again on the next visit
+}
 async function renderAbout() {
   const lg = S.league;
   $("#aboutout").innerHTML = `
-    <p class="sub">Plus100 is a statistics tool. It estimates the chance of soccer, basketball, football and tennis outcomes from historical results and compares them with sportsbook prices. It is not a sportsbook, takes no bets, and has no tie to any operator.</p>
     <h3 class="sec">Where an edge really comes from</h3>
     <p class="sub">In every sport we measured, the closing price was a better forecast than our model, and betting the model against it lost money. So the model here is a second opinion, and it prices games and markets that have no line yet. A bet is only ever flagged when a sportsbook's price is better than the fair price worked out from all the books together. That, shopping for the best price, and passing most of the time is how consistent bettors operate.</p>
-    <h3 class="sec">Chances are not certainty</h3>
-    <p class="sub">A 60% chance fails 4 times in 10. Even the strongest flagged bet loses regularly; an edge only shows across many bets. There is no 100% win rate, here or anywhere.</p>
-    <div id="reportbox">${LOADER("grading the model…")}</div>
-    <h3 class="sec" style="margin-top:18px">Play it safe</h3>
-    <p class="sub">Only bet money you can afford to lose. If it stops being fun, call 1-800-GAMBLER: free, confidential, always open. Nothing here is financial advice; you alone decide whether and how much to bet.</p>`;
+    <div id="reportbox">${LOADER("grading the model…")}</div>`;
   try {
     const r = await api(lg === "soccer" ? "/api/soccer/report" : `/api/${lg}/report`);
     if (lg === S.league && $("#reportbox")) $("#reportbox").innerHTML = reportHTML(r);
@@ -788,12 +807,12 @@ function clearSlots() {
 const segHTML = (opts, cur) => opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? "on" : ""}">${esc(l)}</button>`).join("");
 function drawSwitches() {
   const sp = sportNow(), lgs = sp.leagues;
-  $("#brand").href = pathFor(sp, S.league, "predict");
   $$("#oddssw button").forEach(b => b.classList.toggle("on", b.dataset.v === SET.oddsFormat));
   $$("#nav a").forEach(a => { const on = a.dataset.page === S.page; a.href = pathFor(sp, S.league, a.dataset.page); a.classList.toggle("on", on); a.ariaCurrent = on ? "page" : null; });
   // switching sport keeps the page you are on
-  $("#sportsw").innerHTML = SPORTS.map(s => `<a data-go href="${pathFor(s, s.leagues[0].id, S.page)}"${s === sp ? ' class="on" aria-current="true"' : ""}>${esc(s.label)}</a>`).join("");
-  $("#leaguesw").hidden = lgs.length < 2;
+  const pick = S.page !== "home";
+  $("#sportsw").innerHTML = SPORTS.map(s => `<a data-go href="${pathFor(s, s.leagues[0].id, S.page)}"${pick && s === sp ? ' class="on" aria-current="true"' : ""}>${esc(s.label)}</a>`).join("");
+  $("#leaguesw").hidden = lgs.length < 2 || !pick;
   $("#leaguesw .seg").innerHTML = segHTML(lgs.map(l => [l.id, l.label]), S.league);
 }
 function drawTennisOpts() {

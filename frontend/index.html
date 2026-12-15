@@ -11,13 +11,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#F2F7F0">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=65">
+<link rel="stylesheet" href="/static/style.css?v=66">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="bar">
-    <a class="brand" id="brand" data-go aria-label="Plus100 home"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#14161A"/><g fill="none" stroke-width="6"><path d="M12.67 10.01A18 18 0 0 1 35.33 10.01" stroke="#40D872"/><path d="M37.99 12.67A18 18 0 0 1 37.99 35.33" stroke="#FF7A1A"/><path d="M35.33 37.99A18 18 0 0 1 12.67 37.99" stroke="#5E9EFD"/><path d="M10.01 35.33A18 18 0 0 1 10.01 12.67" stroke="#BF8FF4"/></g><path d="M24 17v14M17 24h14" stroke="#F8F9FA" stroke-width="6" stroke-linecap="round"/></svg></div><div class="name">Plus100</div></a>
+    <a class="brand" id="brand" data-go href="/" aria-label="Plus100 home"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#14161A"/><g fill="none" stroke-width="6"><path d="M12.67 10.01A18 18 0 0 1 35.33 10.01" stroke="#40D872"/><path d="M37.99 12.67A18 18 0 0 1 37.99 35.33" stroke="#FF7A1A"/><path d="M35.33 37.99A18 18 0 0 1 12.67 37.99" stroke="#5E9EFD"/><path d="M10.01 35.33A18 18 0 0 1 10.01 12.67" stroke="#BF8FF4"/></g><path d="M24 17v14M17 24h14" stroke="#F8F9FA" stroke-width="6" stroke-linecap="round"/></svg></div><div class="name">Plus100</div></a>
     <nav class="nav" id="nav" aria-label="Pages">
       <a data-go data-page="predict">Games</a>
       <a data-go data-page="about">About</a>
@@ -40,6 +40,44 @@
 </header>
 
   <main class="main" id="main">
+    <!-- ============ HOME ============ -->
+    <section class="page" id="page-home">
+      <h1>Sports predictions, worked out with maths</h1>
+      <p class="sub lead">Plus100 is a mathematical and statistical prediction system. For every soccer, basketball, American football and tennis game it works out the chance of each outcome, the fair price that chance is worth, and the reasons behind it. No tipsters and no gut feel: every number comes from data and a model that is tested against real results.</p>
+      <div class="sportcards">
+        <a class="card" data-go href="/soccer"><b>Soccer</b><span>Club and international matches worldwide: result, goals, exact score, scorers.</span></a>
+        <a class="card" data-go href="/basketball"><b>Basketball</b><span>Every NBA game: win chance, spread, total and player props.</span></a>
+        <a class="card" data-go href="/football"><b>Football</b><span>NFL and college: spread, total, key numbers, teasers and player props.</span></a>
+        <a class="card" data-go href="/tennis"><b>Tennis</b><span>ATP and WTA: who wins, set scores and games, by surface.</span></a>
+      </div>
+
+      <h2 class="sec">How a prediction is made</h2>
+      <ol class="steps">
+        <li class="card"><b>Rate every side</b><span>Ratings are replayed through every result on record: Elo ratings for soccer and basketball, an overall and a per-surface rating for tennis players, points-based team and quarterback ratings for the NFL, and opponent-adjusted ratings refitted each week for college football.</span></li>
+        <li class="card"><b>Read the market</b><span>Sportsbook prices are collected and their built-in margin removed, leaving the market's fair chance. In every sport we tested, the closing line was the most accurate forecast available, so when a line exists the game is priced from it and our model sits beside it as a second opinion.</span></li>
+        <li class="card"><b>Adjust for this game</b><span>Injuries and absences, rest and back-to-backs, home advantage, weather, the starting quarterback, the surface and the match length. Each adjustment has a size measured from past games, not guessed.</span></li>
+        <li class="card"><b>Build the full distribution</b><span>Goals, points, margins and sets are modelled as complete probability distributions: a Poisson goal model for soccer, margins weighted toward the key numbers 3 and 7 for football, point-by-point recursion for tennis. Spread, total, exact score and winning margin all come from the same distribution, so they never contradict each other.</span></li>
+        <li class="card"><b>Grade it honestly</b><span>Every model is tested walk-forward: each past game is predicted using only what was known before it, then checked against what happened and against the sportsbooks. The results are published below and on every sport's About page.</span></li>
+        <li class="card"><b>Only bet on value</b><span>When sportsbook prices are compared, a price is flagged only when it beats the fair price by a set margin, with stakes sized at a quarter of the Kelly criterion. Most of the time the honest answer is no bet.</span></li>
+      </ol>
+
+      <h2 class="sec">How it has done</h2>
+      <p class="sub">Measured on past games the model had never seen. "Picked" means the side we made favourite won.</p>
+      <div class="track" id="hometrack"></div>
+
+      <h2 class="sec">Read this before you bet</h2>
+      <div class="card warnbox">
+        <p><b>A 90% chance still loses 1 time in 10.</b> Plus100 gives probabilities, not promises. A favourite at 70% is expected to lose about 3 games in every 10, and it will, sometimes several in a row. <span id="homecal"></span></p>
+        <ul>
+          <li>No prediction is guaranteed, and no system wins every bet. Past accuracy does not guarantee future results.</li>
+          <li>The sportsbooks' own prices were slightly more accurate than our model in our tests. Treat every number here as information, not a tip.</li>
+          <li>Plus100 is for information and entertainment only. It is not betting, financial or investment advice, it takes no bets, and it has no tie to any sportsbook.</li>
+          <li>You alone decide whether and how much to bet, and you are responsible for the outcome. Only bet money you can afford to lose, and only where it is legal for you.</li>
+          <li>If betting stops being fun, call 1-800-GAMBLER: free, confidential, always open.</li>
+        </ul>
+      </div>
+    </section>
+
     <!-- ============ PREDICT (sport-specific copy is set by applySport in app.js) ============ -->
     <section class="page on" id="page-predict">
       <div id="list">
@@ -82,10 +120,11 @@
 
     <!-- ============ ABOUT ============ -->
     <section class="page" id="page-about">
-      <h1>What Plus100 is, and how it has done</h1>
+      <h1>How it has done</h1>
       <div class="card" id="aboutout"></div>
     </section>
   </main>
-<script src="/static/app.js?v=65"></script>
+  <footer class="foot">Plus100 gives probabilities, not promises: a 90% chance still loses 1 time in 10. For information and entertainment only, not betting or financial advice. You are responsible for your own bets. 21+ and only where legal. Gambling problem? Call 1-800-GAMBLER.</footer>
+<script src="/static/app.js?v=66"></script>
 </body>
 </html>

@@ -289,14 +289,14 @@ Soccer in every user-visible string.
 
 ### 9.1 Storage
 Web `localStorage`: `plus100.theme` (`auto` | `light` | `dark`, for every
-sport), `plus100.settings.v1` (`{oddsFormat}`), `plus100.home` (the sport page
-`/` opens). The sport and league live in the address, not in storage.
+sport), `plus100.settings.v1` (`{oddsFormat}`), `plus100.last` (the last
+sport page, which the Games link opens from home). The sport and league live in the address.
 Mobile `AsyncStorage`: `plus100.settings.v1` (`v: 2` marks the four-sport
 values; adds `footballLeague`, `bankroll` and `kelly` for prop price stakes;
 `appearance` is global).
 
 ### 9.2 Addresses (web)
-`/<sport>[/<league>][/about]`, e.g. `/football/cfb`. An open matchup is a
+`/` is the home page; `/<sport>[/<league>][/about]`, e.g. `/football/cfb`. An open matchup is a
 history entry on the sport's address, so Back returns to the list.
 
 ### 9.3 Design
