@@ -605,3 +605,7 @@ html:not(.dark) .proof .big { color: color-mix(in srgb, var(--c) 60%, var(--ink)
 .foot { max-width: 1220px; margin: 0 auto; padding: 18px 30px 40px; border-top: 1px solid var(--line);
   font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .sportcards a:hover { transform: none; } }
+.maker { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 34px; }
+#page-home .maker .sec, .maker .sub { margin: 0; }
+.maker .sub { margin-top: 6px; }
+.maker .btn { text-decoration: none; }
