@@ -566,9 +566,20 @@ details.fold > summary::after { margin-left: auto; }
 #page-home h2.sec { margin-top: 34px; }
 .lead { font-size: 16.5px; color: var(--ink); }
 .sportcards, .steps, .record { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.sportcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* the four sports, two by two */
 .sportcards .card, .steps .card, .record .card { margin: 0; }
-.sportcards a { text-decoration: none; color: var(--ink); transition: border-color .15s, transform .15s; }
-.sportcards a:hover { border-color: var(--accent); transform: translateY(-2px); }
+.sportcards a { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 16px; align-content: start;
+  text-decoration: none; color: var(--ink); transition: border-color .15s, transform .15s; }
+.sportcards a:hover { border-color: var(--c); transform: translateY(-2px); }
+/* each sport's icon in its colour from the brand mark, on a tint of the same colour */
+.sportcards .ic { grid-row: span 2; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+  color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.sportcards .ic svg { width: 30px; height: 30px; }
+@media (max-width: 520px) {   /* phones keep two by two, icon above the words */
+  .sportcards a { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .sportcards .ic { grid-row: auto; width: 44px; height: 44px; margin-bottom: 12px; }
+  .sportcards span { font-size: 13px; }
+}
 .sportcards b, .steps b { display: block; font-size: 17px; margin-bottom: 6px; }
 .sportcards span, .steps span { color: var(--dim); font-size: 14px; }
 .steps { list-style: none; counter-reset: step; }
