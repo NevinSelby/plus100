@@ -8,8 +8,10 @@ per-player histories and evaluation tallies stay in memory.
 
 How a price is made (docs/research/tennis_eval_results.json has the study):
   1. Every player carries an all-surface rating and one per surface (hard,
-     clay, grass). The prediction blends them 60/40. The update gain falls as
-     a player's match count grows and is reset after a long layoff.
+     clay, grass). The prediction blends them 60/40 (70/30 for the WTA). Each
+     update is scaled by the winner's share of games, so a 6-1 6-0 win moves
+     ratings more than a 7-6 7-6 one. The update gain falls as a player's match
+     count grows and is reset after a long layoff.
   2. The rating gap gives a raw probability; its log-odds are multiplied by a
      slope fitted on the three seasons before the current one, so the number
      published is calibrated on best-of-three matches it has never seen.
@@ -56,9 +58,12 @@ MATCH_COLS = ["date", "eid", "yr", "rnd", "bo", "st", "wid", "lid", "score"]
 # Rating constants, chosen on seasons 2012 to 2019 and tested on 2020 onward
 # (assumptions in the sense that the build does not refit them).
 K0, K_OFF, K_SHAPE = 200.0, 20.0, 0.4     # gain = K0 / (matches + K_OFF) ** K_SHAPE
-SURFACE_WEIGHT = 0.4                      # share of the surface rating in the prediction
+SURFACE_WEIGHT = {"atp": 0.4, "wta": 0.3}  # share of the surface rating in the prediction, per tour
 LAYOFF_DAYS, LAYOFF_CAP = 180, 20         # after this long away the match counter is capped, so the gain rises again
-STRAIGHT_SETS = 0.3                       # a straight-sets win moves ratings a little more
+# Each update is scaled by 1 + GAMES_SHARE * (winner's share of games - 0.58) / 0.08: margin of victory in
+# games (Angelini, Candila & De Angelis 2022). Chosen with the WTA weight on 2012-19; on 2020-26 log loss fell
+# 0.0056 +/- 0.0011 (WTA, 65.5% -> 66.4% right) and 0.0014 +/- 0.0012 (ATP) against the old straight-sets rule.
+GAMES_SHARE = 0.6
 START_RATING = 1500.0
 EVAL_FROM = 2020                          # first season not used to choose the constants above
 SLOPE_WINDOW = 3                          # seasons of best-of-three matches behind each calibration slope
@@ -284,8 +289,9 @@ def _walk(tour: str, on_match=None, resume: dict | None = None) -> dict:
                 info[k]["pids"].add(pid)
             a, b = P[ks[0]], P[ks[1]]
             ra, rb = a[0], b[0]
-            ea = (1 - SURFACE_WEIGHT) * ra + SURFACE_WEIGHT * a[1][s] if s >= 0 else ra
-            eb = (1 - SURFACE_WEIGHT) * rb + SURFACE_WEIGHT * b[1][s] if s >= 0 else rb
+            w_s = SURFACE_WEIGHT[tour]
+            ea = (1 - w_s) * ra + w_s * a[1][s] if s >= 0 else ra
+            eb = (1 - w_s) * rb + w_s * b[1][s] if s >= 0 else rb
             sets = _parse_sets(r["score"])
             if on_match:
                 on_match(r, 1 / (1 + 10 ** (-(ea - eb) / 400)), {"surf": s, "sets": sets, "a": a, "b": b, "day": day, "event": e})
@@ -295,8 +301,9 @@ def _walk(tour: str, on_match=None, resume: dict | None = None) -> dict:
                 continue
             mult = 1.0
             if r["st"] == "F" and sets:
-                sw = sum(1 for x, y in sets if x > y)
-                mult += STRAIGHT_SETS * ((2 * sw - len(sets)) / len(sets) - 0.5)
+                gw, gl = sum(x for x, _ in sets), sum(y for _, y in sets)
+                if gw + gl:
+                    mult += GAMES_SHARE * (gw / (gw + gl) - 0.58) / 0.08
             po = 1 / (1 + 10 ** (-(ra - rb) / 400))
             a[0] = ra + K0 / (a[2] + K_OFF) ** K_SHAPE * mult * (1 - po)
             b[0] = rb - K0 / (b[2] + K_OFF) ** K_SHAPE * mult * (1 - po)
@@ -624,11 +631,11 @@ def h2h(k1: str, k2: str, tour: str, m: dict, n: int = 8) -> list[dict]:
 
 
 # ------------------------------------------------------------------ prediction
-def _match_prob(k1: str, k2: str, surf: int, t: dict) -> tuple[float, float, float]:
+def _match_prob(k1: str, k2: str, surf: int, t: dict, tour: str) -> tuple[float, float, float]:
     """(calibrated best-of-three probability for player 1, blended rating 1, blended rating 2)."""
-    a, b = t["P"][k1], t["P"][k2]
-    ea = (1 - SURFACE_WEIGHT) * a[0] + SURFACE_WEIGHT * a[1][surf] if surf >= 0 else a[0]
-    eb = (1 - SURFACE_WEIGHT) * b[0] + SURFACE_WEIGHT * b[1][surf] if surf >= 0 else b[0]
+    a, b, w = t["P"][k1], t["P"][k2], SURFACE_WEIGHT[tour]
+    ea = (1 - w) * a[0] + w * a[1][surf] if surf >= 0 else a[0]
+    eb = (1 - w) * b[0] + w * b[1][surf] if surf >= 0 else b[0]
     return _sigmoid(t["slope"] * (ea - eb) / 400 * math.log(10)), ea, eb
 
 
@@ -639,7 +646,7 @@ def predict(p1: str, p2: str, surface: str = "hard", best_of: int = 3, tour: str
     surface = surface if surface in SURF_NAME else "hard"
     surf = SURF_NAME.index(surface)
     bo = 5 if int(best_of) == 5 else 3
-    p3, e1, e2 = _match_prob(k1, k2, surf, t)
+    p3, e1, e2 = _match_prob(k1, k2, surf, t, tour)
     mu, sigma = _group(m["fit"], tour, bo, surf)
     flip = p3 < 0.5
     o = _outcomes(round(max(p3, 1 - p3), 3), mu, sigma, bo)
@@ -710,7 +717,7 @@ def predict(p1: str, p2: str, surface: str = "hard", best_of: int = 3, tour: str
     hold = _game(mu)
     explain = [
         {"title": "Ratings", "text": f"Every result moves two ratings: one across all surfaces and one for the surface played. {n1name} is rated {c1['elo']} overall and "
-                                     f"{s1['elo_surface']} on {surface}; {n2name} {c2['elo']} and {s2['elo_surface']}. The prediction uses 60% overall and 40% surface: "
+                                     f"{s1['elo_surface']} on {surface}; {n2name} {c2['elo']} and {s2['elo_surface']}. The prediction uses {100 - 100 * SURFACE_WEIGHT[tour]:.0f}% overall and {100 * SURFACE_WEIGHT[tour]:.0f}% surface: "
                                      f"{e1:.0f} against {e2:.0f}."},
         {"title": "From ratings to a match", "text": f"The gap gives a raw chance, then its log-odds are multiplied by {t['slope']:.2f}, the slope that best fitted the previous "
                                                      f"{SLOPE_WINDOW} seasons of best-of-three matches. That makes {n1name} {p3:.1%} to win over three sets."},

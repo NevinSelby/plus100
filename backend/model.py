@@ -16,7 +16,7 @@ import math
 
 import numpy as np
 
-from .data_store import ELO_HOME_ADV_CLUB, ELO_HOME_ADV_INTL, Store
+from .data_store import ELO_HOME_ADV_CLUB, ELO_HOME_ADV_INTL, Store, goal_curve
 
 MAX_GOALS = 10
 _FACT = np.array([math.factorial(i) for i in range(MAX_GOALS + 1)], dtype=float)
@@ -73,8 +73,9 @@ def expected_goals(store: Store, home: str, away: str, neutral: bool) -> dict:
         a = c = (fit["a"] + fit["c"]) / 2
     # club goals sit at the two leagues' own recent scoring level (see Store.goal_level)
     level = 1.0 if intl or scope_mix else (store.goal_level.get(rh["league"], 1.0) + store.goal_level.get(ra["league"], 1.0)) / 2
-    elo_lh = math.exp(a + fit["b"] * d) * level
-    elo_la = math.exp(c - fit["e"] * d) * level
+    # the shots-on-target gap (see data_store.SOT_RATE); 0 unless both clubs have a shots record
+    sot = store.sot[home] - store.sot[away] if home in store.sot and away in store.sot and not intl else 0.0
+    elo_lh, elo_la = (float(g) * level for g in goal_curve({**fit, "a": a, "c": c}, d, sot))
 
     # --- blend (geometric). Validation (10k matches, Jul 2024 - Jul 2025) showed
     # Elo is the stronger 1X2 signal at every weight tested; the strengths part

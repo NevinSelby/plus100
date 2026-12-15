@@ -149,7 +149,7 @@ def _read_csv(path: Path, **kw) -> pd.DataFrame:
 # The raw match files carry a column per bookmaker (about 100 in recent seasons).
 # Reading only what the model uses keeps peak memory small enough for modest hosts.
 _CLUB_COLS = {
-    "div", "date", "time", "hometeam", "awayteam", "fthg", "ftag", "hthg", "htag",
+    "div", "date", "time", "hometeam", "awayteam", "fthg", "ftag", "hthg", "htag", "hst", "ast",
     "psh", "psd", "psa", "b365h", "b365d", "b365a", "whh", "whd", "wha",
     "avgh", "avgd", "avga",
 }
@@ -191,8 +191,8 @@ def load_club_matches() -> pd.DataFrame:
             "hg": pd.to_numeric(df["FTHG"], errors="coerce"),
             "ag": pd.to_numeric(df["FTAG"], errors="coerce"),
         })
-        # half-time goals: the measured first-half share for HT markets
-        for src, col in (("HTHG", "hthg"), ("HTAG", "htag")):
+        # half-time goals (the measured first-half share for HT markets) and shots on target (a rating input)
+        for src, col in (("HTHG", "hthg"), ("HTAG", "htag"), ("HST", "hst"), ("AST", "ast")):
             sub[col] = (pd.to_numeric(df[src], errors="coerce").astype("float32")
                         if src in df.columns else np.float32("nan"))
         if odds_h:
@@ -313,25 +313,47 @@ def compute_elo(matches: pd.DataFrame):
     return ratings, pre_diff, {k: list(v) for k, v in hist.items()}
 
 
-def fit_elo_goals(diff: np.ndarray, hg: np.ndarray, ag: np.ndarray):
-    """Fit log-linear maps  log E[home goals] = a + b*d,  log E[away goals] = c - e*d
-    where d = pre-match elo diff (incl. home advantage) / 400."""
-    d = diff / 400.0
-    qs = np.quantile(d, np.linspace(0.02, 0.98, 25))
-    idx = np.digitize(d, qs)
-    xs, yh, ya, w = [], [], [], []
-    for b in range(idx.max() + 1):
-        m = idx == b
-        if m.sum() < 30:
-            continue
-        xs.append(d[m].mean())
-        yh.append(max(hg[m].mean(), 0.05))
-        ya.append(max(ag[m].mean(), 0.05))
-        w.append(m.sum())
-    xs, w = np.array(xs), np.array(w)
-    bh = np.polyfit(xs, np.log(yh), 1, w=np.sqrt(w))  # [b, a]
-    ba = np.polyfit(xs, np.log(ya), 1, w=np.sqrt(w))  # [-e, c]
-    return {"a": bh[1], "b": bh[0], "c": ba[1], "e": -ba[0]}
+def fit_elo_goals(diff: np.ndarray, hg: np.ndarray, ag: np.ndarray, sot: np.ndarray | None = None):
+    """Poisson maximum likelihood for  log E[home goals] = a + b*d + s_h*sot,  log E[away goals] = c - e*d + s_a*sot,
+    d = pre-match elo diff (incl. home advantage) / 400, sot = the shots-on-target rating gap (0 where unknown)."""
+    ok = (hg >= 0) & (ag >= 0)
+    X = np.column_stack([np.ones(ok.sum()), diff[ok] / 400.0] + ([sot[ok]] if sot is not None else []))
+
+    def newton(y):
+        w = np.zeros(X.shape[1]); w[0] = math.log(max(y.mean(), 0.05))
+        for _ in range(25):
+            mu = np.exp(X @ w)
+            w += np.linalg.solve(X.T @ (X * mu[:, None]), X.T @ (y - mu))
+        return w
+    wh, wa = newton(hg[ok].astype(float)), newton(ag[ok].astype(float))
+    return {"a": wh[0], "b": wh[1], "c": wa[0], "e": -wa[1]} | ({"s_h": wh[2], "s_a": wa[2]} if sot is not None else {})
+
+
+def goal_curve(fit: dict, d, sot=0.0):
+    """Expected (home, away) goals from the elo gap d (already /400) and the shots-on-target gap."""
+    return (np.exp(fit["a"] + fit["b"] * d + fit.get("s_h", 0.0) * sot),
+            np.exp(fit["c"] - fit["e"] * d + fit.get("s_a", 0.0) * sot))
+
+
+# Shots on target carry information results alone do not (Wheatcroft 2020). Each club's rating is an
+# exponentially weighted mean of (shots on target for - against); the gap enters the goal curve as a
+# fitted term. Measured 2026-12-15, curve fitted on 2020-24 and scored on 16,754 matches from 2024-07:
+# result log loss 1.0125 -> 1.0107 (gain 0.0018 +/- 0.0008), 49.4% -> 49.65% right.
+SOT_RATE = 0.08
+
+
+def sot_ratings(m: pd.DataFrame) -> tuple[np.ndarray, dict]:
+    """(each match's pre-match rating gap, home minus away; each club's rating now). The gap is 0 when either
+    side has no shots record: the source only has shots for the main European leagues."""
+    rating, pre = {}, np.zeros(len(m), dtype="float32")
+    for i, (h, a, x, y) in enumerate(zip(m.home_id.to_numpy(), m.away_id.to_numpy(), m.hst.to_numpy(), m.ast.to_numpy())):
+        rh, ra = rating.get(h), rating.get(a)
+        if rh is not None and ra is not None:
+            pre[i] = rh - ra
+        if x == x and y == y:                      # not NaN
+            rating[h] = (1 - SOT_RATE) * (rh or 0.0) + SOT_RATE * (x - y)
+            rating[a] = (1 - SOT_RATE) * (ra or 0.0) + SOT_RATE * (y - x)
+    return pre, rating
 
 
 def compute_strengths(m: pd.DataFrame, half_life_days: float = 420.0,
@@ -439,7 +461,7 @@ class Store:
             m[col] = pd.to_numeric(m[col], errors="coerce").fillna(-1).astype("int16")
         for col in ("hthg", "htag"):      # -1 where the source has no half-time score
             m[col] = pd.to_numeric(m[col], errors="coerce").fillna(-1).astype("int8")
-        for col in ("oddsH", "oddsD", "oddsA"):
+        for col in ("oddsH", "oddsD", "oddsA", "hst", "ast"):
             if col in m.columns:
                 m[col] = m[col].astype("float32")
         self.matches = m
@@ -447,19 +469,19 @@ class Store:
 
         self.ratings, pre_diff, self.elo_hist = compute_elo(m)
         m["pre_elo_diff"] = pre_diff
+        m["pre_sot_diff"], self.sot = sot_ratings(m)
 
         recent = m[(m.date >= "2008-01-01") & (m.scope == "club")]
-        self.goal_fit_club = fit_elo_goals(recent.pre_elo_diff.to_numpy(),
-                                           recent.hg.to_numpy(), recent.ag.to_numpy())
+        self.goal_fit_club = fit_elo_goals(recent.pre_elo_diff.to_numpy(), recent.hg.to_numpy(),
+                                           recent.ag.to_numpy(), recent.pre_sot_diff.to_numpy())
         # The curve is one shape for every club match; each league then takes its own scoring level from its
         # last 300 matches, shrunk toward 1 by 40 matches' worth. Measured 2026-12-11 on 20,000 matches from
         # 2024-12, each level taken from earlier matches only: over 2.5 goals Brier 0.2481 to 0.2443, exact-score
         # log loss 2.937 to 2.923, both beyond their 95% range; result chances unchanged.
         club = m[m.scope == "club"].sort_values("date")
-        d = club.pre_elo_diff.to_numpy() / 400.0
-        f = self.goal_fit_club
+        lh, la = goal_curve(self.goal_fit_club, club.pre_elo_diff.to_numpy() / 400.0, club.pre_sot_diff.to_numpy())
         lv = pd.DataFrame({"league": club.league.to_numpy(), "act": (club.hg + club.ag).to_numpy(), "n": 1,
-                           "pred": np.exp(f["a"] + f["b"] * d) + np.exp(f["c"] - f["e"] * d)}).groupby("league").tail(300).groupby("league").sum()
+                           "pred": lh + la}).groupby("league").tail(300).groupby("league").sum()
         prior = 40 * lv.pred / lv.n
         self.goal_level = ((lv.act + prior) / (lv.pred + prior)).to_dict()
         rintl = m[(m.date >= "1990-01-01") & (m.scope == "intl")]
@@ -616,10 +638,7 @@ class Store:
         if len(recent) < 200:
             self.live_eval = None
             return
-        d = recent.pre_elo_diff.to_numpy() / 400.0
-        fit = self.goal_fit_club
-        lh = np.exp(fit["a"] + fit["b"] * d)
-        la = np.exp(fit["c"] - fit["e"] * d)
+        lh, la = goal_curve(self.goal_fit_club, recent.pre_elo_diff.to_numpy() / 400.0, recent.pre_sot_diff.to_numpy())
         probs = np.zeros((len(recent), 3))
         for i in range(len(recent)):
             mat = score_matrix(float(lh[i]), float(la[i]))

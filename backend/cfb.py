@@ -461,7 +461,8 @@ def refresh() -> bool:
     g = pd.read_csv(GAMES, dtype=str, keep_default_na=False)
     before = dict(zip(g.espn_id, g.status))
     fresh = pd.DataFrame(rows, columns=GAME_COLS).astype(str)
-    g = pd.concat([g[~g.espn_id.isin(fresh.espn_id)], fresh]).sort_values(["date", "espn_id"])
+    # one row per game: the scoreboard pages overlap (a bowl can sit on two of them), the newest row wins
+    g = pd.concat([g[~g.espn_id.isin(fresh.espn_id)], fresh]).drop_duplicates("espn_id", keep="last").sort_values(["date", "espn_id"])
     g.to_csv(GAMES, index=False)
     live = _live_lines()
     if live:
