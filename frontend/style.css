@@ -574,7 +574,7 @@ details.fold > summary::after { margin-left: auto; }
 /* each sport's icon in its colour from the brand mark, on a tint of the same colour */
 .sportcards .ic { grid-row: span 2; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
   color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
-.sportcards .ic svg { width: 30px; height: 30px; }
+.ic svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 520px) {   /* phones keep two by two, icon above the words */
   .sportcards a { grid-template-columns: minmax(0, 1fr); padding: 16px; }
   .sportcards .ic { grid-row: auto; width: 44px; height: 44px; margin-bottom: 12px; }
@@ -586,7 +586,19 @@ details.fold > summary::after { margin-left: auto; }
 .steps li::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center;
   width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink);
   font-weight: 800; font-size: 13px; margin-bottom: 10px; }
-.record .tiles { margin: 10px 0; }
+.record { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }   /* all five sports in one row on a wide screen */
+.proof .ph { display: flex; align-items: center; gap: 12px; font-size: 17px; }
+.proof .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.proof .ic svg { width: 26px; height: 26px; }
+.proof .big { font-family: var(--num); font-size: 56px; font-weight: 700; line-height: 1; margin-top: 18px; color: var(--c); }
+.proof .big small { font-size: 30px; margin-left: 2px; }
+html:not(.dark) .proof .big { color: color-mix(in srgb, var(--c) 60%, var(--ink)); }   /* bright sport colours are too faint as text on a light page */
+.proof .say { color: var(--dim); font-size: 14px; margin: 6px 0 16px; }
+.proof .cmp { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; font-size: 13px; color: var(--dim); margin-bottom: 10px; }
+.proof .cmp .hbar { grid-column: 1 / -1; order: 3; }
+.proof .cmp b { font-family: var(--num); font-size: 16px; color: var(--ink); text-align: right; }
+.proof .mini { margin-top: 12px; }
 .warnbox { border-left: 4px solid var(--accent); }
 .warnbox p { margin-bottom: 12px; }
 .warnbox ul { padding-left: 20px; color: var(--dim); display: grid; gap: 6px; }

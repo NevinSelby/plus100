@@ -96,7 +96,7 @@ def _keepalive() -> None:
 
 
 def _prewarm() -> None:
-    """Fill the per-team caches (news, availability, crest, squad) for every
+    """Fill the per-team caches (injury flags, availability, crest, squad) for every
     team in the next week's fixture rail, so the first user to open a match
     gets an instant answer instead of paying for six upstream fetches."""
     try:
@@ -322,7 +322,7 @@ def predict_endpoint(request: Request, home: str, away: str, neutral: bool = Fal
     _team_or_404(away)
     if home == away:
         raise HTTPException(400, "pick two different teams")
-    # Scan team news for likely absentees so the numbers reflect who can
+    # Official injury and availability flags name likely absentees, so the numbers reflect who can
     # actually play. predict() writes the caveat for every absentee it prices.
     f_h, f_a = _pool.submit(_auto_absences, home), _pool.submit(_auto_absences, away)
     oh, oa = f_h.result(), f_a.result()
