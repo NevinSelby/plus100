@@ -1059,7 +1059,7 @@ def admin_stats(request: Request):
     try:
         r = requests.post(f"{SB_URL}/rest/v1/rpc/usage_stats", json={}, headers=_sb_headers(), timeout=12)
         r.raise_for_status()
-        return r.json()
+        return r.json() | {"you": _client_ip(request)}   # so the dashboard can leave out the owner's own network
     except Exception as e:  # noqa: BLE001
         raise HTTPException(503, "The analytics database did not answer, so visits are not being recorded "
                                  f"right now ({type(e).__name__}). Check the Supabase project is running.")

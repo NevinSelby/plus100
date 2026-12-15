@@ -17,46 +17,24 @@ create index if not exists usage_events_kind on usage_events (kind);
 -- locked down: only the service key (used by the server) can touch it
 alter table usage_events enable row level security;
 
--- A visitor counts once they have run the site or app (an /api/ call): link previews,
--- crawlers and scanners fetch a page but never call the API. Days and months are UTC.
+-- The dashboard's data, compact so the page can filter it any way without asking again:
+--   hours: one row per device per hour in which it used the site or app (an /api/ call;
+--          link previews, crawlers and scanners fetch pages but never call the API)
+--   preds: one row per device, matchup and day (a reload or Back re-asks the server;
+--          that is the same prediction, counted once)
 create or replace function usage_stats() returns jsonb
 language sql security definer set search_path = public as $$
-  with v as (select visitor, ts, ip from usage_events where visitor is not null and path like '/api/%')
   select jsonb_build_object(
-    'since', coalesce((select extract(epoch from min(ts)) from usage_events), extract(epoch from now())),
-    'unique_visitors', (select count(distinct visitor) from v),
-    'visitors_today', (select count(distinct visitor) from v where ts >= current_date),
-    'visitors_30d', (select count(distinct visitor) from v where ts >= current_date - 29),
-    'total_requests', (select count(*) from usage_events where kind = 'request'),
-    'total_predictions', (select count(*) from usage_events where kind = 'prediction'),
-    'by_sport', (select coalesce(jsonb_object_agg(s, n), '{}'::jsonb) from (
-        select case when context in ('nba', 'nfl', 'cfb', 'tennis') then context else 'soccer' end as s, count(*) as n
-        from usage_events where kind = 'prediction' group by 1) x),
-    'daily', (select jsonb_agg(jsonb_build_object(
-          'date', to_char(d, 'YYYY-MM-DD'),
-          'visitors', (select count(distinct visitor) from v where ts >= d and ts < d + 1),
-          'predictions', (select count(*) from usage_events where kind = 'prediction' and ts >= d and ts < d + 1),
-          'requests', (select count(*) from usage_events where kind = 'request' and ts >= d and ts < d + 1)) order by d)
-        from (select current_date - 29 + i as d from generate_series(0, 29) as i) dd),
-    'monthly', (select coalesce(jsonb_agg(jsonb_build_object(
-          'month', to_char(m, 'YYYY-MM'),
-          'visitors', (select count(distinct visitor) from v where date_trunc('month', ts) = m),
-          'predictions', (select count(*) from usage_events where kind = 'prediction' and date_trunc('month', ts) = m),
-          'requests', (select count(*) from usage_events where kind = 'request' and date_trunc('month', ts) = m)) order by m desc), '[]'::jsonb)
-        from (select distinct date_trunc('month', ts) as m from usage_events) mm),
-    'top_matchups', (select coalesce(jsonb_agg(m.j order by m.n desc), '[]'::jsonb) from (
-        select count(*) as n, jsonb_build_object('matchup', home || ' v ' || away, 'n', count(*)) as j
-        from usage_events where kind = 'prediction' and home is not null
-        group by home, away order by count(*) desc limit 10) m),
-    'recent', (select coalesce(jsonb_agg(r.j), '[]'::jsonb) from (
-        select jsonb_build_object('ts', extract(epoch from ts)::bigint, 'home', home, 'away', away,
-          'context', context, 'neutral', neutral, 'visitor', visitor, 'ip', ip) as j
-        from usage_events where kind = 'prediction' order by ts desc limit 50) r),
-    'visitors', (select coalesce(jsonb_agg(x.j order by x.last desc), '[]'::jsonb) from (
-        select max(ts) as last, jsonb_build_object('visitor', visitor,
-          'ip', (array_remove(array_agg(ip order by ts desc), null))[1], 'n', count(*),
-          'last', extract(epoch from max(ts))::bigint) as j
-        from v group by visitor order by max(ts) desc limit 20) x)
+    'since', (select extract(epoch from min(ts))::bigint from usage_events),
+    'hours', (select coalesce(jsonb_agg(jsonb_build_array(h, visitor, n, ip)), '[]'::jsonb) from (
+        select extract(epoch from date_trunc('hour', ts))::bigint as h, visitor, count(*) as n,
+               (array_remove(array_agg(ip order by ts desc), null))[1] as ip
+        from usage_events where visitor is not null and path like '/api/%' group by 1, 2) x),
+    'preds', (select coalesce(jsonb_agg(jsonb_build_array(t, visitor, s, home, away, ip) order by t desc), '[]'::jsonb) from (
+        select extract(epoch from min(ts))::bigint as t, visitor, home, away, min(ip) as ip,
+               case when context in ('nba', 'nfl', 'cfb', 'tennis') then context else 'soccer' end as s
+        from usage_events where kind = 'prediction' and visitor is not null and home is not null
+        group by visitor, home, away, s, ts::date) y)
   );
 $$;
 -- it returns visitor addresses: only the server's service key may call it

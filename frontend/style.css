@@ -565,8 +565,8 @@ details.fold > summary::after { margin-left: auto; }
 /* ---------- home page and the footer every page carries ---------- */
 #page-home h2.sec { margin-top: 34px; }
 .lead { font-size: 16.5px; color: var(--ink); }
-.sportcards, .steps, .track { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.sportcards .card, .steps .card, .track .card { margin: 0; }
+.sportcards, .steps, .record { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.sportcards .card, .steps .card, .record .card { margin: 0; }
 .sportcards a { text-decoration: none; color: var(--ink); transition: border-color .15s, transform .15s; }
 .sportcards a:hover { border-color: var(--accent); transform: translateY(-2px); }
 .sportcards b, .steps b { display: block; font-size: 17px; margin-bottom: 6px; }
@@ -575,7 +575,7 @@ details.fold > summary::after { margin-left: auto; }
 .steps li::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center;
   width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink);
   font-weight: 800; font-size: 13px; margin-bottom: 10px; }
-.track .tiles { margin: 10px 0; }
+.record .tiles { margin: 10px 0; }
 .warnbox { border-left: 4px solid var(--accent); }
 .warnbox p { margin-bottom: 12px; }
 .warnbox ul { padding-left: 20px; color: var(--dim); display: grid; gap: 6px; }
