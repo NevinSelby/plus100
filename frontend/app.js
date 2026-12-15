@@ -769,25 +769,26 @@ function reportHTML(r) {
     <p class="mini">${esc(r.method || "")}</p>${(r.notes || []).map(n => `<p class="mini">${esc(n)}</p>`).join("")}`;
 }
 /* the track record in plain words: which report-card tiles to read, and how to say them */
-const PROOF = {
-  soccer: { name: "Soccer", icon: "soccer", c: "#40D872", unit: "matches", ours: "Results picked", books: "Sportsbooks picked",
-    say: "of matches, we called the result right: home win, draw or away win. With three outcomes to choose from, guessing gets about 33%." },
-  nba: { name: "NBA", icon: "basketball", c: "#FF7A1A", unit: "games", ours: "Winners picked", books: "Closing line picked", say: "of games, the team we made favourite won." },
-  nfl: { name: "NFL", icon: "football", c: "#5E9EFD", unit: "games", ours: "Winners picked", books: "Closing line picked", say: "of games, the team we made favourite won." },
-  cfb: { name: "College football", icon: "football", c: "#5E9EFD", unit: "games", ours: "Winners picked", books: "Closing favourite won", say: "of games, the team we made favourite won." },
-  tennis: { name: "Tennis", icon: "tennis", c: "#BF8FF4", unit: "matches", ours: "ATP favourites won", also: "WTA favourites won",
-    say: "of men's matches, the player we made favourite won.", note: "No record of bookmakers' tennis odds exists to compare against." },
+const PROOF = {   // which report-card tile holds our hit rate, and what blind guessing would score
+  soccer: { name: "Soccer", icon: "soccer", c: "#40D872", unit: "matches", ours: "Results picked", guess: 33,
+    say: "of our predictions were right: home win, draw or away win." },
+  nba: { name: "NBA", icon: "basketball", c: "#FF7A1A", unit: "games", ours: "Winners picked", guess: 50, say: "of our predictions were right." },
+  nfl: { name: "NFL", icon: "football", c: "#5E9EFD", unit: "games", ours: "Winners picked", guess: 50, say: "of our predictions were right." },
+  cfb: { name: "College football", icon: "football", c: "#5E9EFD", unit: "games", ours: "Winners picked", guess: 50, say: "of our predictions were right." },
+  tennis: { name: "Tennis", icon: "tennis", c: "#BF8FF4", unit: "matches", ours: "ATP favourites won", also: "WTA favourites won", guess: 50,
+    say: "of our predictions were right in men's matches" },
 };
 function proofCard(id, r) {
   const p = PROOF[id], val = (label) => parseFloat(r.headline.find(t => t.label === label)?.value);
-  const ours = val(p.ours), other = val(p.books || p.also);
-  const row = (who, v, color) => isNaN(v) ? "" : `<div class="cmp"><span>${who}</span>
-    <div class="hbar"><div style="width:${v}%;background:${color}"></div></div><b>${v.toFixed(1)}%</b></div>`;
+  const ours = val(p.ours), women = p.also ? val(p.also) : NaN;
+  const row = (who, v, color) => `<div class="cmp"><span>${who}</span>
+    <div class="hbar"><div style="width:${v}%;background:${color}"></div></div><b>${Number.isInteger(v) ? v : v.toFixed(1)}%</b></div>`;
   return `<div class="card proof" style="--c:${p.c}">
     <div class="ph"><i class="ic" aria-hidden="true"><svg><use href="#ic-${p.icon}"/></svg></i><b>${p.name}</b></div>
-    <div class="big">${Math.round(ours)}<small>%</small></div><p class="say">${p.say}</p>
-    ${row(p.books ? "Plus100" : "Men (ATP)", ours, "var(--c)")}${row(p.books ? "Bookmakers" : "Women (WTA)", other, p.books ? "var(--line-strong)" : "var(--c)")}
-    <p class="mini">${p.note ? p.note + " " : ""}Checked on ${Number(r.n).toLocaleString()} past ${p.unit}.</p></div>`;
+    <div class="big">${Math.round(ours)}<small>%</small></div>
+    <p class="say">${p.say}${isNaN(women) ? "" : `, and ${women.toFixed(1)}% in women's.`}</p>
+    ${row("Plus100", ours, "var(--c)")}${row("Random guess", p.guess, "var(--line-strong)")}
+    <p class="mini">Checked on ${Number(r.n).toLocaleString()} past ${p.unit}.</p></div>`;
 }
 async function renderHome() {
   if (S.homeDone) return;
