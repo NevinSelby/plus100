@@ -296,7 +296,7 @@ values; adds `footballLeague`, `bankroll` and `kelly` for prop price stakes;
 `appearance` is global).
 
 ### 9.2 Addresses (web)
-`/` is the home page; `/<sport>[/<league>][/about]`, e.g. `/football/cfb`. An open matchup is a
+`/` is the home page and `/calibration` the calibration chart; `/<sport>[/<league>][/about]`, e.g. `/football/cfb`. An open matchup is a
 history entry on the sport's address, so Back returns to the list.
 
 ### 9.3 Design

@@ -763,7 +763,7 @@ def report() -> dict:
         "sport": "tennis", "window": a["window"], "n": a["n"] + w["n"],
         "headline": [{"label": "ATP favourites won", "value": f"{a['accuracy']:.1%}"}, {"label": "WTA favourites won", "value": f"{w['accuracy']:.1%}"},
                      {"label": "ATP Brier score", "value": f"{a['brier']:.3f}"}, {"label": "WTA Brier score", "value": f"{w['brier']:.3f}"}],
-        "calibration": a["calibration"],
+        "calibration": stats.pool_calibration(a["calibration"], w["calibration"]),   # both tours
         "vs_market": {"available": False, "rows": [],
                       "note": "No tennis price history is stored, so the model has not been measured against the market here."},
         "method": "The rating constants were chosen on 2012 to 2019. Every match from 2020 is predicted from earlier matches only, with a "

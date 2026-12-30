@@ -162,25 +162,28 @@ const whenOf = (iso) => { const t = new Date(iso); return dayOf(t) + " · " + t.
 
 /* ---- navigation: the address is the state, /<sport>[/<league>][/<page>]; an open matchup rides in history.state ---- */
 // the home page has no sport of its own: from it, a sport link goes to that sport's games
-const pathFor = (sp, lg, page) => "/" + sp.id + (lg === sp.leagues[0].id ? "" : "/" + lg) + (page === "predict" || page === "home" ? "" : "/" + page);
+// pages of the whole site, not of one sport: from them, a sport link goes to that sport's games
+const SITE = { home: "/", calibration: "/calibration" };
+const pathFor = (sp, lg, page) => "/" + sp.id + (lg === sp.leagues[0].id ? "" : "/" + lg) + (page === "predict" || SITE[page] ? "" : "/" + page);
 function route() {
-  const home = location.pathname === "/";
-  const segs = (home ? localStorage.getItem("plus100.last") || "" : location.pathname).split("/").filter(Boolean);
+  const site = Object.keys(SITE).find(k => SITE[k] === location.pathname);
+  const segs = (site ? localStorage.getItem("plus100.last") || "" : location.pathname).split("/").filter(Boolean);
   const sp = SPORTS.find(s => s.id === segs[0]) || SPORTS[0];
   const lg = (sp.leagues.find(l => segs.includes(l.id)) || sp.leagues[0]).id;
   const link = $$("#nav a").find(a => segs.includes(a.dataset.page)) || $("#nav a");
-  const page = home ? "home" : link.dataset.page, changed = sp.id !== S.sport || lg !== S.league;
+  const page = site || link.dataset.page, changed = sp.id !== S.sport || lg !== S.league;
   Object.assign(S, { sport: sp.id, league: lg, page });
-  if (!home) {
+  if (!site) {
     history.replaceState(history.state, "", pathFor(sp, lg, page));    // one spelling per page
     localStorage.setItem("plus100.last", pathFor(sp, lg, "predict"));  // the sport the Games link opens from home
   }
   if (changed) applySport();
   drawSwitches();
   $$(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + page));
-  document.title = home ? "Plus100 · Sports predictions, worked out with maths"
-    : [page === "predict" ? "" : link.textContent, leagueLabel(), "Plus100"].filter(Boolean).join(" · ");
-  if (home) renderHome();
+  document.title = site === "home" ? "Plus100 · Sports predictions, worked out with maths"
+    : site ? "Calibration · Plus100" : [page === "predict" ? "" : link.textContent, leagueLabel(), "Plus100"].filter(Boolean).join(" · ");
+  if (site === "home") renderHome();
+  if (site === "calibration") renderCalibration();
   if (page === "about") renderAbout();
   const m = page === "predict" && history.state?.m;
   if (m) {   // Back, Forward or a reload landed on a matchup: put the two sides back and price it again
@@ -213,6 +216,7 @@ async function boot() {
         leagueMeta().then(metaCopy).catch(() => {});
         S.fixturesSig = null; loadFixtures();   // the rail may have failed while the server was still building
         if (S.page === "home") { S.homeDone = false; renderHome(); }   // and so may the report cards
+        if (S.page === "calibration") renderCalibration();
         return;
       }
       txt.textContent = "model warming (~2 min)…";
@@ -790,20 +794,71 @@ function proofCard(id, r) {
     ${row("Plus100", ours, "var(--c)")}${row("Random guess", p.guess, "var(--line-strong)")}
     <p class="mini">Checked on ${Number(r.n).toLocaleString()} past ${p.unit}.</p></div>`;
 }
+/* every league's report card, fetched once and shared by the home and calibration pages */
+function reportCards() {
+  const lgs = SPORTS.flatMap(sp => sp.leagues.map(l => ({ ...l, sport: sp.label })));
+  return S.cards ||= Promise.all(lgs.map(l => api(l.id === "soccer" ? "/api/soccer/report" : `/api/${l.id}/report`).catch(() => null)))
+    .then(reps => {
+      const ok = lgs.map((l, i) => [l, reps[i]]).filter(([, r]) => r?.headline?.length);
+      if (ok.length < lgs.length) S.cards = null;     // a league still building: ask again next time
+      return ok;
+    });
+}
+const wilson = (p, n, z = 1.96) => {   // 95% range of a rate seen n times
+  const c = (p + z * z / (2 * n)) / (1 + z * z / n), h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n);
+  return [c - h, c + h];
+};
+/* calibration: each chance bucket pooled over the chosen leagues, weighted by games, against what happened */
+async function renderCalibration() {
+  const box = $("#calout");
+  box.innerHTML = LOADER("gathering every graded prediction…");
+  const cards = await reportCards();
+  if (!cards.length) { box.innerHTML = `<div class="mini">The results could not be loaded right now. Try again in a minute.</div>`; return; }
+  const pick = cards.some(([l]) => l.id === S.calSport) ? S.calSport : "all";
+  const use = cards.filter(([l]) => pick === "all" || l.id === pick);
+  const labels = [...new Set(use.flatMap(([, r]) => r.calibration.map(b => b.bucket)))];
+  const pts = labels.map(lab => {
+    const rows = use.map(([, r]) => r.calibration.find(b => b.bucket === lab)).filter(Boolean);
+    const n = rows.reduce((a, b) => a + b.n, 0), wavg = (k) => rows.reduce((a, b) => a + b.n * b[k], 0) / n;
+    const actual = wavg("actual");
+    return { lab, n, said: wavg("predicted"), actual, ci: wilson(actual, n) };
+  }).filter(p => p.n);
+  const W = 420, L = 64, B = 46, R = 22, T = 12;   // plot margins: room for the axis titles and the last tick label
+  const X = (v) => L + (v - 0.5) / 0.5 * (W - L - R), Y = (v) => W - B - (v - 0.5) / 0.5 * (W - B - T);
+  const nMax = Math.max(...pts.map(p => p.n)), total = pts.reduce((a, p) => a + p.n, 0);
+  const ticks = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+  const near = pts.find(p => p.lab.startsWith("70")) || pts[Math.floor(pts.length / 2)];
+  const opts = [["all", "All sports"], ...cards.map(([l]) => [l.id, l.sport === l.label ? l.label : l.label === "College" ? "College football" : l.label])];
+  box.innerHTML = `<div class="seg calsw" role="group" aria-label="Sport">${segHTML(opts, pick)}</div>
+    <p class="calsay"><b>When we said ${pct(near.said)}, it happened ${pct(near.actual)} of the time</b>, across ${near.n.toLocaleString()} ${pick === "tennis" || pick === "soccer" ? "matches" : "games"} where we gave the favourite ${near.lab.replace("-", " to ")}.</p>
+    <svg class="calchart" viewBox="0 0 ${W} ${W}" role="img" aria-label="Calibration: ${pts.map(p => `said ${pct(p.said)}, happened ${pct(p.actual)}`).join("; ")}">
+      ${ticks.map(t => `<line class="g" x1="${X(t)}" x2="${X(t)}" y1="${Y(0.5)}" y2="${Y(1)}"/><line class="g" x1="${X(0.5)}" x2="${X(1)}" y1="${Y(t)}" y2="${Y(t)}"/>
+        <text x="${X(t)}" y="${Y(0.5) + 18}" text-anchor="middle">${t * 100}%</text><text x="${X(0.5) - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`).join("")}
+      <line class="diag" x1="${X(0.5)}" y1="${Y(0.5)}" x2="${X(1)}" y2="${Y(1)}"/>
+      <text class="diaglab" x="${X(0.93)}" y="${Y(0.955)}" text-anchor="end">perfect</text>
+      ${pts.map(p => `<g><title>Said ${p.lab} (${pct(p.said)} on average): happened ${pct(p.actual)}, 95% range ${pct(p.ci[0])} to ${pct(p.ci[1])}, ${p.n.toLocaleString()} predictions</title>
+        <circle cx="${X(p.said)}" cy="${Y(p.actual)}" r="${(3.5 + 4.5 * Math.sqrt(p.n / nMax)).toFixed(1)}"/>
+        <line class="ci" x1="${X(p.said) - 7}" x2="${X(p.said) + 7}" y1="${Y(Math.min(1, p.ci[1]))}" y2="${Y(Math.min(1, p.ci[1]))}"/>
+        <line class="ci" x1="${X(p.said)}" x2="${X(p.said)}" y1="${Y(Math.min(1, p.ci[1]))}" y2="${Y(p.ci[0])}"/>
+        <line class="ci" x1="${X(p.said) - 7}" x2="${X(p.said) + 7}" y1="${Y(p.ci[0])}" y2="${Y(p.ci[0])}"/></g>`).join("")}
+      <text class="axl" x="${X(0.75)}" y="${W - 6}" text-anchor="middle">What Plus100 said</text>
+      <text class="axl" transform="translate(16 ${Y(0.75)}) rotate(-90)" text-anchor="middle">What happened</text>
+    </svg>
+    <p class="mini">Each dot groups past predictions by the chance we gave the favourite; a bigger dot means more predictions. A dot on the line means it happened exactly as often as we said. The bar through it is the 95% range: the true rate is very likely inside it. ${total.toLocaleString()} predictions, each made using only games played before it.${pick === "all" || pick === "soccer" ? " In soccer the chance is of the home team winning or not." : ""}</p>`;
+  $(".calsw", box).onclick = (e) => { const b = e.target.closest("button"); if (b) { S.calSport = b.dataset.v; renderCalibration(); } };
+}
 async function renderHome() {
   if (S.homeDone) return;
   S.homeDone = true;
-  const lgs = SPORTS.flatMap(sp => sp.leagues.map(l => ({ ...l, sport: sp.label })));
   $("#hometrack").innerHTML = LOADER("grading every model…");
-  const reps = await Promise.all(lgs.map(l => api(l.id === "soccer" ? "/api/soccer/report" : `/api/${l.id}/report`).catch(() => null)));
-  const ok = lgs.map((l, i) => [l, reps[i]]).filter(([, r]) => r?.headline?.length);
+  const ok = await reportCards();
   $("#hometrack").innerHTML = ok.map(([l, r]) => proofCard(l.id, r)).join("")
     || `<div class="mini">The results could not be loaded right now. Each sport's About page has its own report card.</div>`;
   // the disclaimer, in real numbers: how often our strongest favourites still lost
   const top = ok.map(([, r]) => r.calibration?.at(-1)).filter(b => b && parseInt(b.bucket) >= 80);
   const n = top.reduce((a, b) => a + b.n, 0), lost = Math.round(top.reduce((a, b) => a + b.n * (1 - b.actual), 0));
   if (n) $("#homecal").textContent = `In our own tests, sides we gave 80% or more still lost ${lost.toLocaleString()} of ${n.toLocaleString()} times (${(100 * lost / n).toFixed(1)}%).`;
-  S.homeDone = ok.length === lgs.length;   // a league still building is fetched again on the next visit
+  S.homeDone = !!S.cards;   // a league still building is fetched again on the next visit
 }
 async function renderAbout() {
   const lg = S.league;
@@ -831,9 +886,9 @@ const segHTML = (opts, cur) => opts.map(([v, l]) => `<button data-v="${v}" class
 function drawSwitches() {
   const sp = sportNow(), lgs = sp.leagues;
   $$("#oddssw button").forEach(b => b.classList.toggle("on", b.dataset.v === SET.oddsFormat));
-  $$("#nav a").forEach(a => { const on = a.dataset.page === S.page; a.href = pathFor(sp, S.league, a.dataset.page); a.classList.toggle("on", on); a.ariaCurrent = on ? "page" : null; });
+  $$("#nav a").forEach(a => { const on = a.dataset.page === S.page; a.href = SITE[a.dataset.page] || pathFor(sp, S.league, a.dataset.page); a.classList.toggle("on", on); a.ariaCurrent = on ? "page" : null; });
   // switching sport keeps the page you are on
-  const pick = S.page !== "home";
+  const pick = !SITE[S.page];
   $("#sportsw").innerHTML = SPORTS.map(s => `<a data-go href="${pathFor(s, s.leagues[0].id, S.page)}"${pick && s === sp ? ' class="on" aria-current="true"' : ""}>${esc(s.label)}</a>`).join("");
   $("#leaguesw").hidden = lgs.length < 2 || !pick;
   $("#leaguesw .seg").innerHTML = segHTML(lgs.map(l => [l.id, l.label]), S.league);

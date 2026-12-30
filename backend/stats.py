@@ -189,6 +189,19 @@ def calibration(probs: list[float], outcomes: list[int],
     return out
 
 
+def pool_calibration(*tables: list[dict]) -> list[dict]:
+    """Several reliability tables made with the same edges, as one: counts summed, rates weighted by count."""
+    out = []
+    for bucket in dict.fromkeys(r["bucket"] for t in tables for r in t):
+        rows = [r for t in tables for r in t if r["bucket"] == bucket]
+        n = sum(r["n"] for r in rows)
+        hits = round(sum(r["n"] * r["actual"] for r in rows))
+        ci = wilson(hits, n)
+        out.append({"bucket": bucket, "n": n, "predicted": round(sum(r["n"] * r["predicted"] for r in rows) / n, 4),
+                    "actual": round(hits / n, 4), "low": round(ci[0], 4), "high": round(ci[1], 4)})
+    return out
+
+
 def ols_two(y: list[float], a: list[float], b: list[float]) -> tuple[float, float, float]:
     """Least squares y = wa*a + wb*b + c. Used to measure how much weight a
     model deserves beside the market line: returns (wa, wb, c)."""

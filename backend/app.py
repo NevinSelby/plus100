@@ -1187,9 +1187,10 @@ def index():
                         headers={"Cache-Control": "no-cache"})
 
 
-for _s in sports.SPORTS:      # every sport has its own address (/soccer, /football/cfb/edge); the page reads it
+for _s in sports.SPORTS:      # every sport has its own address (/soccer, /football/cfb/about); the page reads it
     app.get(f"/{_s}")(index)
     app.get(f"/{_s}/{{rest:path}}")(index)
+app.get("/calibration")(index)   # a page of the whole site (app.js SITE)
 
 
 # ---------- upcoming fixtures (same source as our match history) ----------

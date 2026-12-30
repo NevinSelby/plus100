@@ -609,3 +609,16 @@ html:not(.dark) .proof .big { color: color-mix(in srgb, var(--c) 60%, var(--ink)
 #page-home .maker .sec, .maker .sub { margin: 0; }
 .maker .sub { margin-top: 6px; }
 .maker .btn { text-decoration: none; }
+
+/* ---------- calibration: what we said against what happened ---------- */
+.calsw { margin-bottom: 16px; max-width: 100%; overflow-x: auto; }
+.calsw button { white-space: nowrap; }
+.calsay { font-size: 15px; margin-bottom: 10px; }
+.calchart { display: block; width: 100%; max-width: 560px; margin: 0 auto 8px; font-size: 12px; }
+.calchart text { fill: var(--muted); }
+.calchart .axl { fill: var(--dim); font-weight: 600; }
+.calchart .g { stroke: var(--line); }
+.calchart .diag { stroke: var(--line-strong); stroke-dasharray: 5 5; }
+.calchart .diaglab { fill: var(--line-strong); font-style: italic; }
+.calchart .ci { stroke: var(--ink); stroke-width: 1.5; }
+.calchart circle { fill: var(--accent); fill-opacity: .85; stroke: var(--panel); stroke-width: 2; }

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#F2F7F0">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=72">
+<link rel="stylesheet" href="/static/style.css?v=73">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -21,6 +21,7 @@
     <a class="brand" id="brand" data-go href="/" aria-label="Plus100 home"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#14161A"/><g fill="none" stroke-width="6"><path d="M12.67 10.01A18 18 0 0 1 35.33 10.01" stroke="#40D872"/><path d="M37.99 12.67A18 18 0 0 1 37.99 35.33" stroke="#FF7A1A"/><path d="M35.33 37.99A18 18 0 0 1 12.67 37.99" stroke="#5E9EFD"/><path d="M10.01 35.33A18 18 0 0 1 10.01 12.67" stroke="#BF8FF4"/></g><path d="M24 17v14M17 24h14" stroke="#F8F9FA" stroke-width="6" stroke-linecap="round"/></svg></div><div class="name">Plus100</div></a>
     <nav class="nav" id="nav" aria-label="Pages">
       <a data-go data-page="predict">Games</a>
+      <a data-go data-page="calibration">Calibration</a>
       <a data-go data-page="about">About</a>
     </nav>
     <details class="settings" id="settings">
@@ -124,6 +125,13 @@
       </div>
     </section>
 
+    <!-- ============ CALIBRATION ============ -->
+    <section class="page" id="page-calibration">
+      <h1>Calibration</h1>
+      <p class="sub lead">When Plus100 says 70%, does it happen about 70% of the time? This chart checks every chance we published against what actually happened.</p>
+      <div class="card" id="calout"></div>
+    </section>
+
     <!-- ============ ABOUT ============ -->
     <section class="page" id="page-about">
       <h1>How it has done</h1>
@@ -131,6 +139,6 @@
     </section>
   </main>
   <footer class="foot">Plus100 gives probabilities, not promises: a 90% chance still loses 1 time in 10. For information and entertainment only, not betting or financial advice. You are responsible for your own bets. 21+ and only where legal. Gambling problem? Call 1-800-GAMBLER.</footer>
-<script src="/static/app.js?v=72"></script>
+<script src="/static/app.js?v=73"></script>
 </body>
 </html>
