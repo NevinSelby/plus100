@@ -1,0 +1,38 @@
+# Every day: download the latest results, refit each league's report card, and commit
+# what changed. Render redeploys on the commit, so the site starts from current data
+# and its report cards and calibration chart stay current without anyone running anything.
+name: Daily data refresh
+
+on:
+  schedule:
+    - cron: "17 9 * * *"     # 09:17 UTC (03:17 US Central), when the site is quietest
+  workflow_dispatch:          # and on demand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency: refresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Download the latest results
+        run: python -c "from backend import refresher; refresher.refresh_leagues(); refresher.refresh_files(); print('errors:', refresher.state.get('last_error'))"
+      - name: Refit the report cards
+        run: python -m backend.fit
+      - name: Commit what changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -m "Daily data refresh $(date -u +%F)"
+          git push
