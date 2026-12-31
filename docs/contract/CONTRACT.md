@@ -2,7 +2,7 @@
 
 This is the single source of truth for the December 2026 upgrade. Every builder
 (backend sport modules, the app wiring, web, mobile) codes against this file and
-the samples in `docs/contract/samples/`. If something here is wrong or missing,
+`verify_contract.py`, its executable form. If something here is wrong or missing,
 say so in your report; do not silently diverge.
 
 Research that backs the decisions lives in `docs/research/` (pro-strategy.md,
@@ -29,7 +29,7 @@ nba-market-study.md, design-spec.md). Read the ones that concern your slice.
    lazily on first use, in about two seconds or less each, from small committed
    files (csv module or numpy; avoid loading pandas frames you do not need).
 7. Changes to existing payloads are ADDITIVE. Old clients keep working: never
-   rename or remove a field that today's web or app reads (see samples).
+   rename or remove a field that today's web or app reads.
 8. The GitHub repo is public. No keys, tokens or passwords in any file.
    The Odds API key is read from the environment or `data/oddsapi_key.txt`
    (git-ignored). Only free endpoints may be called during development and
@@ -164,11 +164,11 @@ def model(force: bool = False) -> dict         # lazy, cached, thread-safe build
 
 ### 4.2 Fixture row
 `{home, away, home_team, away_team, kickoff, date, live, neutral, book_line,
-book_total, league}` as in `samples/nba_fixtures.json`, plus optional `week`,
+book_total, league}`, plus optional `week`,
 `venue`, `round` (bowl or playoff name).
 
 ### 4.3 Prediction payload
-Everything in `samples/nba_predict.json` stays for all margin sports (`sport`,
+These fields stay for all margin sports (`sport`,
 `market`, `home`, `away`, `neutral_venue`, `date`, `win_prob`, `projected`,
 `spreads`, `totals`, `half_time`, `margin_note`, `inputs`, `elo_history`,
 `caveats`, `h2h`). `sport` is the sport id (`nba`, `nfl`, `cfb`).
