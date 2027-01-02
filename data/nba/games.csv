@@ -7089,3 +7089,9 @@ date,season,stype,espn_id,home,home_abbr,away,away_abbr,hs,as_,neutral,h_q1,h_q2
 2026-12-31,2027,2,401910232,New Orleans Pelicans,NO,Los Angeles Lakers,LAL,111,116,0,28.0,31.0,19.0,33.0,32.0,37.0,21.0,26.0,0
 2026-12-31,2027,2,401910233,Oklahoma City Thunder,OKC,Miami Heat,MIA,114,109,0,23.0,33.0,30.0,28.0,24.0,30.0,33.0,22.0,0
 2026-12-31,2027,2,401910234,Phoenix Suns,PHX,New York Knicks,NY,121,102,0,33.0,38.0,23.0,27.0,25.0,27.0,29.0,21.0,0
+2027-01-01,2027,2,401910235,Washington Wizards,WSH,San Antonio Spurs,SA,101,120,0,31.0,22.0,20.0,28.0,38.0,24.0,37.0,21.0,0
+2027-01-01,2027,2,401910236,Detroit Pistons,DET,Orlando Magic,ORL,119,104,0,34.0,31.0,32.0,22.0,23.0,31.0,32.0,18.0,0
+2027-01-01,2027,2,401910237,Toronto Raptors,TOR,LA Clippers,LAC,130,95,0,33.0,27.0,28.0,42.0,29.0,18.0,25.0,23.0,0
+2027-01-01,2027,2,401910238,Milwaukee Bucks,MIL,Philadelphia 76ers,PHI,101,113,0,19.0,32.0,29.0,21.0,29.0,24.0,30.0,30.0,0
+2027-01-01,2027,2,401910239,Houston Rockets,HOU,Dallas Mavericks,DAL,104,114,0,20.0,27.0,31.0,26.0,26.0,38.0,26.0,24.0,0
+2027-01-01,2027,2,401910240,Utah Jazz,UTAH,Boston Celtics,BOS,107,121,0,28.0,36.0,24.0,19.0,35.0,39.0,23.0,24.0,0

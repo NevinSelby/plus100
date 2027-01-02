@@ -6940,10 +6940,11 @@ date,season,week,stype,espn_id,status,home_id,home,away_id,away,hs,as_,neutral,c
 2026-12-31T19:00Z,2026,1,3,401874396,F,26,UCLA,2567,SMU,30,0,1,0,1,1,5,1,15,,0,Old El Paso Sun Bowl
 2026-12-31T20:45Z,2026,1,3,401874430,F,145,Ole Miss,30,USC,35,24,1,0,1,1,8,5,21,12,0,Las Vegas Bowl Presented by AWM
 2027-01-01T00:30Z,2026,1,3,401874431,F,142,Missouri,239,Baylor,31,28,1,0,1,1,8,4,,,0,Kinder's Texas Bowl
-2027-01-01T17:00Z,2026,1,3,401874320,S,87,Notre Dame,2294,Iowa,,,1,0,1,1,18,5,3,11,,College Football Playoff Quarterfinal at the Goodyear Cotton Bowl Classic
-2027-01-01T21:00Z,2026,1,3,401874342,S,61,Georgia,252,BYU,,,1,0,1,1,8,4,1,8,,College Football Playoff Quarterfinal at the Chick-fil-A Peach Bowl
-2027-01-02T01:00Z,2026,1,3,401874321,S,154,Wake Forest,251,Texas,,,1,0,1,1,1,8,4,5,,College Football Playoff Quarterfinal at the Rose Bowl Game Pres. by Prudential
+2027-01-01T17:00Z,2026,1,3,401874320,F,87,Notre Dame,2294,Iowa,34,21,1,0,1,1,18,5,3,11,0,College Football Playoff Quarterfinal at the Goodyear Cotton Bowl Classic
+2027-01-01T21:00Z,2026,1,3,401874342,F,61,Georgia,252,BYU,31,15,1,0,1,1,8,4,1,8,0,College Football Playoff Quarterfinal at the Chick-fil-A Peach Bowl
 2027-01-02T17:00Z,2026,1,3,401874432,S,275,Wisconsin,201,Oklahoma,,,1,0,1,1,5,8,25,14,,Ethos Citrus Bowl
-2027-01-02T20:30Z,2026,1,3,401874433,S,2348,Louisiana Tech,235,Memphis,,,1,0,1,1,37,151,,,,SERVPRO First Responder Bowl
+2027-01-02T21:00Z,2026,1,3,401874321,S,154,Wake Forest,251,Texas,,,1,0,1,1,1,8,4,5,,College Football Playoff Quarterfinal at the Rose Bowl Game Pres. by Prudential
+2027-01-02T21:00Z,2026,1,3,401874433,S,2348,Louisiana Tech,235,Memphis,,,1,0,1,1,37,151,,,,SERVPRO First Responder Bowl
 2027-01-02T21:30Z,2026,1,3,401923399,S,2449,North Dakota State,195,Ohio,,,1,0,1,1,17,15,,,,Snoop Dogg Arizona Bowl
-2027-01-03T00:30Z,2026,1,3,401874395,S,99,LSU,66,Iowa State,,,1,0,1,1,8,4,,,,AutoZone Liberty Bowl
+2027-01-03T00:50Z,2026,1,3,401874395,S,99,LSU,66,Iowa State,,,1,0,1,1,8,4,,,,AutoZone Liberty Bowl
+2027-01-16T00:30Z,2026,1,3,401874301,S,254,Utah,87,Notre Dame,,,1,0,1,1,4,18,2,3,,College Football Playoff Semifinal at the Allstate Sugar Bowl
